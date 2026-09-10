@@ -26,6 +26,7 @@
     "pg": "^8.13",
     "react": "19",
     "react-dom": "19",
+    "viem": "^2.56.3",
     "zod": "^3.24"
   },
   "devDependencies": {
