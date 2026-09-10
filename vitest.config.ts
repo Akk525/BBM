@@ -5,6 +5,8 @@ export default defineConfig({
   plugins: [tsconfigPaths()],
   test: {
     environment: "node",
+    // Integration tests share one Postgres database and reset it between tests.
+    fileParallelism: false,
     setupFiles: ["tests/setup.ts"],
     include: ["tests/**/*.test.ts"],
   },

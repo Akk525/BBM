@@ -1,7 +1,32 @@
-// Local + test seed data. Identity seed (admin member + burner wallet) lands
-// in issue #18.
+import { db } from "@/db/client";
+import { member, person, walletIdentity } from "@/db/schema";
+
+const ADMIN_PERSON_ID = "00000000-0000-4000-8000-000000000001";
+const ADMIN_WALLET_ID = "00000000-0000-4000-8000-000000000002";
+const ADMIN_WALLET_ADDRESS = "0x0000000000000000000000000000000000000001";
+
 async function seed(): Promise<void> {
-  console.log("Nothing to seed yet.");
+  await db.transaction(async (tx) => {
+    await tx.insert(person).values({ id: ADMIN_PERSON_ID, kind: "member" }).onConflictDoNothing();
+    await tx
+      .insert(member)
+      .values({
+        personId: ADMIN_PERSON_ID,
+        displayName: "Local Administrator",
+        orgPermission: "administrator",
+      })
+      .onConflictDoNothing();
+    await tx
+      .insert(walletIdentity)
+      .values({
+        id: ADMIN_WALLET_ID,
+        memberId: ADMIN_PERSON_ID,
+        address: ADMIN_WALLET_ADDRESS,
+      })
+      .onConflictDoNothing();
+  });
+
+  console.log(`Seeded local administrator (${ADMIN_WALLET_ADDRESS}).`);
 }
 
 seed()
