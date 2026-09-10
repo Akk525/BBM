@@ -18,7 +18,7 @@ export {
 } from "@/lib/auth/constants";
 
 type CookieReader = Pick<Awaited<ReturnType<typeof cookies>>, "get">;
-type CookieWriter = Pick<Awaited<ReturnType<typeof cookies>>, "set">;
+export type CookieWriter = Pick<Awaited<ReturnType<typeof cookies>>, "set">;
 
 export type AuthenticatedSession = {
   id: string;
@@ -30,6 +30,38 @@ export type AuthenticatedSession = {
   userAgent: string | null;
 };
 
+export function buildSessionValues(
+  memberId: string,
+  walletIdentityId: string,
+  userAgent: string | null,
+  now = new Date(),
+): typeof session.$inferInsert {
+  return {
+    id: randomBytes(32).toString("hex"),
+    memberId,
+    walletIdentityId,
+    createdAt: now,
+    expiresAt: new Date(now.getTime() + SESSION_IDLE_TTL_MS),
+    lastSeenAt: now,
+    userAgent,
+  };
+}
+
+export async function setSessionCookie(
+  id: string,
+  expiresAt: Date,
+  cookieStore?: CookieWriter,
+): Promise<void> {
+  const store = cookieStore ?? (await cookies());
+  store.set(SESSION_COOKIE_NAME, id, {
+    httpOnly: true,
+    secure: true,
+    sameSite: "lax",
+    path: "/",
+    expires: expiresAt,
+  });
+}
+
 export async function createSession(
   memberId: string,
   walletIdentityId: string,
@@ -37,30 +69,11 @@ export async function createSession(
   options: { cookieStore?: CookieWriter; now?: Date } = {},
 ): Promise<AuthenticatedSession> {
   const now = options.now ?? new Date();
-  const id = randomBytes(32).toString("hex");
-  const expiresAt = new Date(now.getTime() + SESSION_IDLE_TTL_MS);
-  const [created] = await db
-    .insert(session)
-    .values({
-      id,
-      memberId,
-      walletIdentityId,
-      createdAt: now,
-      expiresAt,
-      lastSeenAt: now,
-      userAgent,
-    })
-    .returning();
+  const values = buildSessionValues(memberId, walletIdentityId, userAgent, now);
+  const [created] = await db.insert(session).values(values).returning();
   if (!created) throw new Error("Failed to create session");
 
-  const cookieStore = options.cookieStore ?? (await cookies());
-  cookieStore.set(SESSION_COOKIE_NAME, id, {
-    httpOnly: true,
-    secure: true,
-    sameSite: "lax",
-    path: "/",
-    expires: expiresAt,
-  });
+  await setSessionCookie(created.id, created.expiresAt, options.cookieStore);
 
   return created;
 }
