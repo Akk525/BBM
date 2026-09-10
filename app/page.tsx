@@ -1,3 +1,3 @@
 export default function Home() {
-  return <main>BUM — scaffold online</main>;
+  return <main>BUM is online.</main>;
 }
