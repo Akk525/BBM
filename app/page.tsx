@@ -1,5 +1,5 @@
 import { requirePagePrincipal } from "@/lib/authz/guards";
-import { authorizeCrm } from "@/lib/authz/policy";
+import { authorizeCrm, canManageMembers } from "@/lib/authz/policy";
 import Link from "next/link";
 
 export default async function Home() {
@@ -13,6 +13,7 @@ export default async function Home() {
           BoilerBlockchain
         </Link>
         <nav aria-label="Workspace">
+          {canManageMembers(principal) ? <Link href="/admin/teams">Team access</Link> : null}
           <Link href="/settings">Settings</Link>
         </nav>
       </header>
@@ -33,6 +34,13 @@ export default async function Home() {
         ) : (
           <p className="empty-copy">Your team workspaces will appear here as they are enabled.</p>
         )}
+        {canManageMembers(principal) ? (
+          <Link className="workspace-card admin-workspace-card" href="/admin/teams">
+            <span className="eyebrow">Administration</span>
+            <strong>Team access</strong>
+            <span>Grant and manage team roles ↗</span>
+          </Link>
+        ) : null}
       </div>
     </main>
   );

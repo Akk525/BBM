@@ -1,7 +1,9 @@
 import { db } from "@/db/client";
-import { walletIdentity } from "@/db/schema";
+import { team, teamMembership, walletIdentity } from "@/db/schema";
 import { getSession } from "@/lib/auth/session";
+import { canManageMembers, resolvePrincipal } from "@/lib/authz/policy";
 import { eq } from "drizzle-orm";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getAddress } from "viem";
 import { SettingsActions } from "./settings-actions";
@@ -9,11 +11,20 @@ import { SettingsActions } from "./settings-actions";
 export default async function SettingsPage() {
   const authenticated = await getSession();
   if (!authenticated) redirect("/login?next=/settings");
+  const principal = await resolvePrincipal(authenticated.memberId);
+  if (!principal) redirect("/login?next=/settings");
 
-  const [wallet] = await db
-    .select({ address: walletIdentity.address })
-    .from(walletIdentity)
-    .where(eq(walletIdentity.id, authenticated.walletIdentityId));
+  const [[wallet], memberships] = await Promise.all([
+    db
+      .select({ address: walletIdentity.address })
+      .from(walletIdentity)
+      .where(eq(walletIdentity.id, authenticated.walletIdentityId)),
+    db
+      .select({ name: team.name, role: teamMembership.role })
+      .from(teamMembership)
+      .innerJoin(team, eq(team.id, teamMembership.teamId))
+      .where(eq(teamMembership.memberId, authenticated.memberId)),
+  ]);
 
   return (
     <main className="settings-shell">
@@ -40,9 +51,23 @@ export default async function SettingsPage() {
 
           <section className="settings-section" aria-labelledby="teams-title">
             <h2 id="teams-title">Team memberships</h2>
-            <p className="empty-copy">
-              Team memberships will appear here when the member directory is enabled.
-            </p>
+            {memberships.length === 0 ? (
+              <p className="empty-copy">You do not have a team membership yet.</p>
+            ) : (
+              <ul className="settings-team-list">
+                {memberships.map((membership) => (
+                  <li key={membership.name}>
+                    <span>{membership.name}</span>
+                    <span>{membership.role}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {canManageMembers(principal) ? (
+              <Link className="settings-admin-link" href="/admin/teams">
+                Manage team access →
+              </Link>
+            ) : null}
           </section>
 
           <section className="settings-section" aria-labelledby="sessions-title">
