@@ -93,6 +93,43 @@ a:focus-visible {
   color: var(--accent);
 }
 
+.nav-badge {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0.12rem 0.38rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 0.7rem;
+}
+
+.access-request-form {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.access-request-form label {
+  display: grid;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+}
+
+.access-request-form input,
+.access-request-form textarea {
+  width: 100%;
+  padding: 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 0.35rem;
+  background: var(--surface-raised);
+  color: var(--ink);
+  font: inherit;
+}
+
+.access-request-panel code {
+  overflow-wrap: anywhere;
+}
+
 .workspace-content {
   width: min(100%, 82rem);
   margin: 0 auto;

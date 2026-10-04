@@ -17,7 +17,7 @@ export function encodeAuthState(state: AuthState): string {
   return `${payload}.${signature(payload)}`;
 }
 
-export function decodeAuthState(value: string): AuthState | null {
+export function decodeAuthState(value: string, now = new Date()): AuthState | null {
   const [payload, suppliedSignature] = value.split(".");
   if (!payload || !suppliedSignature) return null;
   const expectedSignature = signature(payload);
@@ -28,6 +28,7 @@ export function decodeAuthState(value: string): AuthState | null {
   try {
     const parsed = JSON.parse(Buffer.from(payload, "base64url").toString()) as AuthState;
     if (!/^0x[0-9a-f]{40}$/.test(parsed.address) || !Number.isSafeInteger(parsed.iat)) return null;
+    if (parsed.iat > now.getTime() || now.getTime() - parsed.iat >= AUTH_STATE_TTL_MS) return null;
     return parsed;
   } catch {
     return null;

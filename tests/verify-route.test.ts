@@ -125,7 +125,7 @@ describe("POST /api/auth/verify", () => {
     await expect(response.json()).resolves.toEqual({ status: "no_member" });
     const authStateCall = store.set.mock.calls.find(([name]) => name === AUTH_STATE_COOKIE_NAME);
     expect(authStateCall).toBeDefined();
-    expect(decodeAuthState(authStateCall?.[1] as string)).toEqual({
+    expect(decodeAuthState(authStateCall?.[1] as string, NOW)).toEqual({
       address: account.address.toLowerCase(),
       iat: NOW.getTime(),
     });

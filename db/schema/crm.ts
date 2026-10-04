@@ -75,12 +75,9 @@ export const activity = pgTable(
   "activity",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    actorId: uuid("actor_id")
-      .notNull()
-      .references(() => member.personId),
-    organizationId: uuid("organization_id")
-      .notNull()
-      .references(() => organization.id),
+    actorId: uuid("actor_id").references(() => member.personId),
+    actorAddress: text("actor_address"),
+    organizationId: uuid("organization_id").references(() => organization.id),
     subjectType: text("subject_type").notNull(),
     subjectId: uuid("subject_id").notNull(),
     verb: text("verb").notNull(),

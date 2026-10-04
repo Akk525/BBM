@@ -1,10 +1,20 @@
+import { db } from "@/db/client";
+import { accessRequest } from "@/db/schema";
 import { requirePagePrincipal } from "@/lib/authz/guards";
 import { authorizeCrm, canManageMembers } from "@/lib/authz/policy";
+import { count, eq } from "drizzle-orm";
 import Link from "next/link";
 
 export default async function Home() {
   const principal = await requirePagePrincipal();
   const hasCrmAccess = await authorizeCrm(principal.memberId, "read");
+  const isAdmin = canManageMembers(principal);
+  const [pending] = isAdmin
+    ? await db
+        .select({ total: count() })
+        .from(accessRequest)
+        .where(eq(accessRequest.status, "pending"))
+    : [{ total: 0 }];
 
   return (
     <main className="workspace-shell">
@@ -13,7 +23,14 @@ export default async function Home() {
           BoilerBlockchain
         </Link>
         <nav aria-label="Workspace">
-          {canManageMembers(principal) ? <Link href="/admin/teams">Team access</Link> : null}
+          {isAdmin ? (
+            <Link href="/admin/teams">
+              Team access{" "}
+              {(pending?.total ?? 0) > 0 ? (
+                <span className="nav-badge">{pending?.total} pending</span>
+              ) : null}
+            </Link>
+          ) : null}
           <Link href="/settings">Settings</Link>
         </nav>
       </header>
@@ -34,7 +51,7 @@ export default async function Home() {
         ) : (
           <p className="empty-copy">Your team workspaces will appear here as they are enabled.</p>
         )}
-        {canManageMembers(principal) ? (
+        {isAdmin ? (
           <Link className="workspace-card admin-workspace-card" href="/admin/teams">
             <span className="eyebrow">Administration</span>
             <strong>Team access</strong>

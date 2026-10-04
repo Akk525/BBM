@@ -43,6 +43,13 @@
       "when": 1791144562894,
       "tag": "0005_productive_omega_sentinel",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1791146240623,
+      "tag": "0006_overjoyed_outlaw_kid",
+      "breakpoints": true
     }
   ]
 }
