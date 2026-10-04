@@ -24,7 +24,7 @@ jobs:
           --health-retries 5
     env:
       DATABASE_URL: postgresql://bum:bum@localhost:5432/bum
-      AUTH_STATE_SECRET: 0000000000000000000000000000000000000000000000000000000000000000
+      AUTH_STATE_SECRET: "0000000000000000000000000000000000000000000000000000000000000000"
       MAINNET_RPC_URL: https://ethereum-rpc.publicnode.com
     steps:
       - uses: actions/checkout@v4
