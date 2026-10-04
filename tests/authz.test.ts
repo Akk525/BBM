@@ -1,5 +1,6 @@
 import { db } from "@/db/client";
 import { member, person, project, projectMembership, team, teamMembership } from "@/db/schema";
+import { authorizeApiProject } from "@/lib/authz/guards";
 import {
   authorizeCrm,
   authorizeProjectMutation,
@@ -71,6 +72,10 @@ describe("authorization policy", () => {
     expect(canManageMembers(administrator)).toBe(true);
     expect(canEditProjectTasks(developer, "viewer")).toBe(false);
     expect(canEditProjectTasks(developer, "contributor")).toBe(true);
+    const forbidden = await authorizeApiProject(developer, visible.id, "edit_tasks");
+    const hiddenResponse = await authorizeApiProject(other, visible.id, "read");
+    expect(forbidden.response?.status).toBe(403);
+    expect(hiddenResponse.response?.status).toBe(404);
   });
 
   it("does not turn project membership into Operations/Partnerships access", async () => {
