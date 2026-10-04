@@ -25,7 +25,7 @@ function safeDestination(value: string | null): string {
   return value?.startsWith("/") && !value.startsWith("//") ? value : "/";
 }
 
-export function LoginExperience() {
+export function LoginExperience({ devBypassEnabled }: { devBypassEnabled: boolean }) {
   const searchParams = useSearchParams();
   const { connectors, connectAsync } = useConnect();
   const { signMessageAsync } = useSignMessage();
@@ -84,6 +84,22 @@ export function LoginExperience() {
     } catch (caught) {
       setStage("ready");
       setError(caught instanceof Error ? caught.message : "Sign-in failed. Please try again.");
+    }
+  }
+
+  async function devSignIn() {
+    setError(null);
+    setStage("verifying");
+    try {
+      const response = await fetch("/api/auth/dev-login", { method: "POST" });
+      if (!response.ok) {
+        const result = (await response.json()) as { message?: string };
+        throw new Error(result.message ?? "Local sign-in is unavailable.");
+      }
+      window.location.assign(safeDestination(searchParams.get("next")));
+    } catch (caught) {
+      setStage("ready");
+      setError(caught instanceof Error ? caught.message : "Local sign-in is unavailable.");
     }
   }
 
@@ -169,6 +185,19 @@ export function LoginExperience() {
                   </Dialog.Content>
                 </Dialog.Portal>
               </Dialog.Root>
+              {devBypassEnabled ? (
+                <div className="dev-login">
+                  <span>Local development</span>
+                  <button
+                    className="secondary-button dev-login-button"
+                    type="button"
+                    disabled={busy}
+                    onClick={devSignIn}
+                  >
+                    Continue as local admin
+                  </button>
+                </div>
+              ) : null}
               {error ? (
                 <p className="error-message" role="alert">
                   {error}

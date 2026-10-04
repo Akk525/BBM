@@ -51,11 +51,12 @@ export async function setSessionCookie(
   id: string,
   expiresAt: Date,
   cookieStore?: CookieWriter,
+  options: { secure?: boolean } = {},
 ): Promise<void> {
   const store = cookieStore ?? (await cookies());
   store.set(SESSION_COOKIE_NAME, id, {
     httpOnly: true,
-    secure: true,
+    secure: options.secure ?? true,
     sameSite: "lax",
     path: "/",
     expires: expiresAt,
@@ -66,14 +67,16 @@ export async function createSession(
   memberId: string,
   walletIdentityId: string,
   userAgent: string | null,
-  options: { cookieStore?: CookieWriter; now?: Date } = {},
+  options: { cookieStore?: CookieWriter; now?: Date; secureCookie?: boolean } = {},
 ): Promise<AuthenticatedSession> {
   const now = options.now ?? new Date();
   const values = buildSessionValues(memberId, walletIdentityId, userAgent, now);
   const [created] = await db.insert(session).values(values).returning();
   if (!created) throw new Error("Failed to create session");
 
-  await setSessionCookie(created.id, created.expiresAt, options.cookieStore);
+  await setSessionCookie(created.id, created.expiresAt, options.cookieStore, {
+    secure: options.secureCookie,
+  });
 
   return created;
 }

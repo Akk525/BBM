@@ -305,6 +305,24 @@ a:focus-visible {
   line-height: 1.45;
 }
 
+.dev-login {
+  display: grid;
+  gap: 0.55rem;
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.dev-login span {
+  color: var(--muted);
+  font-family: var(--font-mono), monospace;
+  font-size: 0.75rem;
+}
+
+.dev-login-button {
+  width: 100%;
+}
+
 .dialog-overlay {
   position: fixed;
   inset: 0;
