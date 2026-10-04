@@ -249,6 +249,187 @@ a:focus-visible {
   gap: 1.25rem;
 }
 
+.crm-quick-links {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.crm-quick-links a {
+  display: grid;
+  gap: 0.4rem;
+  min-height: 6rem;
+  padding: 1rem 1.2rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--surface-raised);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.crm-quick-links strong {
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.crm-quick-links span {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.crm-below-grid,
+.crm-history-panel {
+  margin-top: 1.25rem;
+}
+
+.pipeline-filters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  align-items: end;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--surface-raised);
+}
+
+.pipeline-filters label {
+  display: grid;
+  gap: 0.4rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.pipeline-filters select,
+.pipeline-filters button {
+  min-height: 2.7rem;
+  padding: 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 0.45rem;
+  background: var(--background);
+  color: var(--ink);
+  font: inherit;
+}
+
+.pipeline-filters button {
+  padding-inline: 1rem;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.pipeline-stages {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  align-items: start;
+  gap: 0.8rem;
+}
+
+.pipeline-stage h2 {
+  margin-bottom: 0;
+  text-transform: capitalize;
+}
+
+.pipeline-row span:last-child {
+  color: var(--muted);
+  font-family: var(--font-mono), monospace;
+  font-size: 0.75rem;
+  text-align: right;
+}
+
+.pipeline-row .followup-overdue {
+  color: var(--danger);
+}
+
+.crm-facts {
+  display: grid;
+  gap: 0.9rem;
+  margin: 0;
+}
+
+.crm-facts div {
+  display: grid;
+  grid-template-columns: minmax(8rem, 0.5fr) 1fr;
+  gap: 1rem;
+  padding-bottom: 0.8rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.crm-facts dt {
+  color: var(--muted);
+}
+
+.crm-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.activity-list {
+  display: grid;
+  gap: 0.8rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.activity-list li {
+  padding-bottom: 0.8rem;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.activity-list strong {
+  color: var(--ink);
+}
+
+.activity-list time {
+  display: block;
+  margin-top: 0.35rem;
+  font-family: var(--font-mono), monospace;
+  font-size: 0.75rem;
+}
+
+.inline-edit,
+.archive-control {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.inline-edit summary,
+.archive-control summary {
+  color: var(--accent);
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.inline-edit .crm-form {
+  margin-top: 1rem;
+}
+
+.archive-control p {
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.archive-inline {
+  margin-top: 0.75rem;
+}
+
+.archive-inline button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--danger);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.85rem;
+}
+
 .crm-panel {
   min-width: 0;
   padding: 1.5rem;
@@ -411,6 +592,11 @@ a:focus-visible {
 
 @media (max-width: 760px) {
   .crm-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .crm-quick-links,
+  .pipeline-filters {
     grid-template-columns: 1fr;
   }
 

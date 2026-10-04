@@ -1,4 +1,4 @@
-import { date, index, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { date, index, jsonb, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { member, person } from "./identity";
 
 export const opportunityKind = pgEnum("opportunity_kind", [
@@ -43,6 +43,7 @@ export const externalContact = pgTable(
     email: text("email"),
     title: text("title"),
     notes: text("notes").notNull().default(""),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
   },
   (table) => [index("external_contact_organization_id_idx").on(table.organizationId)],
 );
@@ -56,6 +57,7 @@ export const opportunity = pgTable(
       .references(() => organization.id),
     title: text("title").notNull(),
     description: text("description").notNull().default(""),
+    notes: text("notes").notNull().default(""),
     kind: opportunityKind("kind").notNull(),
     stage: opportunityStage("stage").notNull().default("prospect"),
     ownerId: uuid("owner_id").references(() => member.personId),
@@ -66,5 +68,30 @@ export const opportunity = pgTable(
   (table) => [
     index("opportunity_organization_id_idx").on(table.organizationId),
     index("opportunity_next_follow_up_idx").on(table.nextFollowUp),
+  ],
+);
+
+export const activity = pgTable(
+  "activity",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    actorId: uuid("actor_id")
+      .notNull()
+      .references(() => member.personId),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organization.id),
+    subjectType: text("subject_type").notNull(),
+    subjectId: uuid("subject_id").notNull(),
+    verb: text("verb").notNull(),
+    payload: jsonb("payload")
+      .$type<{ fields?: string[]; summary?: string }>()
+      .notNull()
+      .default({}),
+    occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("activity_organization_occurred_idx").on(table.organizationId, table.occurredAt),
+    index("activity_subject_idx").on(table.subjectType, table.subjectId),
   ],
 );
