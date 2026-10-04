@@ -1,0 +1,70 @@
+import { date, index, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { member, person } from "./identity";
+
+export const opportunityKind = pgEnum("opportunity_kind", [
+  "sponsorship",
+  "collaboration",
+  "workshop",
+  "grant",
+  "technical_partnership",
+  "event",
+]);
+export const opportunityStage = pgEnum("opportunity_stage", [
+  "prospect",
+  "contacted",
+  "meeting",
+  "pitching",
+  "negotiating",
+  "active",
+  "dormant",
+  "closed",
+]);
+
+export const organization = pgTable("organization", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  description: text("description").notNull().default(""),
+  website: text("website"),
+  relationshipOwnerId: uuid("relationship_owner_id").references(() => member.personId),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  archivedAt: timestamp("archived_at", { withTimezone: true }),
+});
+
+export const externalContact = pgTable(
+  "external_contact",
+  {
+    personId: uuid("person_id")
+      .primaryKey()
+      .references(() => person.id),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organization.id),
+    displayName: text("display_name").notNull(),
+    email: text("email"),
+    title: text("title"),
+    notes: text("notes").notNull().default(""),
+  },
+  (table) => [index("external_contact_organization_id_idx").on(table.organizationId)],
+);
+
+export const opportunity = pgTable(
+  "opportunity",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organization.id),
+    title: text("title").notNull(),
+    description: text("description").notNull().default(""),
+    kind: opportunityKind("kind").notNull(),
+    stage: opportunityStage("stage").notNull().default("prospect"),
+    ownerId: uuid("owner_id").references(() => member.personId),
+    nextFollowUp: date("next_follow_up"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+  },
+  (table) => [
+    index("opportunity_organization_id_idx").on(table.organizationId),
+    index("opportunity_next_follow_up_idx").on(table.nextFollowUp),
+  ],
+);

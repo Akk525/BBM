@@ -5,9 +5,9 @@ export class OriginMismatchError extends Error {
   }
 }
 
-export function assertSameOrigin(request: Request): void {
-  const origin = request.headers.get("origin");
-  const host = request.headers.get("host");
+export function assertSameOriginHeaders(headers: Pick<Headers, "get">): void {
+  const origin = headers.get("origin");
+  const host = headers.get("host");
 
   if (!origin || !host) throw new OriginMismatchError();
 
@@ -19,6 +19,10 @@ export function assertSameOrigin(request: Request): void {
   }
 
   if (originHost !== host) throw new OriginMismatchError();
+}
+
+export function assertSameOrigin(request: Request): void {
+  assertSameOriginHeaders(request.headers);
 }
 
 export function withOriginCheck(
