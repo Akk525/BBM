@@ -1,6 +1,6 @@
 "use client";
 
-import { isMutationForm, walletAccountMismatch } from "@/lib/auth/wallet-account-guard";
+import { blockMutationForm, walletAccountMismatch } from "@/lib/auth/wallet-account-guard";
 import * as Dialog from "@radix-ui/react-dialog";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -17,15 +17,8 @@ export function WalletAccountGuard({
 
   useEffect(() => {
     if (!mismatch) return;
-    function blockMutation(event: Event) {
-      const form = event.target;
-      if (form instanceof HTMLFormElement && isMutationForm(form)) {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-      }
-    }
-    document.addEventListener("submit", blockMutation, true);
-    return () => document.removeEventListener("submit", blockMutation, true);
+    document.addEventListener("submit", blockMutationForm, true);
+    return () => document.removeEventListener("submit", blockMutationForm, true);
   }, [mismatch]);
 
   async function logout() {

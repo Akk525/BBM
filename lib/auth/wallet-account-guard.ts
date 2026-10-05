@@ -14,3 +14,11 @@ export function walletAccountMismatch(
 export function isMutationForm(form: HTMLFormElement): boolean {
   return form.method.toLowerCase() !== "get";
 }
+
+export function blockMutationForm(event: Event): void {
+  const form = event.target;
+  if (form instanceof HTMLFormElement && isMutationForm(form)) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }
+}
