@@ -130,6 +130,13 @@ a:focus-visible {
   overflow-wrap: anywhere;
 }
 
+.wallet-switch-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
 .workspace-content {
   width: min(100%, 82rem);
   margin: 0 auto;

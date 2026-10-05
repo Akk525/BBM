@@ -1,3 +1,7 @@
+import { db } from "@/db/client";
+import { walletIdentity } from "@/db/schema";
+import { getSession } from "@/lib/auth/session";
+import { eq } from "drizzle-orm";
 import { Geist, Geist_Mono } from "next/font/google";
 import type { ReactNode } from "react";
 import "./globals.css";
@@ -11,11 +15,18 @@ export const metadata = {
   description: "The internal operating system for BoilerBlockchain.",
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const session = await getSession();
+  const [wallet] = session
+    ? await db
+        .select({ address: walletIdentity.address })
+        .from(walletIdentity)
+        .where(eq(walletIdentity.id, session.walletIdentityId))
+    : [];
   return (
     <html lang="en" className={`${geist.variable} ${geistMono.variable}`}>
       <body>
-        <Providers>{children}</Providers>
+        <Providers authenticatedAddress={wallet?.address ?? null}>{children}</Providers>
       </body>
     </html>
   );
