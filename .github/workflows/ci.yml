@@ -23,7 +23,8 @@ jobs:
           --health-timeout 5s
           --health-retries 5
     env:
-      DATABASE_URL: postgresql://bum:bum@localhost:5432/bum
+      DATABASE_URL: postgresql://bum_stage2_test:synthetic-test-only@127.0.0.1:5432/bum_stage2_test
+      TEST_DATABASE_URL: postgresql://bum_stage2_test:synthetic-test-only@127.0.0.1:5432/bum_stage2_test
       AUTH_STATE_SECRET: "0000000000000000000000000000000000000000000000000000000000000000"
       MAINNET_RPC_URL: https://ethereum-rpc.publicnode.com
     steps:
@@ -36,6 +37,10 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm lint
+      - name: Initialize disposable databases on the fresh CI service
+        run: psql -h 127.0.0.1 -U bum -d bum -v ON_ERROR_STOP=1 -f scripts/stage2-init.sql
+        env:
+          PGPASSWORD: bum
       - run: pnpm db:migrate
       - run: pnpm test
       - run: pnpm build

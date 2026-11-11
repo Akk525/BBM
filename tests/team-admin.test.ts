@@ -159,6 +159,7 @@ describe("administrator team access", () => {
     );
 
     signedIn(admin.sessionId);
+    expect((await updateTeamAccess(request("invalid-id", operations.id, "lead"))).status).toBe(400);
     expect(
       (
         await updateTeamAccess(

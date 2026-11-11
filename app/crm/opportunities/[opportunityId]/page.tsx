@@ -1,3 +1,6 @@
+import { ConfirmSubmit } from "@/app/components/confirm-submit";
+import { FormDialog } from "@/app/components/form-dialog";
+import { PendingSubmit } from "@/app/components/pending-submit";
 import { requirePagePrincipal } from "@/lib/authz/guards";
 import { authorizeCrm } from "@/lib/authz/policy";
 import {
@@ -57,16 +60,6 @@ export default async function OpportunityPage({
 
   return (
     <main className="workspace-shell">
-      <header className="workspace-topbar">
-        <Link className="wordmark" href="/">
-          BoilerBlockchain
-        </Link>
-        <nav aria-label="Workspace">
-          <Link href="/crm">CRM</Link>
-          <Link href="/crm/pipeline">Pipeline</Link>
-          <Link href="/settings">Settings</Link>
-        </nav>
-      </header>
       <div className="workspace-content">
         <Link className="back-link" href={`/crm/${organization.id}`}>
           ← {organization.name}
@@ -84,107 +77,110 @@ export default async function OpportunityPage({
         <div className="crm-grid">
           <section className="crm-panel">
             <h2>Follow-up</h2>
+            <dl className="crm-facts">
+              <div>
+                <dt>Kind</dt>
+                <dd>{opportunity.kind.replaceAll("_", " ")}</dd>
+              </div>
+              <div>
+                <dt>Stage</dt>
+                <dd>{opportunity.stage.replaceAll("_", " ")}</dd>
+              </div>
+              <div>
+                <dt>Owner</dt>
+                <dd>{ownerName ?? "Unassigned"}</dd>
+              </div>
+              <div>
+                <dt>Next follow-up</dt>
+                <dd>{opportunity.nextFollowUp ?? "Not scheduled"}</dd>
+              </div>
+              <div>
+                <dt>Notes</dt>
+                <dd>{opportunity.notes || "No notes yet"}</dd>
+              </div>
+            </dl>
             {editable ? (
-              <form className="crm-form" action={updateOpportunityAction}>
-                <input type="hidden" name="opportunityId" value={opportunity.id} />
-                <label>
-                  Title{" "}
-                  <input name="title" defaultValue={opportunity.title} maxLength={160} required />
-                </label>
-                <label>
-                  Kind
-                  <select name="kind" defaultValue={opportunity.kind}>
-                    {KINDS.map((kind) => (
-                      <option key={kind} value={kind}>
-                        {kind.replaceAll("_", " ")}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  Stage
-                  <select name="stage" defaultValue={opportunity.stage}>
-                    {STAGES.map((stage) => (
-                      <option key={stage} value={stage}>
-                        {stage.replaceAll("_", " ")}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  Owner
-                  <select name="ownerId" defaultValue={opportunity.ownerId ?? ""}>
-                    <option value="">Unassigned</option>
-                    {owners.map((owner) => (
-                      <option key={owner.id} value={owner.id}>
-                        {owner.displayName}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  Next follow-up{" "}
-                  <input
-                    name="nextFollowUp"
-                    type="date"
-                    defaultValue={opportunity.nextFollowUp ?? ""}
-                  />
-                </label>
-                <label>
-                  Description{" "}
-                  <textarea
-                    name="description"
-                    rows={3}
-                    maxLength={4000}
-                    defaultValue={opportunity.description}
-                  />
-                </label>
-                <label>
-                  Notes{" "}
-                  <textarea
-                    name="notes"
-                    rows={5}
-                    maxLength={4000}
-                    defaultValue={opportunity.notes}
-                  />
-                </label>
-                <button className="primary-button" type="submit">
-                  Save opportunity
-                </button>
-              </form>
-            ) : (
-              <dl className="crm-facts">
-                <div>
-                  <dt>Kind</dt>
-                  <dd>{opportunity.kind.replaceAll("_", " ")}</dd>
-                </div>
-                <div>
-                  <dt>Stage</dt>
-                  <dd>{opportunity.stage.replaceAll("_", " ")}</dd>
-                </div>
-                <div>
-                  <dt>Owner</dt>
-                  <dd>{ownerName ?? "Unassigned"}</dd>
-                </div>
-                <div>
-                  <dt>Next follow-up</dt>
-                  <dd>{opportunity.nextFollowUp ?? "Not scheduled"}</dd>
-                </div>
-                <div>
-                  <dt>Notes</dt>
-                  <dd>{opportunity.notes || "No notes yet"}</dd>
-                </div>
-              </dl>
-            )}
+              <FormDialog
+                title="Edit opportunity"
+                description="Update ownership, pipeline stage and the next follow-up."
+                trigger="Edit opportunity"
+              >
+                <form className="crm-form" action={updateOpportunityAction}>
+                  <input type="hidden" name="opportunityId" value={opportunity.id} />
+                  <label>
+                    Title{" "}
+                    <input name="title" defaultValue={opportunity.title} maxLength={160} required />
+                  </label>
+                  <label>
+                    Kind
+                    <select name="kind" defaultValue={opportunity.kind}>
+                      {KINDS.map((kind) => (
+                        <option key={kind} value={kind}>
+                          {kind.replaceAll("_", " ")}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Stage
+                    <select name="stage" defaultValue={opportunity.stage}>
+                      {STAGES.map((stage) => (
+                        <option key={stage} value={stage}>
+                          {stage.replaceAll("_", " ")}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Owner
+                    <select name="ownerId" defaultValue={opportunity.ownerId ?? ""}>
+                      <option value="">Unassigned</option>
+                      {owners.map((owner) => (
+                        <option key={owner.id} value={owner.id}>
+                          {owner.displayName}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Next follow-up{" "}
+                    <input
+                      name="nextFollowUp"
+                      type="date"
+                      defaultValue={opportunity.nextFollowUp ?? ""}
+                    />
+                  </label>
+                  <label>
+                    Description{" "}
+                    <textarea
+                      name="description"
+                      rows={3}
+                      maxLength={4000}
+                      defaultValue={opportunity.description}
+                    />
+                  </label>
+                  <label>
+                    Notes{" "}
+                    <textarea
+                      name="notes"
+                      rows={5}
+                      maxLength={4000}
+                      defaultValue={opportunity.notes}
+                    />
+                  </label>
+                  <PendingSubmit className="primary-button">Save opportunity</PendingSubmit>
+                </form>
+              </FormDialog>
+            ) : null}
             {editable ? (
               <details className="archive-control">
                 <summary>Archive opportunity</summary>
                 <p>It will leave the active pipeline and remain in the organization history.</p>
                 <form action={archiveOpportunityAction}>
                   <input type="hidden" name="opportunityId" value={opportunity.id} />
-                  <button className="danger-button" type="submit">
+                  <ConfirmSubmit description="This record will leave active views and remain available in history.">
                     Archive opportunity
-                  </button>
+                  </ConfirmSubmit>
                 </form>
               </details>
             ) : null}

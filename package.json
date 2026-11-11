@@ -18,7 +18,14 @@
     "test:watch": "vitest",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:seed": "tsx db/seed.ts"
+    "db:seed": "tsx db/seed.ts",
+    "stage2:setup": "tsx scripts/stage2.ts setup",
+    "stage2:generate": "tsx scripts/stage2.ts generate",
+    "stage2:migrate": "tsx scripts/stage2.ts migrate",
+    "stage2:test": "tsx scripts/stage2.ts test",
+    "stage2:dev": "tsx scripts/stage2.ts dev",
+    "stage2:build": "tsx scripts/stage2.ts build",
+    "stage2:start": "tsx scripts/stage2.ts start"
   },
   "dependencies": {
     "@coinbase/wallet-sdk": "^4.3.7",

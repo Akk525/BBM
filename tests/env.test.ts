@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-// The module reads process.env at import time; tests/setup.ts has already
-// loaded .env by the time this runs.
+// tests/setup.ts supplies isolated synthetic configuration before module imports.
 describe("lib/env", () => {
   it("parses all required values", async () => {
     const mod = await import("@/lib/env");

@@ -1,4 +1,5 @@
 "use client";
+import { ThemeSelector } from "@/app/components/theme-selector";
 
 import * as Dialog from "@radix-ui/react-dialog";
 import { ArrowRightIcon, Cross2Icon } from "@radix-ui/react-icons";
@@ -116,10 +117,13 @@ export function LoginExperience({ devBypassEnabled }: { devBypassEnabled: boolea
   return (
     <main className="login-shell">
       <section className="login-context" aria-labelledby="login-context-title">
-        <p className="wordmark">BoilerBlockchain</p>
+        <div className="public-header">
+          <p className="wordmark">BoilerBlockchain</p>
+          <ThemeSelector />
+        </div>
         <div className="context-copy">
           <h1 id="login-context-title">The work stays connected.</h1>
-          <p>Projects, decisions, research, and partnerships in one organizational record.</p>
+          <p>Manage team access and keep partner relationships organized.</p>
         </div>
         <p className="context-footnote">
           Signing proves wallet ownership. It does not create a transaction or cost gas.
@@ -147,7 +151,7 @@ export function LoginExperience({ devBypassEnabled }: { devBypassEnabled: boolea
           ) : (
             <>
               <h2>Member sign in</h2>
-              <p>Connect an approved wallet to continue to BUM.</p>
+              <p>Connect an approved wallet to continue to BoilerBlockchain Workspace.</p>
               <Dialog.Root open={dialogOpen} onOpenChange={setDialogOpen}>
                 <Dialog.Trigger asChild>
                   <button className="primary-button" type="button" disabled={busy}>

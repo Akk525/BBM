@@ -1,3 +1,4 @@
+import { ThemeSelector } from "@/app/components/theme-selector";
 import { AUTH_STATE_COOKIE_NAME, decodeAuthState } from "@/lib/auth/state-cookie";
 import { cookies } from "next/headers";
 import Link from "next/link";
@@ -13,7 +14,10 @@ export default async function AccessRequestPage({
   return (
     <main className="login-shell">
       <section className="login-context" aria-labelledby="access-context-title">
-        <p className="wordmark">BoilerBlockchain</p>
+        <div className="public-header">
+          <p className="wordmark">BoilerBlockchain</p>
+          <ThemeSelector />
+        </div>
         <div className="context-copy">
           <h1 id="access-context-title">Join the work.</h1>
           <p>Tell an administrator who you are and how to reach you.</p>

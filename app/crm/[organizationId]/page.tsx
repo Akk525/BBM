@@ -1,40 +1,57 @@
+import { Avatar, Badge, SectionTabs } from "@/app/components/ui";
 import { requirePagePrincipal } from "@/lib/authz/guards";
 import { authorizeCrm } from "@/lib/authz/policy";
-import { CrmNotFoundError, getOrganizationDetail, listCrmActivity } from "@/lib/crm/service";
+import {
+  CrmNotFoundError,
+  getOrganizationDetail,
+  listCrmActivity,
+  listCrmOwners,
+} from "@/lib/crm/service";
+import { ArrowLeftIcon, ArrowTopRightIcon, CalendarIcon, CubeIcon } from "@radix-ui/react-icons";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import {
-  archiveContactAction,
-  archiveOrganizationAction,
-  createContactAction,
-  createOpportunityAction,
-  updateContactAction,
-  updateOpportunityStageAction,
-  updateOrganizationAction,
-} from "../actions";
+  AddContact,
+  AddOpportunity,
+  ArchiveRelationship,
+  ChangeStage,
+  EditContact,
+  EditRelationship,
+} from "../relationship-forms";
 
-const STAGES = [
-  "prospect",
-  "contacted",
-  "meeting",
-  "pitching",
-  "negotiating",
-  "active",
-  "dormant",
-  "closed",
-] as const;
+function dateLabel(value: Date | string) {
+  return new Date(typeof value === "string" ? `${value}T00:00:00Z` : value).toLocaleDateString(
+    "en-US",
+    { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" },
+  );
+}
+
+function activityFields(fields: string[] = []) {
+  const labels: Record<string, string> = {
+    displayName: "Name",
+    relationshipOwnerId: "Owner",
+    ownerId: "Owner",
+    nextFollowUp: "Next follow-up",
+    kind: "Type",
+  };
+  return fields
+    .filter((field) => !["opportunityId", "organizationId", "contactId"].includes(field))
+    .map((field) => labels[field] ?? field.replaceAll("_", " ").replace(/([a-z])([A-Z])/g, "$1 $2"))
+    .join(", ");
+}
 
 export default async function OrganizationPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ organizationId: string }>;
+  searchParams?: Promise<{ tab?: string; returnTo?: string }>;
 }) {
   const principal = await requirePagePrincipal();
   const { organizationId } = await params;
   if (!z.string().uuid().safeParse(organizationId).success) notFound();
   if (!(await authorizeCrm(principal.memberId, "read"))) notFound();
-
   let detail: Awaited<ReturnType<typeof getOrganizationDetail>>;
   try {
     detail = await getOrganizationDetail(principal.memberId, organizationId);
@@ -42,298 +59,371 @@ export default async function OrganizationPage({
     if (error instanceof CrmNotFoundError) notFound();
     throw error;
   }
-  const canWrite = await authorizeCrm(principal.memberId, "write");
+  const [canWrite, history, owners] = await Promise.all([
+    authorizeCrm(principal.memberId, "write"),
+    listCrmActivity(principal.memberId, organizationId),
+    listCrmOwners(principal.memberId),
+  ]);
   const { organization, contacts, opportunities } = detail;
-  const history = await listCrmActivity(principal.memberId, organizationId);
   const editable = canWrite && !organization.archivedAt;
   const activeContacts = contacts.filter((contact) => !contact.archivedAt);
-  const archivedContacts = contacts.filter((contact) => contact.archivedAt);
   const activeOpportunities = opportunities.filter((item) => !item.archivedAt);
+  const archivedContacts = contacts.filter((contact) => contact.archivedAt);
   const archivedOpportunities = opportunities.filter((item) => item.archivedAt);
+  const query = await searchParams;
+  const rawTab = query?.tab;
+  const tab =
+    rawTab && ["opportunities", "contacts", "activity"].includes(rawTab) ? rawTab : "overview";
+  const path = `/crm/${organization.id}`;
+  const returnHref =
+    query?.returnTo === "/crm" || query?.returnTo?.startsWith("/crm?")
+      ? query.returnTo
+      : organization.archivedAt
+        ? "/crm?view=archived"
+        : "/crm";
+  const tabHref = (view = "overview") => {
+    const tabQuery = new URLSearchParams();
+    if (view !== "overview") tabQuery.set("tab", view);
+    if (returnHref !== "/crm") tabQuery.set("returnTo", returnHref);
+    return `${path}${tabQuery.size ? `?${tabQuery}` : ""}`;
+  };
+  const ownerName = (id: string | null) =>
+    owners.find((owner) => owner.id === id)?.displayName ??
+    (id ? "Unavailable owner" : "Unassigned");
+  const followUps = activeOpportunities
+    .filter((item) => item.nextFollowUp && !["dormant", "closed"].includes(item.stage))
+    .sort((a, b) => (a.nextFollowUp ?? "").localeCompare(b.nextFollowUp ?? ""));
+  const today = new Date().toISOString().slice(0, 10);
+  const safeWebsite =
+    organization.website && /^https?:\/\//.test(organization.website) ? organization.website : null;
+  const activityRows = (limit: number) => (
+    <ol className="relationship-activity-list">
+      {history.slice(0, limit).map((entry) => (
+        <li key={entry.id}>
+          <Avatar name={entry.actorName ?? "Member"} />
+          <div>
+            <p>
+              <strong>{entry.actorName ?? "Member"}</strong> {entry.verb}{" "}
+              {entry.subjectType === "external_contact" ? "contact" : entry.subjectType}
+            </p>
+            {activityFields(entry.payload.fields) ? (
+              <small>{activityFields(entry.payload.fields)}</small>
+            ) : null}
+            <time dateTime={entry.occurredAt.toISOString()}>
+              {entry.occurredAt.toLocaleString("en-US", {
+                month: "short",
+                day: "numeric",
+                year: "numeric",
+                hour: "numeric",
+                minute: "2-digit",
+                timeZone: "UTC",
+              })}{" "}
+              UTC
+            </time>
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
 
   return (
-    <main className="workspace-shell">
-      <header className="workspace-topbar">
-        <Link className="wordmark" href="/">
-          BoilerBlockchain
-        </Link>
-        <nav aria-label="Workspace">
-          <Link href="/crm">CRM</Link>
-          <Link href="/crm/pipeline">Pipeline</Link>
-          <Link href="/settings">Settings</Link>
-        </nav>
-      </header>
+    <main className="workspace-shell relationship-detail">
       <div className="workspace-content">
-        <Link className="back-link" href="/crm">
-          ← All organizations
+        <Link className="back-link" href={returnHref}>
+          <ArrowLeftIcon aria-hidden="true" /> Relationships
         </Link>
-        <div className="workspace-heading">
-          <div>
-            <p className="eyebrow">Organization</p>
-            <h1>{organization.name}</h1>
-            <p>{organization.description || "No description yet"}</p>
+        <div className="relationship-heading">
+          <Avatar name={organization.name} />
+          <div className="relationship-heading-copy">
+            <div className="relationship-title-line">
+              <h1>{organization.name}</h1>
+              <Badge>{organization.archivedAt ? "Archived" : "Active"}</Badge>
+            </div>
+            <p>{organization.description || "No description provided."}</p>
           </div>
-          {organization.archivedAt ? <span className="stage-chip">Archived</span> : null}
-          {organization.website ? (
-            <a href={organization.website} target="_blank" rel="noopener noreferrer">
-              Visit website ↗
-            </a>
-          ) : null}
+          {editable ? <EditRelationship record={organization} /> : null}
         </div>
-
-        <div className="crm-grid">
-          <section className="crm-panel" aria-labelledby="opportunities-title">
-            <h2 id="opportunities-title">Opportunities</h2>
-            {activeOpportunities.length === 0 ? (
-              <p className="empty-copy">No opportunities yet.</p>
-            ) : (
-              <ul className="opportunity-list">
-                {activeOpportunities.map((item) => (
-                  <li key={item.id}>
-                    <div className="opportunity-heading">
-                      <Link href={`/crm/opportunities/${item.id}`}>
-                        <strong>{item.title}</strong>
-                      </Link>
-                      <span className="stage-chip">{item.stage.replaceAll("_", " ")}</span>
-                    </div>
-                    <p>{item.description || item.kind.replaceAll("_", " ")}</p>
-                    {item.nextFollowUp ? <small>Follow up {item.nextFollowUp}</small> : null}
-                    {editable ? (
-                      <form className="stage-form" action={updateOpportunityStageAction}>
-                        <input type="hidden" name="opportunityId" value={item.id} />
-                        <label>
-                          Stage
-                          <select name="stage" defaultValue={item.stage}>
-                            {STAGES.map((stage) => (
-                              <option key={stage} value={stage}>
-                                {stage.replaceAll("_", " ")}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                        <button type="submit">Update</button>
-                      </form>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-            )}
-            {editable ? (
-              <form className="crm-form section-form" action={createOpportunityAction}>
-                <h3>Add opportunity</h3>
-                <input type="hidden" name="organizationId" value={organization.id} />
-                <label>
-                  Title <input name="title" maxLength={160} required />
-                </label>
-                <label>
-                  Kind
-                  <select name="kind" defaultValue="collaboration">
-                    <option value="sponsorship">Sponsorship</option>
-                    <option value="collaboration">Collaboration</option>
-                    <option value="workshop">Workshop</option>
-                    <option value="grant">Grant</option>
-                    <option value="technical_partnership">Technical partnership</option>
-                    <option value="event">Event</option>
-                  </select>
-                </label>
-                <label>
-                  Next follow-up <input name="nextFollowUp" type="date" />
-                </label>
-                <label>
-                  Description <textarea name="description" rows={3} maxLength={4000} />
-                </label>
-                <label>
-                  Notes <textarea name="notes" rows={3} maxLength={4000} />
-                </label>
-                <button className="primary-button" type="submit">
-                  Add opportunity
-                </button>
-              </form>
+        <SectionTabs
+          label="Relationship record views"
+          tabs={[
+            { label: "Overview", href: tabHref(), active: tab === "overview" },
+            {
+              label: "Opportunities",
+              href: tabHref("opportunities"),
+              active: tab === "opportunities",
+              count: activeOpportunities.length,
+            },
+            {
+              label: "Contacts",
+              href: tabHref("contacts"),
+              active: tab === "contacts",
+              count: activeContacts.length,
+            },
+            {
+              label: "Activity",
+              href: tabHref("activity"),
+              active: tab === "activity",
+              count: history.length,
+            },
+          ]}
+        />
+        <div className="relationship-layout">
+          <div className="relationship-main">
+            {tab === "overview" ? (
+              <>
+                <section className="relationship-section" aria-labelledby="about-heading">
+                  <div className="relationship-section-heading">
+                    <h2 id="about-heading">About</h2>
+                  </div>
+                  <p className="relationship-description">
+                    {organization.description ||
+                      "No description provided. Edit the relationship to add context."}
+                  </p>
+                  {safeWebsite ? (
+                    <a
+                      className="website-link"
+                      href={safeWebsite}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {new URL(safeWebsite).hostname}
+                      <ArrowTopRightIcon aria-hidden="true" />
+                    </a>
+                  ) : null}
+                </section>
+                <section className="relationship-section" aria-labelledby="followups-heading">
+                  <div className="relationship-section-heading">
+                    <h2 id="followups-heading">Follow-ups</h2>
+                    <Link href={tabHref("opportunities")}>
+                      View opportunities <ArrowTopRightIcon aria-hidden="true" />
+                    </Link>
+                  </div>
+                  {followUps.length ? (
+                    <ul className="relationship-records">
+                      {followUps.map((item) => (
+                        <li key={item.id}>
+                          <Link
+                            className="relationship-followup"
+                            href={`/crm/opportunities/${item.id}`}
+                          >
+                            <span className="record-icon">
+                              <CalendarIcon aria-hidden="true" />
+                            </span>
+                            <span>
+                              <strong>{item.title}</strong>
+                              <small>
+                                {ownerName(item.ownerId)} · {item.stage.replaceAll("_", " ")}
+                              </small>
+                            </span>
+                            <time
+                              className={
+                                (item.nextFollowUp ?? "") < today ? "followup-overdue" : undefined
+                              }
+                              dateTime={item.nextFollowUp ?? undefined}
+                            >
+                              {dateLabel(item.nextFollowUp ?? today)}
+                              {(item.nextFollowUp ?? "") < today ? <small>Overdue</small> : null}
+                            </time>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="relationship-empty">
+                      No follow-ups scheduled. Dates set on opportunities appear here.
+                    </p>
+                  )}
+                </section>
+                <section className="relationship-section" aria-labelledby="recent-activity-heading">
+                  <div className="relationship-section-heading">
+                    <h2 id="recent-activity-heading">Recent activity</h2>
+                    <Link href={tabHref("activity")}>
+                      View all <ArrowTopRightIcon aria-hidden="true" />
+                    </Link>
+                  </div>
+                  {history.length ? (
+                    activityRows(3)
+                  ) : (
+                    <p className="relationship-empty">No activity recorded yet.</p>
+                  )}
+                </section>
+              </>
             ) : null}
-          </section>
-
-          <section className="crm-panel" aria-labelledby="contacts-title">
-            <h2 id="contacts-title">Contacts</h2>
-            {activeContacts.length === 0 ? (
-              <p className="empty-copy">No contacts yet.</p>
-            ) : (
-              <ul className="contact-list">
-                {activeContacts.map((contact) => (
-                  <li key={contact.personId}>
-                    <strong>{contact.displayName}</strong>
-                    {contact.title ? <span>{contact.title}</span> : null}
-                    {contact.email ? <a href={`mailto:${contact.email}`}>{contact.email}</a> : null}
-                    {editable ? (
-                      <details className="inline-edit">
-                        <summary>Edit contact</summary>
-                        <form className="crm-form" action={updateContactAction}>
-                          <input type="hidden" name="contactId" value={contact.personId} />
-                          <label>
-                            Name{" "}
-                            <input
-                              name="displayName"
-                              defaultValue={contact.displayName}
-                              maxLength={160}
-                              required
-                            />
-                          </label>
-                          <label>
-                            Title{" "}
-                            <input
-                              name="title"
-                              defaultValue={contact.title ?? ""}
-                              maxLength={160}
-                            />
-                          </label>
-                          <label>
-                            Email{" "}
-                            <input
-                              name="email"
-                              type="email"
-                              defaultValue={contact.email ?? ""}
-                              maxLength={254}
-                            />
-                          </label>
-                          <label>
-                            Notes{" "}
-                            <textarea
-                              name="notes"
-                              defaultValue={contact.notes}
-                              rows={3}
-                              maxLength={4000}
-                            />
-                          </label>
-                          <button className="primary-button" type="submit">
-                            Save contact
-                          </button>
-                        </form>
-                        <form className="archive-inline" action={archiveContactAction}>
-                          <input type="hidden" name="contactId" value={contact.personId} />
-                          <button type="submit">Archive contact</button>
-                        </form>
-                      </details>
-                    ) : contact.notes ? (
-                      <span>{contact.notes}</span>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-            )}
-            {editable ? (
-              <form className="crm-form section-form" action={createContactAction}>
-                <h3>Add contact</h3>
-                <input type="hidden" name="organizationId" value={organization.id} />
-                <label>
-                  Name <input name="displayName" maxLength={160} required />
-                </label>
-                <label>
-                  Title <input name="title" maxLength={160} />
-                </label>
-                <label>
-                  Email <input name="email" type="email" maxLength={254} />
-                </label>
-                <label>
-                  Notes <textarea name="notes" rows={3} maxLength={4000} />
-                </label>
-                <button className="primary-button" type="submit">
-                  Add contact
-                </button>
-              </form>
+            {tab === "opportunities" ? (
+              <section className="relationship-section" aria-labelledby="opportunities-heading">
+                <div className="relationship-section-heading">
+                  <h2 id="opportunities-heading">Opportunities</h2>
+                  {editable ? <AddOpportunity organizationId={organization.id} /> : null}
+                </div>
+                {activeOpportunities.length ? (
+                  <ul className="relationship-records">
+                    {activeOpportunities.map((item) => (
+                      <li className="relationship-opportunity" key={item.id}>
+                        <Link
+                          className="relationship-opportunity-link"
+                          href={`/crm/opportunities/${item.id}`}
+                        >
+                          <span className="record-icon">
+                            <CubeIcon aria-hidden="true" />
+                          </span>
+                          <span className="relationship-opportunity-copy">
+                            <strong>{item.title}</strong>
+                            <small>{item.description || item.kind.replaceAll("_", " ")}</small>
+                            <small>
+                              {ownerName(item.ownerId)}
+                              {item.nextFollowUp
+                                ? ` · Follow up ${dateLabel(item.nextFollowUp)}`
+                                : " · No follow-up scheduled"}
+                            </small>
+                          </span>
+                          <Badge>{item.stage.replaceAll("_", " ")}</Badge>
+                        </Link>
+                        {editable ? (
+                          <div className="record-inline-action">
+                            <ChangeStage record={item} />
+                          </div>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="relationship-empty">
+                    No opportunities yet.
+                    {editable
+                      ? " Add an opportunity to track work with this organization."
+                      : " Opportunities added by authorized members appear here."}
+                  </p>
+                )}
+                {archivedOpportunities.length ? (
+                  <details className="relationship-archived">
+                    <summary>Archived opportunities ({archivedOpportunities.length})</summary>
+                    <ul className="relationship-records">
+                      {archivedOpportunities.map((item) => (
+                        <li key={item.id}>
+                          <Link
+                            className="relationship-followup"
+                            href={`/crm/opportunities/${item.id}`}
+                          >
+                            <span>
+                              <strong>{item.title}</strong>
+                              <small>Archived opportunity</small>
+                            </span>
+                            <ArrowTopRightIcon aria-hidden="true" />
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                ) : null}
+              </section>
             ) : null}
-          </section>
-        </div>
-        {archivedOpportunities.length > 0 || archivedContacts.length > 0 ? (
-          <section className="crm-panel crm-history-panel">
-            <h2>Archived records</h2>
-            <ul className="record-list">
-              {archivedOpportunities.map((item) => (
-                <li key={item.id}>
-                  <Link className="record-row" href={`/crm/opportunities/${item.id}`}>
-                    <span>
-                      <strong>{item.title}</strong>
-                      <small>Opportunity</small>
-                    </span>
-                  </Link>
-                </li>
-              ))}
-              {archivedContacts.map((contact) => (
-                <li className="record-row" key={contact.personId}>
-                  <span>
-                    <strong>{contact.displayName}</strong>
-                    <small>Contact</small>
+            {tab === "contacts" ? (
+              <section className="relationship-section" aria-labelledby="contacts-heading">
+                <div className="relationship-section-heading">
+                  <h2 id="contacts-heading">Contacts</h2>
+                  {editable ? <AddContact organizationId={organization.id} /> : null}
+                </div>
+                {activeContacts.length ? (
+                  <ul className="relationship-records">
+                    {activeContacts.map((contact) => (
+                      <li className="relationship-contact" key={contact.personId}>
+                        <Avatar name={contact.displayName} />
+                        <div className="relationship-contact-copy">
+                          <strong>{contact.displayName}</strong>
+                          {contact.title ? <small>{contact.title}</small> : null}
+                          {contact.email ? (
+                            <a href={`mailto:${contact.email}`}>{contact.email}</a>
+                          ) : null}
+                          {contact.notes ? <p>{contact.notes}</p> : null}
+                        </div>
+                        {editable ? <EditContact record={contact} /> : null}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="relationship-empty">
+                    No contacts yet.
+                    {editable
+                      ? " Add a contact for this organization."
+                      : " Contact records added by authorized members appear here."}
+                  </p>
+                )}
+                {archivedContacts.length ? (
+                  <details className="relationship-archived">
+                    <summary>Archived contacts ({archivedContacts.length})</summary>
+                    <ul className="relationship-records">
+                      {archivedContacts.map((contact) => (
+                        <li className="relationship-contact" key={contact.personId}>
+                          <span>
+                            <strong>{contact.displayName}</strong>
+                            <small>Archived contact</small>
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                ) : null}
+              </section>
+            ) : null}
+            {tab === "activity" ? (
+              <section className="relationship-section" aria-labelledby="activity-heading">
+                <div className="relationship-section-heading">
+                  <h2 id="activity-heading">Activity</h2>
+                  <span className="muted">Latest {history.length} entries</span>
+                </div>
+                {history.length ? (
+                  activityRows(30)
+                ) : (
+                  <p className="relationship-empty">No activity recorded yet.</p>
+                )}
+              </section>
+            ) : null}
+          </div>
+          <aside className="relationship-properties" aria-labelledby="properties-heading">
+            <h2 id="properties-heading">Properties</h2>
+            <dl>
+              <div>
+                <dt>Owner</dt>
+                <dd>
+                  <span className="owner-cell">
+                    <Avatar name={ownerName(organization.relationshipOwnerId)} />
+                    {ownerName(organization.relationshipOwnerId)}
                   </span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null}
-        <div className="crm-grid crm-below-grid">
-          <section className="crm-panel">
-            <h2>Organization details</h2>
-            {editable ? (
-              <form className="crm-form" action={updateOrganizationAction}>
-                <input type="hidden" name="organizationId" value={organization.id} />
-                <label>
-                  Name{" "}
-                  <input name="name" defaultValue={organization.name} maxLength={160} required />
-                </label>
-                <label>
-                  Website{" "}
-                  <input name="website" type="url" defaultValue={organization.website ?? ""} />
-                </label>
-                <label>
-                  Description{" "}
-                  <textarea
-                    name="description"
-                    rows={4}
-                    maxLength={4000}
-                    defaultValue={organization.description}
-                  />
-                </label>
-                <button className="primary-button" type="submit">
-                  Save organization
-                </button>
-              </form>
-            ) : (
-              <p className="empty-copy">{organization.website ?? "No website"}</p>
-            )}
-            {editable ? (
-              <details className="archive-control">
-                <summary>Archive organization</summary>
-                <p>
-                  The organization and its opportunities leave active lists but remain readable in
-                  history.
-                </p>
-                <form action={archiveOrganizationAction}>
-                  <input type="hidden" name="organizationId" value={organization.id} />
-                  <button className="danger-button" type="submit">
-                    Archive organization
-                  </button>
-                </form>
-              </details>
-            ) : null}
-          </section>
-          <section className="crm-panel">
-            <h2>Activity</h2>
-            {history.length === 0 ? (
-              <p className="empty-copy">No activity yet.</p>
-            ) : (
-              <ol className="activity-list">
-                {history.map((entry) => (
-                  <li key={entry.id}>
-                    <strong>{entry.actorName}</strong> {entry.verb}{" "}
-                    {entry.subjectType.replaceAll("_", " ")}
-                    {entry.payload.fields?.length ? (
-                      <span> · {entry.payload.fields.join(", ")}</span>
-                    ) : null}
-                    <time dateTime={entry.occurredAt.toISOString()}>
-                      {entry.occurredAt.toLocaleDateString("en-US")}
+                </dd>
+              </div>
+              <div>
+                <dt>Status</dt>
+                <dd>
+                  <Badge>{organization.archivedAt ? "Archived" : "Active"}</Badge>
+                </dd>
+              </div>
+              <div>
+                <dt>Added (UTC)</dt>
+                <dd>
+                  <time dateTime={organization.createdAt.toISOString()}>
+                    {dateLabel(organization.createdAt)}
+                  </time>
+                </dd>
+              </div>
+              <div>
+                <dt>Last activity</dt>
+                <dd>
+                  {history[0] ? (
+                    <time dateTime={history[0].occurredAt.toISOString()}>
+                      {dateLabel(history[0].occurredAt)}
                     </time>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </section>
+                  ) : (
+                    "No activity"
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt>Visibility</dt>
+                <dd>Authorized CRM members</dd>
+              </div>
+            </dl>
+            {editable ? <ArchiveRelationship id={organization.id} /> : null}
+          </aside>
         </div>
       </div>
     </main>

@@ -1,0 +1,113 @@
+import { Avatar, Badge } from "@/app/components/ui";
+import {
+  ArchiveWorkspace,
+  ProjectForm,
+  ProjectMemberForm,
+  TaskForm,
+  TaskStatus,
+} from "@/app/components/workspace-forms";
+import { RecordSection, WorkspaceRecord } from "@/app/components/workspace-record";
+import { requirePagePrincipal } from "@/lib/authz/guards";
+import { recordOr404 } from "@/lib/workspace/page";
+import { date, label } from "@/lib/workspace/presentation";
+import { getProject } from "@/lib/workspace/service";
+export default async function ProjectPage({ params }: { params: Promise<{ projectId: string }> }) {
+  const p = await requirePagePrincipal();
+  const { projectId } = await params;
+  const { record, people, tasks, canEdit, canEditTasks, candidates } = await recordOr404(() =>
+    getProject(p.memberId, projectId),
+  );
+  const choices = [{ id: record.id, name: record.name }];
+  const available = [
+    ...new Map([...candidates, ...people].map((person) => [person.id, person])).values(),
+  ];
+  return (
+    <WorkspaceRecord
+      title={record.name}
+      description={record.description || "Project work, ownership and progress."}
+      backHref="/projects"
+      backLabel="Projects"
+      action={canEdit ? <ProjectForm teams={[]} record={record} /> : undefined}
+      properties={[
+        {
+          label: "Status",
+          value: <Badge>{record.archivedAt ? "Archived" : label(record.status)}</Badge>,
+        },
+        { label: "Type", value: label(record.type) },
+        { label: "Due date", value: date(record.dueDate) },
+        { label: "Members", value: people.length },
+        {
+          label: "Progress",
+          value: tasks.length
+            ? `${tasks.filter((task) => task.status === "done").length} of ${tasks.length} done`
+            : "No tasks",
+        },
+      ]}
+    >
+      <RecordSection
+        title="Tasks"
+        action={canEditTasks ? <TaskForm projects={choices} people={people} /> : undefined}
+      >
+        {tasks.length ? (
+          <ul className="relationship-records project-tasks">
+            {tasks.map((task) => (
+              <li id={`task-${task.id}`} key={task.id}>
+                <div>
+                  <strong>{task.title}</strong>
+                  <small>
+                    {task.assigneeName ?? "Unassigned"} · {label(task.priority)} priority ·{" "}
+                    {date(task.dueDate)}
+                  </small>
+                  {task.description ? <p className="record-body">{task.description}</p> : null}
+                </div>
+                <Badge>{label(task.status)}</Badge>
+                {canEditTasks ? (
+                  <div className="task-controls">
+                    <TaskStatus id={task.id} status={task.status} />
+                    <TaskForm record={task} projects={choices} people={people} />
+                    <ArchiveWorkspace kind="task" id={task.id} />
+                  </div>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="relationship-empty">
+            No tasks yet.
+            {canEditTasks
+              ? " Add a task to begin tracking work."
+              : " Project tasks will appear here."}
+          </p>
+        )}
+      </RecordSection>
+      <RecordSection
+        title="Project members"
+        action={
+          canEdit && available.length ? (
+            <ProjectMemberForm projectId={projectId} people={available} />
+          ) : undefined
+        }
+      >
+        <ul className="relationship-records">
+          {people.map((person) => (
+            <li className="relationship-contact" key={person.id}>
+              <Avatar name={person.name} />
+              <span className="relationship-contact-copy">
+                <strong>{person.name}</strong>
+                <small>{label(person.role)}</small>
+              </span>
+            </li>
+          ))}
+        </ul>
+        {people.length === 0 ? (
+          <p className="relationship-empty">No explicit project memberships.</p>
+        ) : null}
+      </RecordSection>
+      {canEdit ? (
+        <RecordSection title="Record management">
+          <ArchiveWorkspace id={record.id} kind="project" />
+        </RecordSection>
+      ) : null}
+    </WorkspaceRecord>
+  );
+}

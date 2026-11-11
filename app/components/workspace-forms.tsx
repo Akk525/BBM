@@ -1,0 +1,473 @@
+import type {
+  project,
+  projectTask,
+  team,
+  workspaceDecision,
+  workspaceDocument,
+  workspaceEvent,
+  workspaceMeeting,
+} from "@/db/schema";
+import { inputInstant, label } from "@/lib/workspace/presentation";
+import {
+  approveTaskAction,
+  archiveWorkspaceAction,
+  projectMemberAction,
+  saveDecisionAction,
+  saveDocumentAction,
+  saveEventAction,
+  saveMeetingAction,
+  saveProjectAction,
+  saveTaskAction,
+  saveTeamAction,
+  taskStatusAction,
+} from "../workspace-actions";
+import { FormDialog } from "./form-dialog";
+import { WorkspaceForm } from "./workspace-form";
+type Choice = { id: string; name: string };
+function TeamChoice({
+  teams,
+  value,
+  locked = false,
+}: { teams: Choice[]; value?: string | null; locked?: boolean }) {
+  return locked ? (
+    <input type="hidden" name="teamId" value={value ?? ""} />
+  ) : (
+    <label>
+      Team
+      <select name="teamId" defaultValue={value ?? teams[0]?.id} required>
+        <option value="">Choose a team</option>
+        {teams.map((item) => (
+          <option key={item.id} value={item.id}>
+            {item.name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+export function TeamForm({ record }: { record?: typeof team.$inferSelect }) {
+  return (
+    <FormDialog
+      title={record ? "Edit team" : "New team"}
+      trigger={record ? "Edit team" : "New team"}
+      description="Set the team’s name and focus area."
+      primary={!record}
+    >
+      <WorkspaceForm action={saveTeamAction} label={record ? "Save team" : "Create team"}>
+        {record ? <input type="hidden" name="id" value={record.id} /> : null}
+        <label>
+          Name
+          <input name="name" defaultValue={record?.name} maxLength={160} required />
+        </label>
+        <label>
+          Slug
+          <input
+            name="slug"
+            readOnly={Boolean(record)}
+            defaultValue={record?.slug}
+            pattern="[a-z0-9]+(-[a-z0-9]+)*"
+            placeholder="research"
+            maxLength={80}
+            required
+          />
+        </label>
+        <label>
+          Focus
+          <textarea
+            name="description"
+            defaultValue={record?.description}
+            rows={3}
+            maxLength={12000}
+          />
+        </label>
+      </WorkspaceForm>
+    </FormDialog>
+  );
+}
+export function ProjectForm({
+  teams,
+  record,
+}: { teams: Choice[]; record?: typeof project.$inferSelect }) {
+  return (
+    <FormDialog
+      title={record ? "Edit project" : "New project"}
+      trigger={record ? "Edit project" : "New project"}
+      description="Define the project and its owning team."
+      primary={!record}
+    >
+      <WorkspaceForm action={saveProjectAction} label={record ? "Save project" : "Create project"}>
+        {record ? <input type="hidden" name="id" value={record.id} /> : null}
+        <label>
+          Name
+          <input name="name" defaultValue={record?.name} maxLength={160} required />
+        </label>
+        <TeamChoice teams={teams} value={record?.teamId} locked={Boolean(record)} />
+        <label>
+          Type
+          <select name="type" defaultValue={record?.type ?? "development"}>
+            {["development", "research", "education", "operations"].map((value) => (
+              <option key={value} value={value}>
+                {label(value)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Status
+          <select name="status" defaultValue={record?.status ?? "active"}>
+            {["active", "paused", "completed"].map((value) => (
+              <option key={value} value={value}>
+                {label(value)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Due date
+          <input name="dueDate" type="date" defaultValue={record?.dueDate ?? ""} />
+        </label>
+        <label>
+          Description
+          <textarea
+            name="description"
+            rows={3}
+            defaultValue={record?.description}
+            maxLength={12000}
+          />
+        </label>
+      </WorkspaceForm>
+    </FormDialog>
+  );
+}
+export function TaskForm({
+  projects,
+  people = [],
+  record,
+  meetingId = "",
+  assigneeId = "",
+}: {
+  projects: Choice[];
+  people?: Choice[];
+  record?: typeof projectTask.$inferSelect;
+  meetingId?: string;
+  assigneeId?: string;
+}) {
+  return (
+    <FormDialog
+      title={record ? "Edit task" : "New task"}
+      trigger={record ? "Edit task" : "New task"}
+      description="Track work, ownership and a due date."
+      primary={!record}
+    >
+      <WorkspaceForm action={saveTaskAction} label={record ? "Save task" : "Create task"}>
+        {record ? <input type="hidden" name="id" value={record.id} /> : null}
+        {projects.length === 1 || record ? (
+          <input type="hidden" name="projectId" value={record?.projectId ?? projects[0]?.id} />
+        ) : (
+          <label>
+            Project
+            <select name="projectId" required>
+              {projects.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <input type="hidden" name="meetingId" value={record?.meetingId ?? meetingId} />
+        <label>
+          Title
+          <input name="title" defaultValue={record?.title} maxLength={160} required />
+        </label>
+        {people.length ? (
+          <label>
+            Assignee
+            <select name="assigneeId" defaultValue={record?.assigneeId ?? assigneeId}>
+              <option value="">Unassigned</option>
+              {people.map((person) => (
+                <option key={person.id} value={person.id}>
+                  {person.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <input type="hidden" name="assigneeId" value={record?.assigneeId ?? assigneeId} />
+        )}
+        <label>
+          Status
+          <select name="status" defaultValue={record?.status ?? "todo"}>
+            {["todo", "in_progress", "in_review", "done"].map((value) => (
+              <option key={value} value={value}>
+                {label(value)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Priority
+          <select name="priority" defaultValue={record?.priority ?? "medium"}>
+            {["low", "medium", "high"].map((value) => (
+              <option key={value} value={value}>
+                {label(value)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Due date
+          <input type="date" name="dueDate" defaultValue={record?.dueDate ?? ""} />
+        </label>
+        <label>
+          Description
+          <textarea
+            name="description"
+            defaultValue={record?.description}
+            maxLength={12000}
+            rows={3}
+          />
+        </label>
+      </WorkspaceForm>
+    </FormDialog>
+  );
+}
+export function TaskStatus({ id, status }: { id: string; status: string }) {
+  return (
+    <WorkspaceForm
+      action={taskStatusAction}
+      label={status === "done" ? "Reopen" : "Mark done"}
+      className="inline-workspace-form"
+    >
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="status" value={status === "done" ? "todo" : "done"} />
+    </WorkspaceForm>
+  );
+}
+export function ProjectMemberForm({ projectId, people }: { projectId: string; people: Choice[] }) {
+  return (
+    <FormDialog
+      title="Project access"
+      trigger="Manage project access"
+      description="Set an explicit project role. Removing access also clears this member’s task assignments."
+    >
+      <WorkspaceForm action={projectMemberAction} label="Save access">
+        <input type="hidden" name="projectId" value={projectId} />
+        <label>
+          Member
+          <select name="memberId" required>
+            {people.map((person) => (
+              <option key={person.id} value={person.id}>
+                {person.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Role
+          <select name="role" defaultValue="viewer">
+            {["lead", "contributor", "viewer", "none"].map((value) => (
+              <option key={value} value={value}>
+                {value === "none" ? "Remove access" : label(value)}
+              </option>
+            ))}
+          </select>
+        </label>
+      </WorkspaceForm>
+    </FormDialog>
+  );
+}
+export function EventForm({
+  teams,
+  record,
+}: { teams: Choice[]; record?: typeof workspaceEvent.$inferSelect }) {
+  return (
+    <FormDialog
+      title={record ? "Edit event" : "New event"}
+      trigger={record ? "Edit event" : "New event"}
+      description="Schedule an event. Dates and times are entered in UTC."
+      primary={!record}
+    >
+      <WorkspaceForm action={saveEventAction} label={record ? "Save event" : "Create event"}>
+        {record ? <input type="hidden" name="id" value={record.id} /> : null}
+        <TeamChoice teams={teams} value={record?.teamId} locked={Boolean(record)} />
+        <label>
+          Title
+          <input name="title" defaultValue={record?.title} maxLength={160} required />
+        </label>
+        <label>
+          Starts (UTC)
+          <input
+            name="startsAt"
+            type="datetime-local"
+            required
+            defaultValue={record ? inputInstant(record.startsAt) : undefined}
+          />
+        </label>
+        <label>
+          Ends (UTC)
+          <input
+            name="endsAt"
+            type="datetime-local"
+            required
+            defaultValue={record ? inputInstant(record.endsAt) : undefined}
+          />
+        </label>
+        <label>
+          Location
+          <input name="location" defaultValue={record?.location} maxLength={500} />
+        </label>
+        <label>
+          Description
+          <textarea
+            name="description"
+            rows={3}
+            defaultValue={record?.description}
+            maxLength={12000}
+          />
+        </label>
+      </WorkspaceForm>
+    </FormDialog>
+  );
+}
+export function MeetingForm({
+  teams,
+  record,
+}: { teams: Choice[]; record?: typeof workspaceMeeting.$inferSelect }) {
+  return (
+    <FormDialog
+      title={record ? "Edit meeting" : "New meeting"}
+      trigger={record ? "Edit meeting" : "New meeting"}
+      description="Record the meeting time and notes. Time is entered in UTC."
+      primary={!record}
+    >
+      <WorkspaceForm action={saveMeetingAction} label={record ? "Save meeting" : "Create meeting"}>
+        {record ? <input type="hidden" name="id" value={record.id} /> : null}
+        <TeamChoice teams={teams} value={record?.teamId} locked={Boolean(record)} />
+        <label>
+          Title
+          <input name="title" required maxLength={160} defaultValue={record?.title} />
+        </label>
+        <label>
+          Date and time (UTC)
+          <input
+            name="heldAt"
+            type="datetime-local"
+            required
+            defaultValue={record ? inputInstant(record.heldAt) : undefined}
+          />
+        </label>
+        <label>
+          Notes
+          <textarea name="notes" rows={7} maxLength={12000} defaultValue={record?.notes} />
+        </label>
+      </WorkspaceForm>
+    </FormDialog>
+  );
+}
+export function DecisionForm({
+  meetingId,
+  record,
+}: { meetingId: string; record?: typeof workspaceDecision.$inferSelect }) {
+  return (
+    <FormDialog
+      title={record ? "Edit decision" : "New decision"}
+      trigger={record ? "Edit decision" : "Add decision"}
+      description="Record a decision and the reasoning behind it."
+    >
+      <WorkspaceForm
+        action={saveDecisionAction}
+        label={record ? "Save decision" : "Record decision"}
+      >
+        {record ? <input type="hidden" name="id" value={record.id} /> : null}
+        <input type="hidden" name="meetingId" value={meetingId} />
+        <label>
+          Decision
+          <input name="title" required maxLength={160} defaultValue={record?.title} />
+        </label>
+        <label>
+          Rationale
+          <textarea name="rationale" rows={4} maxLength={12000} defaultValue={record?.rationale} />
+        </label>
+      </WorkspaceForm>
+    </FormDialog>
+  );
+}
+export function DocumentForm({
+  teams,
+  record,
+}: { teams: Choice[]; record?: typeof workspaceDocument.$inferSelect }) {
+  return (
+    <FormDialog
+      title={record ? "Edit document" : "New document"}
+      trigger={record ? "Edit document" : "New document"}
+      description="Link a document, proposal or resource for your team."
+      primary={!record}
+    >
+      <WorkspaceForm action={saveDocumentAction} label={record ? "Save document" : "Add document"}>
+        {record ? <input type="hidden" name="id" value={record.id} /> : null}
+        <TeamChoice teams={teams} value={record?.teamId} locked={Boolean(record)} />
+        <label>
+          Title
+          <input name="title" required maxLength={160} defaultValue={record?.title} />
+        </label>
+        <label>
+          Document URL
+          <input
+            name="url"
+            type="url"
+            required
+            maxLength={2000}
+            placeholder="https://"
+            defaultValue={record?.url}
+          />
+        </label>
+        <label>
+          Type
+          <select name="kind" defaultValue={record?.kind ?? "other"}>
+            {["spec", "brief", "deck", "proposal", "guide", "other"].map((value) => (
+              <option key={value} value={value}>
+                {label(value)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Description
+          <textarea
+            name="description"
+            rows={3}
+            maxLength={12000}
+            defaultValue={record?.description}
+          />
+        </label>
+      </WorkspaceForm>
+    </FormDialog>
+  );
+}
+export function ArchiveWorkspace({
+  id,
+  kind,
+}: { id: string; kind: "project" | "task" | "event" | "meeting" | "decision" | "document" }) {
+  return (
+    <details className="archive-control">
+      <summary>Archive {kind}</summary>
+      <p>This record leaves active views. Its stored history is retained.</p>
+      <WorkspaceForm action={archiveWorkspaceAction} label={`Archive ${kind}`}>
+        <input type="hidden" name="id" value={id} />
+        <input type="hidden" name="kind" value={kind} />
+        <label className="archive-confirm">
+          <input type="checkbox" required /> Confirm archival
+        </label>
+      </WorkspaceForm>
+    </details>
+  );
+}
+
+export function ApproveTask({ id }: { id: string }) {
+  return (
+    <WorkspaceForm action={approveTaskAction} label="Approve" className="inline-workspace-form">
+      <input type="hidden" name="id" value={id} />
+    </WorkspaceForm>
+  );
+}

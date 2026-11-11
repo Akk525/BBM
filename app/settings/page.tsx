@@ -1,3 +1,4 @@
+import { ThemeSelector } from "@/app/components/theme-selector";
 import { db } from "@/db/client";
 import { team, teamMembership, walletIdentity } from "@/db/schema";
 import { getSession } from "@/lib/auth/session";
@@ -28,20 +29,18 @@ export default async function SettingsPage() {
 
   return (
     <main className="settings-shell">
-      <header className="settings-header">
-        <a className="wordmark settings-wordmark" href="/">
-          BoilerBlockchain
-        </a>
-        <p>Settings</p>
-      </header>
-
       <div className="settings-layout">
         <section className="settings-intro" aria-labelledby="settings-title">
-          <h1 id="settings-title">Your BUM access</h1>
+          <h1 id="settings-title">Workspace settings</h1>
           <p>Review the wallet used for this session and manage where you are signed in.</p>
         </section>
 
         <div className="settings-sections">
+          <section className="settings-section" aria-labelledby="appearance-title">
+            <h2 id="appearance-title">Appearance</h2>
+            <p className="empty-copy">Choose a theme, or follow your device’s appearance.</p>
+            <ThemeSelector />
+          </section>
           <section className="settings-section" aria-labelledby="wallet-title">
             <h2 id="wallet-title">Connected wallet</h2>
             <p className="wallet-address">
@@ -73,7 +72,7 @@ export default async function SettingsPage() {
           <section className="settings-section" aria-labelledby="sessions-title">
             <h2 id="sessions-title">Sessions</h2>
             <p className="empty-copy">
-              Log out here, or revoke every active BUM session if a device is lost.
+              Log out here, or revoke every active Workspace session if a device is lost.
             </p>
             <SettingsActions />
           </section>

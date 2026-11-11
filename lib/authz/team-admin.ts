@@ -1,6 +1,7 @@
 import { db } from "@/db/client";
 import { member, team, teamMembership } from "@/db/schema";
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, count, countDistinct, eq, isNull, sql } from "drizzle-orm";
+import { z } from "zod";
 import { type TeamRole, canManageMembers, resolvePrincipal } from "./policy";
 
 export class TeamAdminError extends Error {
@@ -10,6 +11,72 @@ export class TeamAdminError extends Error {
   ) {
     super(code);
   }
+}
+
+const reportFilters = z.object({
+  team: z.union([z.literal(""), z.string().uuid()]).optional(),
+  role: z.enum(["", "lead", "member"]).optional(),
+});
+
+export class TeamReportFilterError extends Error {
+  constructor() {
+    super("Choose an existing team and a valid role, or reset the filters.");
+  }
+}
+
+/** Filters and aggregates run in SQL; one snapshot keeps rows/counts consistent. */
+export async function getTeamMembershipReport(actorId: string, input: unknown = {}) {
+  const actor = await resolvePrincipal(actorId);
+  if (!actor || !canManageMembers(actor)) throw new TeamAdminError("forbidden", 403);
+  const parsed = reportFilters.safeParse(input);
+  if (!parsed.success) throw new TeamReportFilterError();
+  const filters = parsed.data;
+
+  return db.transaction(
+    async (tx) => {
+      const teams = await tx
+        .select({ id: team.id, name: team.name })
+        .from(team)
+        .orderBy(asc(team.name), asc(team.id));
+      if (filters.team && !teams.some((option) => option.id === filters.team)) {
+        throw new TeamReportFilterError();
+      }
+      const where = and(
+        isNull(member.archivedAt),
+        filters.team ? eq(teamMembership.teamId, filters.team) : undefined,
+        filters.role ? eq(teamMembership.role, filters.role) : undefined,
+      );
+      const rows = await tx
+        .select({
+          memberId: member.personId,
+          memberName: member.displayName,
+          teamId: team.id,
+          teamName: team.name,
+          role: teamMembership.role,
+          joinedAt: teamMembership.joinedAt,
+        })
+        .from(teamMembership)
+        .innerJoin(member, eq(member.personId, teamMembership.memberId))
+        .innerJoin(team, eq(team.id, teamMembership.teamId))
+        .where(where)
+        .orderBy(asc(team.name), asc(member.displayName), asc(member.personId));
+      const [counts] = await tx
+        .select({
+          assignments: count(),
+          members: countDistinct(teamMembership.memberId),
+          leads: sql<number>`count(*) filter (where ${teamMembership.role} = 'lead')`.mapWith(
+            Number,
+          ),
+        })
+        .from(teamMembership)
+        .innerJoin(member, eq(member.personId, teamMembership.memberId))
+        .innerJoin(team, eq(team.id, teamMembership.teamId))
+        .where(where);
+      if (!counts) throw new Error("Membership report counts unavailable");
+      return { teams, rows, counts, filters };
+    },
+    { isolationLevel: "repeatable read", accessMode: "read only" },
+  );
 }
 
 export async function listTeamAccess(actorId: string) {

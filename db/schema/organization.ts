@@ -1,4 +1,13 @@
-import { index, pgEnum, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import {
+  date,
+  index,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
 import { member } from "./identity";
 
 export const teamRole = pgEnum("team_role", ["lead", "member"]);
@@ -46,6 +55,8 @@ export const project = pgTable(
     description: text("description").notNull().default(""),
     type: projectType("type").notNull(),
     status: projectStatus("status").notNull().default("active"),
+    dueDate: date("due_date"),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     archivedAt: timestamp("archived_at", { withTimezone: true }),
   },
