@@ -1,9 +1,34 @@
-node_modules
-.next
-out
-.env
-.env.local
+# Dependencies and package caches
+node_modules/
+.pnpm-store/
+
+# Next.js / TypeScript build output
+.next/
+/out/
+/dist/
 *.tsbuildinfo
 next-env.d.ts
-coverage
-.playwright-mcp
+
+# Local configuration and secrets; keep safe examples versioned
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Test and browser automation output (curated docs screenshots stay tracked)
+coverage/
+.playwright-mcp/
+playwright-report/
+test-results/
+
+# Local logs and OS/editor scratch files
+*.log
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# Local agent checkouts/settings; shared instructions remain versioned
+/.claude/worktrees/
+/.claude/settings.local.json

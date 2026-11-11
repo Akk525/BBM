@@ -1,10 +1,16 @@
 # CS348 Stage 2 — Team membership administration
 
-Phase 1 only. Due November 11, 2026. This scope reuses PostgreSQL 16, Drizzle,
+Stage 2 due November 11, 2026. This scope reuses PostgreSQL 16, Drizzle,
 Next.js, and TypeScript. It does not change CRM archival, authentication policy,
 or the application's visual design. No new dependencies are required.
 
-## Rubric coverage and academic ambiguity
+Current submission materials: [requirements](cs348-stage2-requirements.md),
+[checklist](stage2-submission-checklist.md), and
+[9:30 recording script](stage2-recording-script.md). The script uses the current
+access drawer; historical UI/test records below describe earlier checkpoints.
+Stage 2 requires a 5–15-minute demo and totals 65% of the project grade.
+
+## Rubric coverage
 
 | Requirement | Demonstration | Source |
 | --- | --- | --- |
@@ -16,12 +22,14 @@ or the application's visual design. No new dependencies are required.
 The main CRUD table is **`team_membership`**. A row represents a meaningful club
 assignment, identified by a composite primary key. Its role is editable and its
 join timestamp is persisted. It is a relational table supporting all four CRUD
-operations; the supplied rubric does not explicitly exclude junction tables.
-**Instructor acceptance of a junction table remains unconfirmed.** Explain this
-choice rather than presenting it as approved. If a standalone entity is mandated,
-the existing `team` table is the smallest fallback: add administrator-only team
-CRUD and define handling of referenced memberships/projects. That fallback is not
-implemented. Permanent deletion of CRM opportunities would contradict their
+operations. Stage 2 asks for changes on “one of your tables”; Stage 1 specifies
+**one main table**, possibly with supporting tables. Here the feature directly
+manages team assignment records; member and team are reference records. This is
+a reasonable fit, but the text does not explicitly settle acceptance of an
+association table as the main table. That interpretation remains the only
+identified feature-scope risk. Explain the persisted role, timestamp, composite
+key, and direct CRUD operations; do not claim individual instructor approval.
+Permanent deletion of CRM opportunities would contradict their
 intentional archival policy and is not part of this submission scope.
 
 ## Relevant schema
@@ -316,27 +324,30 @@ GitHub Actions run was executed for these uncommitted changes.
 
 OpenAI Codex assisted with repository/issue inspection, implementation of the
 membership report, isolated database tooling, automated tests, browser and SQL
-verification, and this documentation. Existing application code was reused.
-AI-generated changes were checked using the commands and observed results above.
+verification, recording script/checklist, repository organization, ignore rules,
+and this documentation. Existing application code was reused. Generated work was
+verified with automated PostgreSQL tests, typecheck, lint, production build,
+actual browser forms and independent SQL reads. Current preparation passed
+107 tests across 22 files; see the checklist for the current verification record.
+Official PostgreSQL constraint and Drizzle insert/select documentation was also
+checked; links are in the requirements document. The student must review those
+references directly and describe their own actual verification/modifications.
 The student must review the source and SQL, verify the demo themselves, and be
 able to explain the composite key, upsert, physical deletion, filters, counts,
 authorization, and dynamic dropdown. Student review and the final recording are
 still pending; this section does not assert they have already occurred. Add any
 other AI tools or assistance actually used before submission.
 
-## Recorded demo outline (10–12 minutes)
+## Recording plan
 
-| Time | What to show and explain |
-| --- | --- |
-| 0–2 min | Purpose, relevant schema, PKs/FKs, junction-table rationale and rubric interpretation |
-| 2–5 min | Casey grant/read/update/delete through UI; SQL readbacks; member/team records survive revocation |
-| 5–8 min | Team/role/combined filters, counts and before/after report under identical criteria |
-| 8–10 min | Page → route → validation/origin/session → transactional service; report SQL and dynamic team query |
-| 10–12 min | Test results, safe test/demo separation, AI disclosure and student verification |
+Use the complete [9:30 recording script](stage2-recording-script.md), including
+schema/source display, Casey INSERT/read/UPDATE/DELETE, identical report filters
+before/after, database dropdown query/rendering, and AI tool/task/verification
+disclosure. It fits the assignment's 5–15-minute limit. ERD is not required.
 
 Do not include private member data or connection secrets in the recording. Show
-only the synthetic local environment. The actual recording and instructor's
-junction-table interpretation remain submission tasks, not automated test results.
+only the synthetic local environment. Student review and the actual recording
+remain submission tasks, not automated test results.
 
 ## UI redesign follow-up
 
