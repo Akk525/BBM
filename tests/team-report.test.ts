@@ -140,6 +140,7 @@ describe("Stage 2 membership report", () => {
     await db.delete(team);
     const report = await getTeamMembershipReport(admin);
     expect(report.teams).toEqual([]);
+    expect(report.roles).toEqual(["lead", "member"]);
     expect(report.rows).toEqual([]);
     expect(report.counts).toEqual({ assignments: 0, members: 0, leads: 0 });
   });

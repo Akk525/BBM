@@ -3,6 +3,7 @@ import {
   ArchiveWorkspace,
   ProjectForm,
   ProjectMemberForm,
+  ProjectVerticals,
   TaskForm,
   TaskStatus,
 } from "@/app/components/workspace-forms";
@@ -14,8 +15,13 @@ import { getProject } from "@/lib/workspace/service";
 export default async function ProjectPage({ params }: { params: Promise<{ projectId: string }> }) {
   const p = await requirePagePrincipal();
   const { projectId } = await params;
-  const { record, people, tasks, canEdit, canEditTasks, candidates } = await recordOr404(() =>
-    getProject(p.memberId, projectId),
+  const { record, people, tasks, canEdit, canEditTasks, candidates, verticals, verticalChoices } =
+    await recordOr404(() => getProject(p.memberId, projectId));
+  const assignees = people.filter(
+    (person) => person.role === "lead" || person.role === "contributor",
+  );
+  const taskVerticals = [...verticals].sort(
+    (a, b) => Number(b.id === record.teamId) - Number(a.id === record.teamId),
   );
   const choices = [{ id: record.id, name: record.name }];
   const available = [
@@ -27,11 +33,17 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
       description={record.description || "Project work, ownership and progress."}
       backHref="/projects"
       backLabel="Projects"
-      action={canEdit ? <ProjectForm teams={[]} record={record} /> : undefined}
+      action={canEdit ? <ProjectForm teams={verticalChoices} record={record} /> : undefined}
       properties={[
         {
           label: "Status",
           value: <Badge>{record.archivedAt ? "Archived" : label(record.status)}</Badge>,
+        },
+        {
+          label: "Lead vertical",
+          value:
+            verticals.find((vertical) => vertical.id === record.teamId)?.name ??
+            "Unassigned legacy ownership",
         },
         { label: "Type", value: label(record.type) },
         { label: "Due date", value: date(record.dueDate) },
@@ -44,9 +56,22 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
         },
       ]}
     >
+      <RecordSection title="Participating verticals">
+        <ProjectVerticals
+          projectId={projectId}
+          leadId={record.teamId}
+          verticals={verticals}
+          choices={verticalChoices}
+          canManage={canEdit}
+        />
+      </RecordSection>
       <RecordSection
         title="Tasks"
-        action={canEditTasks ? <TaskForm projects={choices} people={people} /> : undefined}
+        action={
+          canEditTasks && verticals.length ? (
+            <TaskForm projects={choices} people={assignees} verticals={taskVerticals} />
+          ) : undefined
+        }
       >
         {tasks.length ? (
           <ul className="relationship-records project-tasks">
@@ -55,8 +80,8 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
                 <div>
                   <strong>{task.title}</strong>
                   <small>
-                    {task.assigneeName ?? "Unassigned"} · {label(task.priority)} priority ·{" "}
-                    {date(task.dueDate)}
+                    {task.teamName} · {task.assigneeName ?? "Unassigned"} · {label(task.priority)}{" "}
+                    priority · {date(task.dueDate)}
                   </small>
                   {task.description ? <p className="record-body">{task.description}</p> : null}
                 </div>
@@ -64,7 +89,12 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
                 {canEditTasks ? (
                   <div className="task-controls">
                     <TaskStatus id={task.id} status={task.status} />
-                    <TaskForm record={task} projects={choices} people={people} />
+                    <TaskForm
+                      record={task}
+                      projects={choices}
+                      people={assignees}
+                      verticals={taskVerticals}
+                    />
                     <ArchiveWorkspace kind="task" id={task.id} />
                   </div>
                 ) : null}

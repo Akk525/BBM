@@ -138,7 +138,7 @@ export function MembershipControl({
             }}
           >
             <div className="dialog-header">
-              <Dialog.Title>Revoke team access?</Dialog.Title>
+              <Dialog.Title>Revoke vertical access?</Dialog.Title>
               <Dialog.Close asChild>
                 <button className="icon-button" type="button" aria-label="Close confirmation">
                   <Cross2Icon />
@@ -146,7 +146,7 @@ export function MembershipControl({
               </Dialog.Close>
             </div>
             <Dialog.Description>
-              Remove {memberName} from {teamName}? Other team assignments and organization
+              Remove {memberName} from {teamName}? Other vertical assignments and organization
               permissions will remain unchanged.
             </Dialog.Description>
             <div className="dialog-actions">

@@ -1,5 +1,6 @@
 import { db } from "@/db/client";
-import { member, team, teamMembership } from "@/db/schema";
+import { member, projectTask, team, teamMembership, walletIdentity } from "@/db/schema";
+import { recordWorkspaceActivity } from "@/lib/workspace/audit";
 import { and, asc, count, countDistinct, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { type TeamRole, canManageMembers, resolvePrincipal } from "./policy";
@@ -73,7 +74,10 @@ export async function getTeamMembershipReport(actorId: string, input: unknown = 
         .innerJoin(team, eq(team.id, teamMembership.teamId))
         .where(where);
       if (!counts) throw new Error("Membership report counts unavailable");
-      return { teams, rows, counts, filters };
+      const roles = await tx.execute<{ role: TeamRole }>(
+        sql`select unnest(enum_range(NULL::team_role)) as role`,
+      );
+      return { teams, rows, counts, filters, roles: roles.rows.map((entry) => entry.role) };
     },
     { isolationLevel: "repeatable read", accessMode: "read only" },
   );
@@ -83,7 +87,7 @@ export async function listTeamAccess(actorId: string) {
   const actor = await resolvePrincipal(actorId);
   if (!actor || !canManageMembers(actor)) throw new TeamAdminError("forbidden", 403);
 
-  const [members, teams, memberships] = await Promise.all([
+  const [members, teams, memberships, wallets] = await Promise.all([
     db
       .select({
         id: member.personId,
@@ -93,10 +97,27 @@ export async function listTeamAccess(actorId: string) {
       .from(member)
       .where(isNull(member.archivedAt))
       .orderBy(asc(member.displayName)),
-    db.select({ id: team.id, name: team.name, slug: team.slug }).from(team).orderBy(asc(team.name)),
+    db
+      .select({ id: team.id, name: team.name, slug: team.slug, description: team.description })
+      .from(team)
+      .orderBy(asc(team.name)),
     db.select().from(teamMembership),
+    db
+      .select({ memberId: walletIdentity.memberId, address: walletIdentity.address })
+      .from(walletIdentity)
+      .innerJoin(member, eq(member.personId, walletIdentity.memberId))
+      .where(isNull(member.archivedAt)),
   ]);
-  return { members, teams, memberships };
+  return {
+    members: members.map((entry) => ({
+      ...entry,
+      wallets: wallets
+        .filter((wallet) => wallet.memberId === entry.id)
+        .map((wallet) => wallet.address),
+    })),
+    teams,
+    memberships,
+  };
 }
 
 /** The actor and target are checked again in the same transaction as the membership write. */
@@ -122,6 +143,24 @@ export async function setTeamAccess(
       await tx
         .delete(teamMembership)
         .where(and(eq(teamMembership.memberId, targetMemberId), eq(teamMembership.teamId, teamId)));
+      const cleared = await tx
+        .update(projectTask)
+        .set({
+          assigneeId: null,
+          updatedAt: sql`greatest(clock_timestamp(), ${projectTask.updatedAt} + interval '1 millisecond')`,
+        })
+        .where(
+          and(
+            eq(projectTask.teamId, teamId),
+            eq(projectTask.assigneeId, targetMemberId),
+            isNull(projectTask.projectId),
+          ),
+        )
+        .returning({ id: projectTask.id });
+      for (const task of cleared)
+        await recordWorkspaceActivity(tx, actorId, "task", task.id, "assignee_cleared", {
+          assigneeId: { previous: targetMemberId, next: null },
+        });
       return;
     }
 

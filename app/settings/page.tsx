@@ -49,9 +49,9 @@ export default async function SettingsPage() {
           </section>
 
           <section className="settings-section" aria-labelledby="teams-title">
-            <h2 id="teams-title">Team memberships</h2>
+            <h2 id="teams-title">Vertical memberships</h2>
             {memberships.length === 0 ? (
-              <p className="empty-copy">You do not have a team membership yet.</p>
+              <p className="empty-copy">You do not have a vertical membership yet.</p>
             ) : (
               <ul className="settings-team-list">
                 {memberships.map((membership) => (
@@ -64,7 +64,7 @@ export default async function SettingsPage() {
             )}
             {canManageMembers(principal) ? (
               <Link className="settings-admin-link" href="/admin/teams">
-                Manage team access →
+                Manage vertical access →
               </Link>
             ) : null}
           </section>

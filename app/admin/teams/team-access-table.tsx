@@ -13,7 +13,7 @@ import { ArrowDownIcon, ArrowUpIcon, ChevronRightIcon, Cross2Icon } from "@radix
 import { useCallback, useRef, useState } from "react";
 import { MembershipControl } from "./membership-control";
 
-type Member = { id: string; displayName: string; orgPermission: string };
+type Member = { id: string; displayName: string; orgPermission: string; wallets?: string[] };
 type Team = { id: string; name: string };
 type Membership = { teamId: string; memberId: string; role: "lead" | "member" };
 
@@ -21,13 +21,15 @@ export function TeamAccessTable({
   members,
   teams,
   memberships,
+  initialTeam = "",
 }: {
+  initialTeam?: string;
   members: Member[];
   teams: Team[];
   memberships: Membership[];
 }) {
   const [search, setSearch] = useState("");
-  const [teamFilter, setTeamFilter] = useState("");
+  const [teamFilter, setTeamFilter] = useState(initialTeam);
   const [roleFilter, setRoleFilter] = useState("");
   const [descending, setDescending] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -40,7 +42,7 @@ export function TeamAccessTable({
         .filter((team) => assignments.some((entry) => entry.teamId === team.id))
         .map((team) => team.name);
       return (
-        `${member.displayName} ${member.orgPermission} ${names.join(" ")}`
+        `${member.displayName} ${member.orgPermission} ${names.join(" ")} ${member.wallets?.join(" ") ?? ""}`
           .toLowerCase()
           .includes(search.trim().toLowerCase()) &&
         (!teamFilter || assignments.some((entry) => entry.teamId === teamFilter)) &&
@@ -81,13 +83,13 @@ export function TeamAccessTable({
           />
           <div className="directory-filters">
             <label>
-              <span className="sr-only">Filter members by team</span>
+              <span className="sr-only">Filter members by vertical</span>
               <select
-                aria-label="Filter members by team"
+                aria-label="Filter members by vertical"
                 value={teamFilter}
                 onChange={(event) => setTeamFilter(event.target.value)}
               >
-                <option value="">All teams</option>
+                <option value="">All verticals</option>
                 {teams.map((team) => (
                   <option key={team.id} value={team.id}>
                     {team.name}
@@ -103,9 +105,14 @@ export function TeamAccessTable({
                 onChange={(event) => setRoleFilter(event.target.value)}
               >
                 <option value="">All roles</option>
-                <option value="administrator">Administrator</option>
-                <option value="leadership">Leadership</option>
-                <option value="member">Member</option>
+                {Array.from(new Set(members.map((member) => member.orgPermission)))
+                  .sort()
+                  .map((role) => (
+                    <option key={role} value={role}>
+                      {role[0]?.toUpperCase()}
+                      {role.slice(1)}
+                    </option>
+                  ))}
               </select>
             </label>
           </div>
@@ -131,7 +138,7 @@ export function TeamAccessTable({
           ) : (
             <ScrollRegion label="Organization members">
               <table className="data-table directory-table members-directory">
-                <caption className="sr-only">Active members and their team assignments</caption>
+                <caption className="sr-only">Active members and their vertical assignments</caption>
                 <thead>
                   <tr>
                     <th scope="col" aria-sort={descending ? "descending" : "ascending"}>
@@ -144,7 +151,7 @@ export function TeamAccessTable({
                       </button>
                     </th>
                     <th scope="col">Organization role</th>
-                    <th scope="col">Teams</th>
+                    <th scope="col">Verticals</th>
                     <th scope="col">Status</th>
                     <th scope="col">
                       <span className="sr-only">Actions</span>
@@ -167,22 +174,38 @@ export function TeamAccessTable({
                             }}
                           >
                             <Avatar name={member.displayName} />
-                            <strong>{member.displayName}</strong>
+                            <span>
+                              <strong>{member.displayName}</strong>
+                              <small className="admin-identity">
+                                {member.wallets?.length
+                                  ? member.wallets.map((address) => (
+                                      <span key={address} title={address}>
+                                        {address.slice(0, 8)}…{address.slice(-6)}
+                                      </span>
+                                    ))
+                                  : "No wallet linked"}
+                              </small>
+                            </span>
                           </button>
                         </th>
                         <td data-label="Organization role">
                           <Badge>{member.orgPermission}</Badge>
                         </td>
-                        <td data-label="Teams">
+                        <td data-label="Verticals">
                           <div className="team-badges">
                             {assigned.length ? (
                               teams
                                 .filter((team) =>
                                   assigned.some((entry) => entry.teamId === team.id),
                                 )
-                                .map((team) => <Badge key={team.id}>{team.name}</Badge>)
+                                .map((team) => (
+                                  <Badge key={team.id}>
+                                    {team.name} ·{" "}
+                                    {assigned.find((entry) => entry.teamId === team.id)?.role}
+                                  </Badge>
+                                ))
                             ) : (
-                              <span className="muted">No teams assigned</span>
+                              <span className="muted">No verticals assigned</span>
                             )}
                           </div>
                         </td>
@@ -195,7 +218,7 @@ export function TeamAccessTable({
                           <button
                             className="row-action"
                             type="button"
-                            aria-label={`Edit ${member.displayName}'s team access`}
+                            aria-label={`Edit ${member.displayName}'s vertical access`}
                             onClick={(event) => {
                               trigger.current = event.currentTarget;
                               setSelectedId(member.id);
@@ -216,7 +239,7 @@ export function TeamAccessTable({
           <output>
             {visible.length} of {members.length} members
           </output>
-          <span>Team roles are separate from organization permissions.</span>
+          <span>Vertical roles are separate from organization permissions.</span>
         </div>
       </section>
       <Dialog.Portal>
@@ -237,7 +260,7 @@ export function TeamAccessTable({
           <div className="record-drawer-header">
             <div>
               <span className="eyebrow">Administration</span>
-              <Dialog.Title>Team access</Dialog.Title>
+              <Dialog.Title>Vertical access</Dialog.Title>
             </div>
             <Dialog.Close asChild>
               <button
@@ -251,7 +274,7 @@ export function TeamAccessTable({
             </Dialog.Close>
           </div>
           <Dialog.Description className="drawer-description">
-            Manage team assignments for {selected?.displayName}.
+            Manage vertical assignments for {selected?.displayName}.
           </Dialog.Description>
           {selected ? (
             <>
@@ -262,40 +285,65 @@ export function TeamAccessTable({
                   <small className="capitalize">{selected.orgPermission}</small>
                 </span>
               </div>
+              {selected.wallets?.length ? (
+                <div className="admin-wallets">
+                  <h3>Wallet identities</h3>
+                  {selected.wallets.map((address) => (
+                    <code key={address}>{address}</code>
+                  ))}
+                </div>
+              ) : null}
               <div className="drawer-section-heading">
-                <h3>Team assignments</h3>
-                <span>{teams.length} teams</span>
+                <h3>Vertical assignments</h3>
+                <span>
+                  {memberships.filter((entry) => entry.memberId === selected.id).length} assigned ·{" "}
+                  {teams.length} available
+                </span>
               </div>
               <div className="access-editor-list">
                 {teams.length ? (
-                  teams.map((team) => (
-                    <div className="access-editor-row" key={team.id}>
-                      <span>{team.name}</span>
-                      <MembershipControl
-                        key={`${selected.id}:${team.id}`}
-                        memberId={selected.id}
-                        memberName={selected.displayName}
-                        teamId={team.id}
-                        teamName={team.name}
-                        initialRole={
-                          memberships.find(
-                            (entry) => entry.memberId === selected.id && entry.teamId === team.id,
-                          )?.role ?? "none"
-                        }
-                        onBusyChange={onBusyChange}
-                      />
-                    </div>
-                  ))
+                  [...teams]
+                    .sort(
+                      (a, b) =>
+                        Number(
+                          memberships.some(
+                            (entry) => entry.memberId === selected.id && entry.teamId === b.id,
+                          ),
+                        ) -
+                        Number(
+                          memberships.some(
+                            (entry) => entry.memberId === selected.id && entry.teamId === a.id,
+                          ),
+                        ),
+                    )
+                    .map((team) => (
+                      <div className="access-editor-row" key={team.id}>
+                        <span>{team.name}</span>
+                        <MembershipControl
+                          key={`${selected.id}:${team.id}`}
+                          memberId={selected.id}
+                          memberName={selected.displayName}
+                          teamId={team.id}
+                          teamName={team.name}
+                          initialRole={
+                            memberships.find(
+                              (entry) => entry.memberId === selected.id && entry.teamId === team.id,
+                            )?.role ?? "none"
+                          }
+                          onBusyChange={onBusyChange}
+                        />
+                      </div>
+                    ))
                 ) : (
-                  <p className="muted">No teams have been configured.</p>
+                  <p className="muted">No verticals have been configured.</p>
                 )}
               </div>
               <p className="drawer-help">
                 Select a role, then save that assignment. Revoking access removes only the selected
-                team membership.
+                vertical membership.
               </p>
               <p className="drawer-help">
-                Education is the team of internal instructors and teaching assistants.
+                Education is the vertical of internal instructors and teaching assistants.
               </p>
             </>
           ) : null}

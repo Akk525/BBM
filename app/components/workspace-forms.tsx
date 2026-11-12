@@ -12,6 +12,7 @@ import {
   approveTaskAction,
   archiveWorkspaceAction,
   projectMemberAction,
+  projectTeamAction,
   saveDecisionAction,
   saveDocumentAction,
   saveEventAction,
@@ -33,9 +34,9 @@ function TeamChoice({
     <input type="hidden" name="teamId" value={value ?? ""} />
   ) : (
     <label>
-      Team
+      Vertical
       <select name="teamId" defaultValue={value ?? teams[0]?.id} required>
-        <option value="">Choose a team</option>
+        <option value="">Choose a vertical</option>
         {teams.map((item) => (
           <option key={item.id} value={item.id}>
             {item.name}
@@ -48,12 +49,12 @@ function TeamChoice({
 export function TeamForm({ record }: { record?: typeof team.$inferSelect }) {
   return (
     <FormDialog
-      title={record ? "Edit team" : "New team"}
-      trigger={record ? "Edit team" : "New team"}
-      description="Set the team’s name and focus area."
+      title={record ? "Edit vertical" : "New vertical"}
+      trigger={record ? "Edit vertical" : "New vertical"}
+      description="Set the vertical’s name and focus area."
       primary={!record}
     >
-      <WorkspaceForm action={saveTeamAction} label={record ? "Save team" : "Create team"}>
+      <WorkspaceForm action={saveTeamAction} label={record ? "Save vertical" : "Create vertical"}>
         {record ? <input type="hidden" name="id" value={record.id} /> : null}
         <label>
           Name
@@ -92,7 +93,7 @@ export function ProjectForm({
     <FormDialog
       title={record ? "Edit project" : "New project"}
       trigger={record ? "Edit project" : "New project"}
-      description="Define the project and its owning team."
+      description="Define the initiative and its lead vertical. Previous lead verticals remain collaborators until removed."
       primary={!record}
     >
       <WorkspaceForm action={saveProjectAction} label={record ? "Save project" : "Create project"}>
@@ -101,7 +102,23 @@ export function ProjectForm({
           Name
           <input name="name" defaultValue={record?.name} maxLength={160} required />
         </label>
-        <TeamChoice teams={teams} value={record?.teamId} locked={Boolean(record)} />
+        <label>
+          Lead vertical
+          <select
+            name="teamId"
+            defaultValue={record?.teamId ?? (record ? "" : teams[0]?.id)}
+            required={!record || Boolean(record.teamId)}
+          >
+            <option value="">
+              {record ? "Unassigned legacy ownership" : "Choose a lead vertical"}
+            </option>
+            {teams.map((vertical) => (
+              <option key={vertical.id} value={vertical.id}>
+                {vertical.name}
+              </option>
+            ))}
+          </select>
+        </label>
         <label>
           Type
           <select name="type" defaultValue={record?.type ?? "development"}>
@@ -142,12 +159,14 @@ export function ProjectForm({
 export function TaskForm({
   projects,
   people = [],
+  verticals = [],
   record,
   meetingId = "",
   assigneeId = "",
 }: {
   projects: Choice[];
   people?: Choice[];
+  verticals?: Choice[];
   record?: typeof projectTask.$inferSelect;
   meetingId?: string;
   assigneeId?: string;
@@ -176,11 +195,26 @@ export function TaskForm({
           </label>
         )}
         <input type="hidden" name="meetingId" value={record?.meetingId ?? meetingId} />
+        {record ? (
+          <input type="hidden" name="expectedUpdatedAt" value={record.updatedAt.toISOString()} />
+        ) : null}
+        {verticals.length ? (
+          <label>
+            Responsible vertical
+            <select name="teamId" defaultValue={record?.teamId ?? verticals[0]?.id} required>
+              {verticals.map((vertical) => (
+                <option key={vertical.id} value={vertical.id}>
+                  {vertical.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
         <label>
           Title
           <input name="title" defaultValue={record?.title} maxLength={160} required />
         </label>
-        {people.length ? (
+        {people.length || verticals.length ? (
           <label>
             Assignee
             <select name="assigneeId" defaultValue={record?.assigneeId ?? assigneeId}>
@@ -198,7 +232,7 @@ export function TaskForm({
         <label>
           Status
           <select name="status" defaultValue={record?.status ?? "todo"}>
-            {["todo", "in_progress", "in_review", "done"].map((value) => (
+            {["todo", "in_progress", "in_review", "blocked", "done"].map((value) => (
               <option key={value} value={value}>
                 {label(value)}
               </option>
@@ -244,12 +278,77 @@ export function TaskStatus({ id, status }: { id: string; status: string }) {
     </WorkspaceForm>
   );
 }
+export function ProjectVerticals({
+  projectId,
+  leadId,
+  verticals,
+  choices,
+  canManage,
+}: {
+  projectId: string;
+  leadId: string | null;
+  verticals: Choice[];
+  choices: Choice[];
+  canManage: boolean;
+}) {
+  const available = choices.filter(
+    (choice) => !verticals.some((vertical) => vertical.id === choice.id),
+  );
+  return (
+    <div className="project-verticals">
+      <ul className="relationship-records">
+        {verticals.map((vertical) => (
+          <li key={vertical.id} className="project-vertical-row">
+            <span>
+              <strong>{vertical.name}</strong>
+              <small>{vertical.id === leadId ? "Lead vertical" : "Collaborating vertical"}</small>
+            </span>
+            {canManage && vertical.id !== leadId ? (
+              <WorkspaceForm
+                action={projectTeamAction}
+                label={`Remove ${vertical.name}`}
+                className="inline-workspace-form"
+              >
+                <input type="hidden" name="projectId" value={projectId} />
+                <input type="hidden" name="teamId" value={vertical.id} />
+                <input type="hidden" name="operation" value="remove" />
+              </WorkspaceForm>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+      {!verticals.length ? (
+        <p className="relationship-empty">No lead vertical is recorded for this legacy project.</p>
+      ) : null}
+      {canManage && available.length ? (
+        <WorkspaceForm action={projectTeamAction} label="Add collaborating vertical">
+          <input type="hidden" name="projectId" value={projectId} />
+          <input type="hidden" name="operation" value="add" />
+          <label>
+            Collaborating vertical
+            <select name="teamId" required>
+              {available.map((vertical) => (
+                <option key={vertical.id} value={vertical.id}>
+                  {vertical.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </WorkspaceForm>
+      ) : null}
+      <p className="report-note">
+        Participation does not grant project access. A vertical with dependent tasks cannot be
+        removed. Change the lead using Edit project.
+      </p>
+    </div>
+  );
+}
 export function ProjectMemberForm({ projectId, people }: { projectId: string; people: Choice[] }) {
   return (
     <FormDialog
       title="Project access"
       trigger="Manage project access"
-      description="Set an explicit project role. Removing access also clears this member’s task assignments."
+      description="Set an explicit project role. Only project leads and contributors can be assigned tasks. Removing access or changing to Viewer clears assignments."
     >
       <WorkspaceForm action={projectMemberAction} label="Save access">
         <input type="hidden" name="projectId" value={projectId} />
@@ -401,7 +500,7 @@ export function DocumentForm({
     <FormDialog
       title={record ? "Edit document" : "New document"}
       trigger={record ? "Edit document" : "New document"}
-      description="Link a document, proposal or resource for your team."
+      description="Link a document, proposal or resource for your vertical."
       primary={!record}
     >
       <WorkspaceForm action={saveDocumentAction} label={record ? "Save document" : "Add document"}>

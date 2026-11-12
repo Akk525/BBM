@@ -17,6 +17,7 @@ import {
   saveTask,
   saveTeam,
   setProjectMember,
+  setProjectTeam,
   setTaskStatus,
 } from "@/lib/workspace/service";
 import { revalidatePath } from "next/cache";
@@ -55,7 +56,14 @@ async function perform(
           ? (error.issues[0]?.message ?? "Check the form values.")
           : error instanceof WorkspaceAccessError
             ? error.message
-            : error instanceof Error && error.message.startsWith("Assign ")
+            : error instanceof Error &&
+                [
+                  "Assign ",
+                  "Change the lead ",
+                  "Reassign all ",
+                  "Choose a participating ",
+                  "Task changed.",
+                ].some((prefix) => error.message.startsWith(prefix))
               ? error.message
               : "Could not save this record. Check your access and form values, then try again.",
     };
@@ -91,6 +99,16 @@ export async function projectMemberAction(_: FormResult, form: FormData) {
       id(form, "projectId"),
       id(form, "memberId"),
       z.enum(["lead", "contributor", "viewer", "none"]).parse(value(form, "role")),
+    ),
+  );
+}
+export async function projectTeamAction(_: FormResult, form: FormData) {
+  return perform(form, (actor) =>
+    setProjectTeam(
+      actor,
+      id(form, "projectId"),
+      id(form, "teamId"),
+      z.enum(["add", "remove"]).parse(value(form, "operation")) === "add",
     ),
   );
 }

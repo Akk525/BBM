@@ -82,7 +82,11 @@ export const activity = pgTable(
     subjectId: uuid("subject_id").notNull(),
     verb: text("verb").notNull(),
     payload: jsonb("payload")
-      .$type<{ fields?: string[]; summary?: string }>()
+      .$type<{
+        fields?: string[];
+        summary?: string;
+        changes?: Record<string, { previous: string | null; next: string | null }>;
+      }>()
       .notNull()
       .default({}),
     occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull().defaultNow(),

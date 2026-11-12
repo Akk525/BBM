@@ -4,6 +4,7 @@ import {
   project,
   projectMembership,
   projectTask,
+  projectTeam,
   team,
   teamMembership,
   workspaceDecision,
@@ -24,8 +25,9 @@ import {
   resolvePrincipal,
   scopeReadableProjects,
 } from "@/lib/authz/policy";
-import { and, asc, desc, eq, exists, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, exists, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
+import { recordWorkspaceActivity } from "./audit";
 import {
   decisionInput,
   documentInput,
@@ -102,7 +104,11 @@ export async function saveTeam(memberId: string, input: unknown, id?: string) {
     if (id) {
       const [existing] = await tx.select().from(team).where(eq(team.id, id));
       if (!existing || existing.slug !== data.slug) throw new WorkspaceAccessError();
-      const [row] = await tx.update(team).set(data).where(eq(team.id, id)).returning();
+      const [row] = await tx
+        .update(team)
+        .set({ ...data, updatedAt: new Date() })
+        .where(eq(team.id, id))
+        .returning();
       if (!row) throw new WorkspaceAccessError();
       return required(row).id;
     }
@@ -136,6 +142,13 @@ export async function listProjects(memberId: string) {
       ),
     )
     .orderBy(asc(member.displayName));
+  const participation = await db
+    .select({ projectId: project.id, id: team.id, name: team.name })
+    .from(projectTeam)
+    .innerJoin(project, eq(project.id, projectTeam.projectId))
+    .innerJoin(team, eq(team.id, projectTeam.teamId))
+    .where(and(scopeReadableProjects(p), isNull(project.archivedAt)))
+    .orderBy(asc(team.name));
   return rows.map((row) => ({
     ...row.project,
     leads: leads
@@ -143,6 +156,9 @@ export async function listProjects(memberId: string) {
       .map((lead) => lead.name)
       .join(", "),
     teamName: row.teamName,
+    verticals: participation
+      .filter((entry) => entry.projectId === row.project.id)
+      .map(({ id, name }) => ({ id, name })),
     role: row.role,
     canEdit: canEditProject(p, row.role),
     canEditTasks: canEditProjectTasks(p, row.role),
@@ -169,25 +185,17 @@ export async function getProject(memberId: string, id: string) {
     ? await db
         .select({ id: member.personId, name: member.displayName })
         .from(member)
-        .where(
-          and(
-            isNull(member.archivedAt),
-            record.teamId
-              ? exists(
-                  db
-                    .select({ id: teamMembership.memberId })
-                    .from(teamMembership)
-                    .where(
-                      and(
-                        eq(teamMembership.teamId, record.teamId),
-                        eq(teamMembership.memberId, member.personId),
-                      ),
-                    ),
-                )
-              : sql`true`,
-          ),
-        )
+        .where(isNull(member.archivedAt))
         .orderBy(asc(member.displayName))
+    : [];
+  const verticals = await db
+    .select({ id: team.id, name: team.name })
+    .from(projectTeam)
+    .innerJoin(team, eq(team.id, projectTeam.teamId))
+    .where(eq(projectTeam.projectId, id))
+    .orderBy(asc(team.name));
+  const verticalChoices = canEdit
+    ? await db.select({ id: team.id, name: team.name }).from(team).orderBy(asc(team.name))
     : [];
   return {
     record,
@@ -196,25 +204,49 @@ export async function getProject(memberId: string, id: string) {
     canEdit,
     canEditTasks: !record.archivedAt && canEditProjectTasks(p, role),
     candidates,
+    verticals,
+    verticalChoices,
   };
+}
+async function addParticipation(
+  tx: PolicyTransaction,
+  actorId: string,
+  projectId: string,
+  teamId: string,
+) {
+  const [added] = await tx
+    .insert(projectTeam)
+    .values({ projectId, teamId, createdBy: actorId })
+    .onConflictDoNothing()
+    .returning();
+  if (added)
+    await recordWorkspaceActivity(tx, actorId, "project", projectId, "vertical_added", {
+      teamId: { previous: null, next: teamId },
+    });
 }
 export async function saveProject(memberId: string, input: unknown, id?: string) {
   const data = projectInput.parse(input);
   if (id) z.string().uuid().parse(id);
   return db.transaction(async (tx) => {
-    const p = await principalFor(memberId, tx);
     if (id) {
       if (!(await authorizeProjectMutation(tx, memberId, id, "edit_project")))
         throw new WorkspaceAccessError();
       const [old] = await tx.select().from(project).where(eq(project.id, id));
-      if (!old || old.teamId !== data.teamId) throw new WorkspaceAccessError();
+      if (!old || (old.teamId && !data.teamId)) throw new WorkspaceAccessError();
+      if (data.teamId && data.teamId !== old.teamId) {
+        await addParticipation(tx, memberId, id, data.teamId);
+        await recordWorkspaceActivity(tx, memberId, "project", id, "lead_vertical_changed", {
+          teamId: { previous: old.teamId, next: data.teamId },
+        });
+      }
       await tx
         .update(project)
         .set({ ...data, updatedAt: new Date() })
         .where(eq(project.id, id));
       return id;
     }
-    if (!data.teamId) throw new Error("Choose a team for the project.");
+    const p = await resolvePrincipal(memberId, tx, true);
+    if (!p || !data.teamId) throw new WorkspaceAccessError();
     const [targetTeam] = await tx
       .select({ id: team.id })
       .from(team)
@@ -222,10 +254,57 @@ export async function saveProject(memberId: string, input: unknown, id?: string)
     if (!targetTeam || !canCreateProject(p, await getTeamRole(memberId, data.teamId, tx)))
       throw new WorkspaceAccessError();
     const [created] = await tx.insert(project).values(data).returning();
+    const projectId = required(created).id;
+    // The compatibility trigger creates the initial lead row for old writers as well.
     await tx
-      .insert(projectMembership)
-      .values({ projectId: required(created).id, memberId, role: "lead" });
-    return required(created).id;
+      .update(projectTeam)
+      .set({ createdBy: memberId })
+      .where(and(eq(projectTeam.projectId, projectId), eq(projectTeam.teamId, data.teamId)));
+    await tx.insert(projectMembership).values({ projectId, memberId, role: "lead" });
+    await recordWorkspaceActivity(tx, memberId, "project", projectId, "created", {
+      teamId: { previous: null, next: data.teamId },
+    });
+    return projectId;
+  });
+}
+export async function setProjectTeam(
+  actorId: string,
+  projectId: string,
+  teamId: string,
+  participating: boolean,
+) {
+  z.string().uuid().parse(projectId);
+  z.string().uuid().parse(teamId);
+  z.boolean().parse(participating);
+  await db.transaction(async (tx) => {
+    if (!(await authorizeProjectMutation(tx, actorId, projectId, "edit_project")))
+      throw new WorkspaceAccessError();
+    const [target] = await tx.select({ id: team.id }).from(team).where(eq(team.id, teamId));
+    if (!target) throw new WorkspaceAccessError();
+    if (participating) {
+      await addParticipation(tx, actorId, projectId, teamId);
+      return;
+    }
+    const [record] = await tx.select().from(project).where(eq(project.id, projectId));
+    if (record?.teamId === teamId)
+      throw new Error("Change the lead vertical before removing its participation.");
+    const [dependent] = await tx
+      .select({ id: projectTask.id })
+      .from(projectTask)
+      .where(and(eq(projectTask.projectId, projectId), eq(projectTask.teamId, teamId)))
+      .limit(1);
+    if (dependent)
+      throw new Error(
+        "Reassign all project tasks, including archived tasks, before removing this vertical.",
+      );
+    const [removed] = await tx
+      .delete(projectTeam)
+      .where(and(eq(projectTeam.projectId, projectId), eq(projectTeam.teamId, teamId)))
+      .returning();
+    if (removed)
+      await recordWorkspaceActivity(tx, actorId, "project", projectId, "vertical_removed", {
+        teamId: { previous: teamId, next: null },
+      });
   });
 }
 export async function setProjectMember(
@@ -242,34 +321,41 @@ export async function setProjectMember(
       throw new WorkspaceAccessError();
     const [record] = await tx.select().from(project).where(eq(project.id, projectId)).for("update");
     if (!record) throw new WorkspaceAccessError();
-    const target = await principalFor(targetId, tx);
+    const [target] = await tx
+      .select({ id: member.personId, archivedAt: member.archivedAt })
+      .from(member)
+      .where(eq(member.personId, targetId))
+      .for("share");
+    if (!target || (target.archivedAt && role !== "none")) throw new WorkspaceAccessError();
     const [existing] = await tx
       .select()
       .from(projectMembership)
       .where(
         and(eq(projectMembership.projectId, projectId), eq(projectMembership.memberId, targetId)),
       );
-    if (!existing && record.teamId && !(await getTeamRole(target.memberId, record.teamId, tx)))
-      throw new WorkspaceAccessError();
-    if (existing?.role === "lead" && role !== "lead") {
+
+    if (existing?.role === "lead" && role !== "lead" && !target.archivedAt) {
       const leads = await tx
         .select()
         .from(projectMembership)
-        .where(and(eq(projectMembership.projectId, projectId), eq(projectMembership.role, "lead")));
+        .innerJoin(member, eq(member.personId, projectMembership.memberId))
+        .where(
+          and(
+            eq(projectMembership.projectId, projectId),
+            eq(projectMembership.role, "lead"),
+            isNull(member.archivedAt),
+          ),
+        );
       if (leads.length <= 1)
         throw new Error("Assign another project lead before removing the last lead.");
     }
-    if (role === "none") {
+    if (role === "none")
       await tx
         .delete(projectMembership)
         .where(
           and(eq(projectMembership.projectId, projectId), eq(projectMembership.memberId, targetId)),
         );
-      await tx
-        .update(projectTask)
-        .set({ assigneeId: null, updatedAt: new Date() })
-        .where(and(eq(projectTask.projectId, projectId), eq(projectTask.assigneeId, targetId)));
-    } else
+    else
       await tx
         .insert(projectMembership)
         .values({ projectId, memberId: targetId, role })
@@ -277,6 +363,25 @@ export async function setProjectMember(
           target: [projectMembership.projectId, projectMembership.memberId],
           set: { role },
         });
+    if (role === "none" || role === "viewer") {
+      const cleared = await tx
+        .update(projectTask)
+        .set({
+          assigneeId: null,
+          updatedAt: sql`greatest(clock_timestamp(), ${projectTask.updatedAt} + interval '1 millisecond')`,
+        })
+        .where(and(eq(projectTask.projectId, projectId), eq(projectTask.assigneeId, targetId)))
+        .returning({ id: projectTask.id });
+      for (const task of cleared)
+        await recordWorkspaceActivity(tx, memberId, "task", task.id, "assignee_cleared", {
+          assigneeId: { previous: targetId, next: null },
+        });
+    }
+    if ((existing?.role ?? "none") !== role)
+      await recordWorkspaceActivity(tx, memberId, "project", projectId, "member_role_changed", {
+        memberId: { previous: targetId, next: targetId },
+        role: { previous: existing?.role ?? null, next: role === "none" ? null : role },
+      });
   });
 }
 export async function archiveProject(memberId: string, id: string) {
@@ -299,11 +404,13 @@ export async function listTasks(
     .select({
       task: projectTask,
       projectName: project.name,
+      teamName: team.name,
       assigneeName: member.displayName,
       projectRole: projectMembership.role,
     })
     .from(projectTask)
     .innerJoin(project, eq(project.id, projectTask.projectId))
+    .innerJoin(team, eq(team.id, projectTask.teamId))
     .leftJoin(member, eq(member.personId, projectTask.assigneeId))
     .leftJoin(
       projectMembership,
@@ -323,77 +430,198 @@ export async function listTasks(
       rows.map((row) => ({
         ...row.task,
         projectName: row.projectName,
+        teamName: row.teamName,
         assigneeName: row.assigneeName,
         canEdit: canEditProjectTasks(p, row.projectRole),
       })),
     );
 }
+/** Canonical task writes retain project authority; team-only tasks use the existing lead/admin content boundary. */
+async function authorizeTaskWrite(
+  tx: PolicyTransaction,
+  actorId: string,
+  task: { projectId: string | null; teamId: string },
+) {
+  const p = await principalFor(actorId, tx);
+  if (task.projectId) {
+    if (!(await authorizeProjectMutation(tx, actorId, task.projectId, "edit_tasks")))
+      throw new WorkspaceAccessError();
+  } else if (
+    p.orgPermission !== "administrator" &&
+    (await getTeamRole(actorId, task.teamId, tx)) !== "lead"
+  ) {
+    throw new WorkspaceAccessError();
+  }
+}
+/** Serialize project mutations before locking members/tasks, including cross-project moves. */
+async function lockTaskScope(
+  tx: PolicyTransaction,
+  actorId: string,
+  projectIds: (string | null | undefined)[],
+  assigneeId?: string | null,
+) {
+  const ids = [...new Set(projectIds.filter((id): id is string => Boolean(id)))].sort();
+  for (const id of ids)
+    await tx.select({ id: project.id }).from(project).where(eq(project.id, id)).for("update");
+  await tx
+    .select({ id: member.personId })
+    .from(member)
+    .where(
+      inArray(member.personId, [...new Set([actorId, ...(assigneeId ? [assigneeId] : [])])].sort()),
+    )
+    .orderBy(asc(member.personId))
+    .for("share");
+}
+export class TaskConflictError extends Error {
+  constructor() {
+    super("Task changed. Refresh the board and try again.");
+  }
+}
 export async function saveTask(memberId: string, input: unknown, id?: string) {
-  const data = taskInput.parse(input);
+  const { expectedUpdatedAt, ...data } = taskInput.parse(input);
   if (id) z.string().uuid().parse(id);
   return db.transaction(async (tx) => {
-    if (!(await authorizeProjectMutation(tx, memberId, data.projectId, "edit_tasks")))
+    const [snapshot] = id ? await tx.select().from(projectTask).where(eq(projectTask.id, id)) : [];
+    if (id && (!snapshot || snapshot.archivedAt)) throw new WorkspaceAccessError();
+    await lockTaskScope(tx, memberId, [snapshot?.projectId, data.projectId], data.assigneeId);
+    const p = await principalFor(memberId, tx);
+    const [old] = id
+      ? await tx
+          .select()
+          .from(projectTask)
+          .where(and(eq(projectTask.id, id), isNull(projectTask.archivedAt)))
+          .for("update")
+      : [];
+    if (
+      id &&
+      (!old ||
+        old.projectId !== snapshot?.projectId ||
+        old.teamId !== snapshot?.teamId ||
+        (expectedUpdatedAt && old.updatedAt.toISOString() !== expectedUpdatedAt))
+    )
+      throw new TaskConflictError();
+    const [linkedProject] = data.projectId
+      ? await tx.select().from(project).where(eq(project.id, data.projectId))
+      : [];
+    if (data.projectId && (!linkedProject || linkedProject.archivedAt))
       throw new WorkspaceAccessError();
-    if (id) {
-      const [old] = await tx
+    const teamId = data.teamId ?? old?.teamId ?? linkedProject?.teamId;
+    if (!teamId) throw new WorkspaceAccessError();
+    const [targetTeam] = await tx.select({ id: team.id }).from(team).where(eq(team.id, teamId));
+    if (!targetTeam) throw new WorkspaceAccessError();
+    if (old) {
+      // Legacy team-only tasks keep their existing immutable owning scope.
+      if (!old.projectId && !data.projectId && old.teamId !== teamId)
+        throw new WorkspaceAccessError();
+      await authorizeTaskWrite(tx, memberId, old);
+    }
+    await authorizeTaskWrite(tx, memberId, { projectId: data.projectId, teamId });
+    if (data.projectId) {
+      const [participation] = await tx
         .select()
-        .from(projectTask)
-        .where(and(eq(projectTask.id, id), isNull(projectTask.archivedAt)));
-      if (!old || old.projectId !== data.projectId) throw new WorkspaceAccessError();
+        .from(projectTeam)
+        .where(and(eq(projectTeam.projectId, data.projectId), eq(projectTeam.teamId, teamId)));
+      if (!participation) throw new Error("Choose a participating vertical for this project task.");
     }
     if (data.assigneeId) {
       await principalFor(data.assigneeId, tx);
-      const role = await getProjectRole(data.assigneeId, data.projectId, tx);
-      if (!role) throw new Error("Assign tasks only to current project members.");
+      if (data.projectId) {
+        const role = await getProjectRole(data.assigneeId, data.projectId, tx);
+        if (role !== "lead" && role !== "contributor")
+          throw new Error("Assign tasks only to active project leads or contributors.");
+      } else if (!(await getTeamRole(data.assigneeId, teamId, tx)))
+        throw new Error("Assign tasks only to current team members.");
     }
     if (data.meetingId) {
-      const p = await principalFor(memberId, tx);
       const [meeting] = await tx
         .select()
         .from(workspaceMeeting)
         .where(and(eq(workspaceMeeting.id, data.meetingId), isNull(workspaceMeeting.archivedAt)));
-      if (!meeting || !canReadTeam(p, await getTeamRole(memberId, meeting.teamId, tx)))
+      if (
+        !meeting ||
+        meeting.teamId !== teamId ||
+        !canReadTeam(p, await getTeamRole(memberId, meeting.teamId, tx))
+      )
         throw new WorkspaceAccessError();
     }
-    if (id) {
+    const values = { ...data, teamId };
+    let taskId = id;
+    if (id)
       await tx
         .update(projectTask)
-        .set({ ...data, updatedAt: new Date() })
+        .set({
+          ...values,
+          updatedAt: sql`greatest(clock_timestamp(), ${projectTask.updatedAt} + interval '1 millisecond')`,
+        })
         .where(eq(projectTask.id, id));
-      return id;
+    else {
+      const [created] = await tx
+        .insert(projectTask)
+        .values({ ...values, createdBy: memberId })
+        .returning();
+      taskId = required(created).id;
     }
-    const [created] = await tx
-      .insert(projectTask)
-      .values({ ...data, createdBy: memberId })
-      .returning();
-    return required(created).id;
+    const changes: Record<string, { previous: string | null; next: string | null }> = {};
+    for (const key of ["teamId", "projectId", "assigneeId"] as const)
+      if ((old?.[key] ?? null) !== values[key])
+        changes[key] = { previous: old?.[key] ?? null, next: values[key] };
+    await recordWorkspaceActivity(
+      tx,
+      memberId,
+      "task",
+      required(taskId),
+      old ? "ownership_changed" : "created",
+      changes,
+    );
+    return required(taskId);
   });
 }
-export async function setTaskStatus(memberId: string, id: string, status: string) {
+async function lockedTask(tx: PolicyTransaction, actorId: string, id: string) {
+  const [snapshot] = await tx
+    .select()
+    .from(projectTask)
+    .where(and(eq(projectTask.id, id), isNull(projectTask.archivedAt)));
+  if (!snapshot) throw new WorkspaceAccessError();
+  await lockTaskScope(tx, actorId, [snapshot.projectId]);
+  const [target] = await tx
+    .select()
+    .from(projectTask)
+    .where(and(eq(projectTask.id, id), isNull(projectTask.archivedAt)))
+    .for("update");
+  if (!target || target.projectId !== snapshot.projectId || target.teamId !== snapshot.teamId)
+    throw new TaskConflictError();
+  await authorizeTaskWrite(tx, actorId, target);
+  return target;
+}
+export async function setTaskStatus(
+  memberId: string,
+  id: string,
+  status: string,
+  expectedStatus?: string,
+) {
   z.string().uuid().parse(id);
-  const parsed = z.enum(["todo", "in_progress", "in_review", "done"]).parse(status);
-  return db.transaction(async (tx) => {
-    const [target] = await tx
-      .select()
-      .from(projectTask)
-      .where(and(eq(projectTask.id, id), isNull(projectTask.archivedAt)));
-    if (!target || !(await authorizeProjectMutation(tx, memberId, target.projectId, "edit_tasks")))
-      throw new WorkspaceAccessError();
+  const parsed = z.enum(["todo", "in_progress", "in_review", "blocked", "done"]).parse(status);
+  await db.transaction(async (tx) => {
+    const target = await lockedTask(tx, memberId, id);
+    if (expectedStatus !== undefined && target.status !== expectedStatus)
+      throw new TaskConflictError();
     await tx
       .update(projectTask)
-      .set({ status: parsed, updatedAt: new Date() })
+      .set({
+        status: parsed,
+        updatedAt: sql`greatest(clock_timestamp(), ${projectTask.updatedAt} + interval '1 millisecond')`,
+      })
       .where(eq(projectTask.id, id));
+    if (target.status !== parsed)
+      await recordWorkspaceActivity(tx, memberId, "task", id, "status_changed", {
+        status: { previous: target.status, next: parsed },
+      });
   });
 }
 export async function archiveTask(memberId: string, id: string) {
   z.string().uuid().parse(id);
-  return db.transaction(async (tx) => {
-    const [target] = await tx
-      .select()
-      .from(projectTask)
-      .where(and(eq(projectTask.id, id), isNull(projectTask.archivedAt)));
-    if (!target || !(await authorizeProjectMutation(tx, memberId, target.projectId, "edit_tasks")))
-      throw new WorkspaceAccessError();
+  await db.transaction(async (tx) => {
+    await lockedTask(tx, memberId, id);
     await tx
       .update(projectTask)
       .set({ archivedAt: new Date(), updatedAt: new Date() })
@@ -676,20 +904,20 @@ export async function listWritableTeams(memberId: string) {
 export async function approveTask(memberId: string, id: string) {
   z.string().uuid().parse(id);
   return db.transaction(async (tx) => {
-    const [task] = await tx
-      .select()
-      .from(projectTask)
-      .where(and(eq(projectTask.id, id), isNull(projectTask.archivedAt)))
-      .for("update");
+    const task = await lockedTask(tx, memberId, id);
     if (
       !task ||
       task.status !== "in_review" ||
+      !task.projectId ||
       !(await authorizeProjectMutation(tx, memberId, task.projectId, "edit_project"))
     )
       throw new WorkspaceAccessError();
     await tx
       .update(projectTask)
-      .set({ status: "done", updatedAt: new Date() })
+      .set({
+        status: "done",
+        updatedAt: sql`greatest(clock_timestamp(), ${projectTask.updatedAt} + interval '1 millisecond')`,
+      })
       .where(eq(projectTask.id, id));
   });
 }

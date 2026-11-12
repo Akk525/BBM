@@ -32,7 +32,7 @@ matrix-style click instructions in earlier implementation records.
    with the code ranges below. Use readable font sizes and close unrelated tabs,
    notifications, terminals containing real environment values, and dev tools.
 4. Verify the fixture table below. In M, click **Demo Casey** (accessible name
-   **Manage access for Demo Casey**) to open the Team access drawer. Research
+   **Manage access for Demo Casey**) to open the Vertical access drawer. Research
    must say **No access**. Click **Done**. In R, refresh and confirm **2 / 2 / 1**.
    If Casey has Research access from rehearsal, select **No access**, click its
    save checkmark, confirm **Revoke access**, wait, then click **Done**. Do not
@@ -64,20 +64,20 @@ equivalent, never as a claim that the app executes handwritten SQL strings.
 | Explanation | Exact source and lines |
 | --- | --- |
 | Person PK; member PK/FK; required fields; archival | `db/schema/identity.ts:4–21` |
-| Role enum; team UUID PK, unique name/slug | `db/schema/organization.ts:13–29` |
-| Membership FKs, role/time defaults, composite PK/index | `db/schema/organization.ts:31–47` |
-| Read stored active members, teams, assignments | `lib/authz/team-admin.ts:82–100` |
+| Role enum; team UUID PK, unique name/slug | `db/schema/organization.ts:16–33` |
+| Membership FKs, role/time defaults, composite PK/index | `db/schema/organization.ts:35–51` |
+| Read stored active members, teams, assignments | `lib/authz/team-admin.ts:86–121` |
 | Validated HTTP form → service; none → null; redirect | `app/api/admin/team-memberships/route.ts:8–40` |
-| Transaction, administrator check, active target lock, existing team | `lib/authz/team-admin.ts:103–119` |
-| Physical DELETE | `lib/authz/team-admin.ts:121–126` |
-| INSERT and conflict UPDATE of role | `lib/authz/team-admin.ts:128–135` |
+| Transaction, administrator check, active target lock, existing team | `lib/authz/team-admin.ts:123–140` |
+| Physical DELETE | `lib/authz/team-admin.ts:142–145` |
+| INSERT and conflict UPDATE of role | `lib/authz/team-admin.ts:167–173` |
 | Browser POST and refreshed persisted state | `app/admin/teams/membership-control.tsx:43–77` |
 | Report validation, database team options, SQL predicates | `lib/authz/team-admin.ts:16–48` |
 | Report projection, SQL joins, WHERE and ordering | `lib/authz/team-admin.ts:49–62` |
-| SQL aggregates, same filters, read-only snapshot | `lib/authz/team-admin.ts:63–79` |
-| Dynamic request and report service call | `app/admin/teams/report/page.tsx:16–24` |
-| Team database options rendered as HTML; fixed role choices | `app/admin/teams/report/page.tsx:83–105` |
-| Drawer reads stored role; missing association → none | `app/admin/teams/team-access-table.tsx:269–286` |
+| SQL aggregates, same filters, read-only snapshot | `lib/authz/team-admin.ts:63–81` |
+| Dynamic request and report service call | `app/admin/teams/report/page.tsx:10–18` |
+| Team database options rendered as HTML; database enum role choices | `app/admin/teams/report/page.tsx:76–97` |
+| Drawer reads stored role; missing association → none | `app/admin/teams/team-access-table.tsx:303–336` |
 
 ## Expected results throughout the recording
 
@@ -106,7 +106,7 @@ The combined filter always means **Research AND Lead**.
 
 ## 0:40–1:55 — Relational design
 
-**Display:** `identity.ts:4–21`, then `organization.ts:23–47`. Point to the enum
+**Display:** `identity.ts:4–21`, then `organization.ts:26–51`. Point to the enum
 at line 13. Spend time highlighting each `.primaryKey()` and `.references()`.
 
 > “A person has a UUID primary key. Member uses person_id as both its primary
@@ -131,7 +131,7 @@ at line 13. Spend time highlighting each `.primaryKey()` and `.references()`.
 **Click:** R → Team dropdown; show four names. Select **Research**, Role
 **Lead**, then **Apply filters**. Wait for **No memberships match these filters.**
 Keep this tab as the baseline combined-filter report.
-**Display:** `team-admin.ts:35–48`, then report `page.tsx:83–105`.
+**Display:** `team-admin.ts:35–48`, then report `page.tsx:76–97`.
 
 > “I am selecting Research and Lead and applying both filters. The result is
 > empty and all counts are zero. This is the exact filter I will repeat after
@@ -149,7 +149,7 @@ checkmark (**Save Demo Casey's Research role**). Wait for **Saved** and enabled
 In R, set Role **All roles**, retain Research, click **Apply filters**.
 Show Casey and **1 / 1 / 0**. Run SQL readback below; retain joined_at output.
 
-**Display:** `team-admin.ts:128–135`, then `82–100`.
+**Display:** `team-admin.ts:167–173`, then `86–121`.
 
 > “In the current interface, clicking Casey opens the access drawer. I select
 > Member for Research and save that individual assignment. Reloading and
@@ -168,7 +168,7 @@ Show Casey and **1 / 1 / 0**. Run SQL readback below; retain joined_at output.
 **Click:** M, Casey drawer → Research **Lead** → save checkmark → wait → **Done**.
 R → Role **Lead**, Team remains Research → **Apply filters**, then browser refresh.
 Show Casey and **1 / 1 / 1**. Run readback again; compare joined_at.
-**Display:** `team-admin.ts:128–135`.
+**Display:** `team-admin.ts:167–173`.
 
 > “Now I change Casey's existing Research role from Member to Lead and save.
 > I return to the same Research and Lead criteria used before the changes.
@@ -188,7 +188,7 @@ Show Casey and **1 / 1 / 1**. Run readback again; compare joined_at.
 in confirmation → wait → **Done**. R → browser refresh, keeping Research + Lead.
 Show **0 / 0 / 0**. Run readback (zero rows) and survivor query below. R →
 **Reset filters** in the filter bar; show original **2 / 2 / 1** and baseline rows.
-**Display:** `team-admin.ts:121–126`.
+**Display:** `team-admin.ts:142–145`.
 
 > “To delete this assignment I select No access, save, and confirm Revoke access.
 > The UI sends none, which the route converts to null. This branch executes
@@ -204,7 +204,7 @@ Show **0 / 0 / 0**. Run readback (zero rows) and survivor query below. R →
 
 ## 6:05–7:25 — Report SQL joins, predicates, and aggregates
 
-**Display:** `team-admin.ts:44–62`, then `63–79`. Point to each join, optional
+**Display:** `team-admin.ts:44–62`, then `63–81`. Point to each join, optional
 predicate, count expression, and transaction setting.
 
 > “The report starts from team_membership and inner joins member on person_id
@@ -219,13 +219,13 @@ predicate, count expression, and transaction setting.
 > assignments, COUNT DISTINCT member_id counts people, and a filtered count
 > counts lead assignments. One person can have several team assignments, so
 > assignment count and distinct-person count can differ. Ordering uses team
-> name, member name, and member ID. Rows, totals, and dropdown options run inside
+> name, member name, and member ID. Role options are read from the database team_role enum, including roles without current assignments. Rows, totals, and dropdown options run inside
 > a read-only repeatable-read transaction so they use one consistent snapshot.
 > A refreshed request starts a new snapshot and sees committed writes.”
 
 ## 7:25–8:25 — Request path and another filter
 
-**Display:** route `8–40`, service `103–119`, report `16–24` and service `16–32`.
+**Display:** route `8–40`, service `123–140`, report `10–18` and service `16–32`.
 **Click:** R → Team **All teams**, Role **Member**, **Apply filters**. Expect
 Avery only and **1 / 1 / 0**. Reset filters afterward.
 

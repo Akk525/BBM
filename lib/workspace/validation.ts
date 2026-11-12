@@ -40,12 +40,14 @@ export const projectInput = z.object({
   dueDate: date,
 });
 export const taskInput = z.object({
-  projectId: id,
+  teamId: id.optional(),
+  expectedUpdatedAt: z.string().datetime().optional(),
+  projectId: optionalId.default(""),
   meetingId: optionalId,
   title,
   description,
   assigneeId: optionalId,
-  status: z.enum(["todo", "in_progress", "in_review", "done"]),
+  status: z.enum(["todo", "in_progress", "in_review", "blocked", "done"]),
   priority: z.enum(["low", "medium", "high"]),
   dueDate: date,
 });

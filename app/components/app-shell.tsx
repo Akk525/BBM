@@ -66,7 +66,7 @@ function Navigation({ identity, close }: { identity: ShellIdentity; close?: () =
         </div>
         <div className="nav-group">
           <p className="nav-heading">Organization</p>
-          {link("/teams", "Teams", <PersonIcon />, path.startsWith("/teams"))}
+          {link("/teams", "Verticals", <PersonIcon />, path.startsWith("/teams"))}
           {link("/projects", "Projects", <BackpackIcon />, path.startsWith("/projects"))}
           {identity.crm
             ? link("/crm", "Relationships", <ReaderIcon />, path.startsWith("/crm"))
@@ -97,7 +97,7 @@ function Navigation({ identity, close }: { identity: ShellIdentity; close?: () =
       </nav>
       {identity.teams.length > 0 ? (
         <div className="nav-group team-context">
-          <p className="nav-heading">Your teams</p>
+          <p className="nav-heading">Your verticals</p>
           {identity.teams.map((team) => (
             <div
               className="sidebar-team"
@@ -136,7 +136,7 @@ function Breadcrumbs() {
   const path = usePathname();
   const module = [
     { path: "/work", name: "My Work", record: "Work" },
-    { path: "/teams", name: "Teams", record: "Team" },
+    { path: "/teams", name: "Verticals", record: "Vertical" },
     { path: "/projects", name: "Projects", record: "Project" },
     { path: "/calendar", name: "Calendar", record: "Event" },
     { path: "/meetings", name: "Meetings & Decisions", record: "Meeting" },

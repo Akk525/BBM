@@ -118,7 +118,7 @@ export function EmptyState({
       ? BackpackIcon
       : /task|approval|action/.test(context)
         ? CheckCircledIcon
-        : /team|member/.test(context)
+        : /team|vertical|member/.test(context)
           ? PersonIcon
           : /document/.test(context)
             ? FileTextIcon

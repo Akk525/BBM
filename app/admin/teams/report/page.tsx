@@ -1,18 +1,11 @@
 import { FilterForm } from "@/app/components/filter-form";
-import {
-  Avatar,
-  Badge,
-  EmptyState,
-  PageHeader,
-  ScrollRegion,
-  SectionTabs,
-  Stat,
-} from "@/app/components/ui";
+import { Avatar, Badge, EmptyState, PageHeader, ScrollRegion, Stat } from "@/app/components/ui";
 import { requirePagePrincipal } from "@/lib/authz/guards";
 import { canManageMembers } from "@/lib/authz/policy";
 import { TeamReportFilterError, getTeamMembershipReport } from "@/lib/authz/team-admin";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AdministrationNav } from "../administration-nav";
 export const dynamic = "force-dynamic";
 export default async function TeamReportPage({
   searchParams,
@@ -25,12 +18,13 @@ export default async function TeamReportPage({
   } catch (error) {
     if (!(error instanceof TeamReportFilterError)) throw error;
     return (
-      <main className="workspace-shell">
+      <main className="workspace-shell administration">
         <div className="workspace-content">
           <PageHeader
             title="Membership report"
-            description="Explore team assignments across the organization."
+            description="Explore vertical assignments across the organization."
           />
+          <AdministrationNav view="report" />
           <div className="error-state" role="alert">
             <h2>These filters could not be applied</h2>
             <p>{error.message}</p>
@@ -42,27 +36,21 @@ export default async function TeamReportPage({
       </main>
     );
   }
-  const { teams, rows, counts, filters } = report;
+  const { teams, rows, counts, filters, roles } = report;
   const filtered = Boolean(filters.team || filters.role);
   return (
-    <main className="workspace-shell">
+    <main className="workspace-shell administration">
       <div className="workspace-content">
         <PageHeader
           title="Membership report"
-          description="Filter persisted team memberships by team and role."
+          description="Review vertical memberships by team and role."
           action={
             <Link className="button button-secondary" href="/admin/teams">
-              Manage team access
+              Manage vertical access
             </Link>
           }
         />
-        <SectionTabs
-          label="Administration views"
-          tabs={[
-            { label: "Members", href: "/admin/teams", active: false },
-            { label: "Membership report", href: "/admin/teams/report", active: true },
-          ]}
-        />
+        <AdministrationNav view="report" />
         <dl className="report-summary" aria-live="polite">
           <Stat
             label="Assignments"
@@ -86,9 +74,9 @@ export default async function TeamReportPage({
             action="/admin/teams/report"
           >
             <label>
-              Team
+              Vertical
               <select name="team" defaultValue={filters.team ?? ""}>
-                <option value="">All teams</option>
+                <option value="">All verticals</option>
                 {teams.map((option) => (
                   <option key={option.id} value={option.id}>
                     {option.name}
@@ -100,8 +88,11 @@ export default async function TeamReportPage({
               Role
               <select name="role" defaultValue={filters.role ?? ""}>
                 <option value="">All roles</option>
-                <option value="lead">Lead</option>
-                <option value="member">Member</option>
+                {roles.map((role) => (
+                  <option key={role} value={role}>
+                    {role === "lead" ? "Lead" : "Member"}
+                  </option>
+                ))}
               </select>
             </label>
             {filtered ? (
@@ -116,26 +107,26 @@ export default async function TeamReportPage({
               description={
                 filtered
                   ? "Try another team or role, or reset the filters to see every assignment."
-                  : "Grant a member team access to see their assignment here."
+                  : "Grant a member vertical access to see their assignment here."
               }
               action={
                 <Link
                   className="button button-secondary"
                   href={filtered ? "/admin/teams/report" : "/admin/teams"}
                 >
-                  {filtered ? "Reset filters" : "Manage team access"}
+                  {filtered ? "Reset filters" : "Manage vertical access"}
                 </Link>
               }
             />
           ) : (
             <ScrollRegion label="Matching memberships">
               <table className="data-table report-table">
-                <caption className="sr-only">Matching team memberships</caption>
+                <caption className="sr-only">Matching vertical memberships</caption>
                 <thead>
                   <tr>
                     <th scope="col">Member</th>
-                    <th scope="col">Team</th>
-                    <th scope="col">Role</th>
+                    <th scope="col">Vertical</th>
+                    <th scope="col">Vertical role</th>
                     <th scope="col">Joined (UTC)</th>
                   </tr>
                 </thead>
@@ -148,8 +139,8 @@ export default async function TeamReportPage({
                           <strong>{row.memberName}</strong>
                         </div>
                       </th>
-                      <td data-label="Team">{row.teamName}</td>
-                      <td data-label="Role">
+                      <td data-label="Vertical">{row.teamName}</td>
+                      <td data-label="Vertical role">
                         <Badge tone={row.role === "lead" ? "accent" : "neutral"}>{row.role}</Badge>
                       </td>
                       <td data-label="Joined (UTC)" className="date-cell">

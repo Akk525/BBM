@@ -1433,3 +1433,370 @@ input[type="checkbox"] {
     font-size: 10.5px;
   }
 }
+
+/* Administration uses the established directory and contextual editor surfaces. */
+.admin-member-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: -4px 0 20px;
+}
+.admin-member-nav a {
+  padding: 6px 10px;
+  font-size: 12px;
+  color: var(--muted);
+  border-radius: 6px;
+  text-decoration: none;
+}
+.admin-member-nav a[aria-current="page"] {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.admin-section-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.admin-section-heading h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+}
+.admin-section-heading > span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.admin-identity {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+  margin-top: 3px;
+}
+.admin-identity > span {
+  display: block;
+  font-family: var(--font-mono), monospace;
+}
+.admin-team-description {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+  margin-top: 4px;
+  max-width: 360px;
+}
+.admin-access-note {
+  max-width: 720px;
+  margin: 24px 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+.admin-access-note h3,
+.admin-wallets h3 {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+}
+.admin-wallets {
+  margin-block: 12px;
+}
+.admin-wallets code {
+  display: block;
+  overflow-wrap: anywhere;
+  font-size: 11px;
+  color: var(--muted);
+}
+.administration .report-summary {
+  margin: 0 0 20px;
+  padding: 16px 20px;
+  box-shadow: none;
+}
+.administration .report-summary .stat dd {
+  font-size: 24px;
+}
+.administration .report-table td,
+.administration .report-table th {
+  padding-block: 12px;
+}
+.administration .filter-bar {
+  flex-wrap: wrap;
+}
+.administration .filter-bar label {
+  min-width: 0;
+}
+.administration .filter-bar select {
+  max-width: 100%;
+}
+@media (max-width: 640px) {
+  .administration .report-summary {
+    padding: 14px;
+    gap: 14px;
+  }
+  .administration .filter-bar label {
+    flex: 1 1 140px;
+  }
+  .administration .filter-bar select {
+    width: 100%;
+  }
+}
+
+/* Team records preserve the shared directory and contextual property layout. */
+.team-purpose {
+  white-space: pre-wrap;
+  line-height: 1.7;
+  font-size: 13px;
+}
+.team-leads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  padding-block: 12px;
+}
+.team-add-member {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 16px;
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+  margin-top: 20px;
+}
+.team-add-member label {
+  display: grid;
+  gap: 8px;
+  font-size: 12px;
+}
+.team-add-member select {
+  max-width: 100%;
+}
+
+/* Native team Kanban. Cards reference canonical task rows, never board copies. */
+.team-board {
+  min-width: 0;
+}
+.board-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-start;
+  margin-bottom: 20px;
+}
+.board-heading h2 {
+  font-size: 16px;
+  margin: 0 0 6px;
+  font-weight: 500;
+}
+.board-heading p {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--muted);
+  margin: 0;
+}
+.board-heading .button {
+  flex-shrink: 0;
+}
+.board-filters {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.board-filters label {
+  display: grid;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--muted);
+  min-width: 0;
+}
+.board-filters select {
+  font-size: 12px;
+  max-width: 100%;
+}
+.board-feedback {
+  min-height: 42px;
+  padding-block: 12px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.kanban-columns {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(176px, 1fr));
+  gap: 12px;
+  min-width: 760px;
+  align-items: flex-start;
+  padding-bottom: 10px;
+}
+.kanban-column {
+  min-height: 280px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px;
+}
+.kanban-column[data-over] {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent-soft);
+}
+.kanban-column-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  margin-bottom: 12px;
+}
+.kanban-column h3 {
+  font-size: 12px;
+  font-weight: 500;
+  margin: 0;
+}
+.kanban-column h3 span {
+  margin-left: 4px;
+  font: 11px var(--font-mono), monospace;
+  color: var(--muted);
+}
+.kanban-cards {
+  display: grid;
+  gap: 10px;
+}
+.kanban-card {
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 12px;
+  min-width: 0;
+}
+.kanban-card[draggable="true"] {
+  cursor: grab;
+}
+.kanban-card[data-dragging] {
+  opacity: 0.5;
+}
+.task-open {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  display: block;
+  text-align: left;
+  width: 100%;
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.task-open strong {
+  font-weight: 500;
+}
+.task-project {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+}
+.task-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+  font-size: 10px;
+  color: var(--muted);
+}
+.task-card-meta time[data-overdue] {
+  color: var(--danger);
+}
+.task-assignee {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  margin-top: 12px;
+}
+.task-assignee .avatar {
+  width: 22px;
+  height: 22px;
+  font-size: 8px;
+}
+.task-assignee small {
+  color: var(--muted);
+  font-size: 10px;
+}
+.kanban-empty {
+  text-align: center;
+  color: var(--muted);
+  font-size: 11px;
+  margin: 28px 0;
+}
+.task-drawer .task-editor {
+  margin-block: 20px;
+}
+.task-field-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.task-timestamps {
+  font-size: 11px;
+  color: var(--muted);
+  margin: 0 0 24px;
+}
+.task-timestamps > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  padding-block: 5px;
+}
+.task-timestamps dd {
+  margin: 0;
+}
+.task-drawer .record-drawer-footer > span {
+  font-size: 11px;
+}
+@media (max-width: 640px) {
+  .board-heading {
+    flex-wrap: wrap;
+  }
+  .board-filters label {
+    flex: 1 1 130px;
+  }
+  .board-filters select {
+    width: 100%;
+  }
+  .team-add-member label {
+    width: 100%;
+  }
+}
+
+@media (max-width: 760px) {
+  .relationship-layout:has(.team-board) > .relationship-properties {
+    order: 1;
+  }
+}
+
+/* Participating verticals and responsible-vertical controls reuse record surfaces. */
+.project-vertical-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.project-vertical-row > span {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+}
+.project-vertical-row small {
+  color: var(--muted);
+  font-size: 11px;
+}
+.project-verticals > .crm-form {
+  margin-top: 18px;
+  max-width: 420px;
+}

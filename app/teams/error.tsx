@@ -2,6 +2,11 @@
 import { DataError } from "@/app/components/error-state";
 export default function ErrorPage({ reset }: { error: Error; reset: () => void }) {
   return (
-    <DataError title="Teams unavailable" reset={reset} backHref="/" backLabel="Back to Overview" />
+    <DataError
+      title="Verticals unavailable"
+      reset={reset}
+      backHref="/"
+      backLabel="Back to Overview"
+    />
   );
 }

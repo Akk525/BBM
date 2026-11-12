@@ -96,7 +96,12 @@ describe("administrator team access", () => {
 
     await setTeamAccess(admin.memberId, target.memberId, operations.id, "lead");
     expect(await authorizeCrm(target.memberId, "write")).toBe(true);
-    expect((await listTeamAccess(admin.memberId)).members).toHaveLength(2);
+    const directory = await listTeamAccess(admin.memberId);
+    expect(directory.members).toHaveLength(2);
+    expect(directory.members.find((entry) => entry.id === target.memberId)?.wallets).toEqual([
+      "0x0000000000000000000000000000000000000002",
+    ]);
+    await expect(listTeamAccess(target.memberId)).rejects.toMatchObject({ code: "forbidden" });
 
     await setTeamAccess(admin.memberId, target.memberId, operations.id, null);
     expect(await authorizeCrm(target.memberId, "read")).toBe(false);

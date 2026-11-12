@@ -16,11 +16,13 @@ export type ProjectRole = "lead" | "contributor" | "viewer";
 export async function resolvePrincipal(
   memberId: string,
   database: PolicyDatabase = db,
+  lock = false,
 ): Promise<Principal | null> {
-  const [current] = await database
+  const query = database
     .select({ memberId: member.personId, orgPermission: member.orgPermission })
     .from(member)
     .where(and(eq(member.personId, memberId), isNull(member.archivedAt)));
+  const [current] = lock ? await query.for("share") : await query;
   return current ?? null;
 }
 
@@ -134,13 +136,15 @@ export async function authorizeProjectMutation(
   projectId: string,
   action: "edit_project" | "manage_members" | "edit_tasks",
 ): Promise<boolean> {
-  const principal = await resolvePrincipal(memberId, database);
-  if (!principal) return false;
+  // Project first, then member: commands and membership changes share this lock order.
   const [target] = await database
     .select({ id: project.id })
     .from(project)
-    .where(and(eq(project.id, projectId), isNull(project.archivedAt)));
+    .where(and(eq(project.id, projectId), isNull(project.archivedAt)))
+    .for("update");
   if (!target) return false;
+  const principal = await resolvePrincipal(memberId, database, true);
+  if (!principal) return false;
   const role = await getProjectRole(memberId, projectId, database);
   if (action === "edit_project") return canEditProject(principal, role);
   if (action === "manage_members") return canManageProjectMembers(principal, role);

@@ -10,7 +10,7 @@ export type WorkspaceRow = {
   search: string;
   cells: ReactNode[];
   sort: string[];
-  filters?: Record<string, string>;
+  filters?: Record<string, string | string[]>;
 };
 export function WorkspaceDirectory({
   label,
@@ -49,7 +49,8 @@ export function WorkspaceDirectory({
         row.search.toLowerCase().includes(search.trim().toLowerCase()) &&
         filters.every(
           (filter) =>
-            !params?.get(filter.key) || row.filters?.[filter.key] === params.get(filter.key),
+            !params?.get(filter.key) ||
+            [row.filters?.[filter.key]].flat().includes(params.get(filter.key) ?? ""),
         ),
     )
     .sort(
@@ -176,7 +177,7 @@ export function WorkspaceDirectory({
                         "Your assigned tasks will appear here, with ownership and due dates in one place.",
                       Approvals: "Tasks awaiting review appear here when you manage their project.",
                       Projects:
-                        "Projects you can access will appear here, with their team, status and lead.",
+                        "Projects you can access will appear here, with their vertical, status and lead.",
                       Teams:
                         "Teams you belong to will appear here. Leadership can view all organization teams.",
                       Meetings:

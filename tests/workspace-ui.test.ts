@@ -190,7 +190,7 @@ describe("Slice 2 authorized workspace presentation", () => {
       }),
     );
     expect(html).toContain("Organization role");
-    expect(html).toContain("No teams assigned");
+    expect(html).toContain("No verticals assigned");
     expect(html).toContain('aria-label="Manage access for Synthetic education lead"');
     expect(html).not.toContain('aria-label="Role for');
     expect(html).not.toContain('name="memberId"');

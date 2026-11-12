@@ -23,13 +23,13 @@ export default async function ProjectsPage() {
       <div className="workspace-content">
         <PageHeader
           title="Projects"
-          description="Organization initiatives across teams."
+          description="Organization initiatives across verticals."
           action={createTeams.length ? <ProjectForm teams={createTeams} /> : undefined}
         />
         <WorkspaceDirectory
           label="Projects"
           defaultSort="-4"
-          columns={["Project", "Team", "Status", "Lead", "Updated"]}
+          columns={["Project", "Verticals", "Status", "Lead", "Updated"]}
           filters={[
             {
               key: "status",
@@ -41,16 +41,25 @@ export default async function ProjectsPage() {
             },
             {
               key: "team",
-              label: "All teams",
-              options: teams.map((team) => ({ value: team.id, label: team.name })),
+              label: "All verticals",
+              options: [
+                ...new Map(
+                  projects
+                    .flatMap((project) => project.verticals)
+                    .map((vertical) => [vertical.id, { value: vertical.id, label: vertical.name }]),
+                ).values(),
+              ],
             },
           ]}
           rows={projects.map((record) => {
             return {
               id: record.id,
               href: `/projects/${record.id}`,
-              search: `${record.name} ${record.description} ${record.teamName ?? ""}`,
-              filters: { status: record.status, team: record.teamId ?? "" },
+              search: `${record.name} ${record.description} ${record.verticals.map((vertical) => vertical.name).join(" ")}`,
+              filters: {
+                status: record.status,
+                team: record.verticals.map((vertical) => vertical.id),
+              },
               cells: [
                 <span className="person-cell" key="name">
                   <Avatar name={record.name} />
@@ -59,7 +68,7 @@ export default async function ProjectsPage() {
                     <small>{label(record.type)}</small>
                   </span>
                 </span>,
-                record.teamName ?? "Unassigned",
+                record.verticals.map((vertical) => vertical.name).join(", ") || "Unassigned",
                 <Badge key="status">{label(record.status)}</Badge>,
                 record.leads || "Unassigned",
                 date(record.updatedAt),

@@ -1,9 +1,25 @@
 import { sql } from "drizzle-orm";
-import { check, date, index, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import {
+  check,
+  date,
+  foreignKey,
+  index,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
 import { member } from "./identity";
-import { project, team } from "./organization";
+import { project, projectTeam, team } from "./organization";
 
-export const taskStatus = pgEnum("task_status", ["todo", "in_progress", "in_review", "done"]);
+export const taskStatus = pgEnum("task_status", [
+  "todo",
+  "in_progress",
+  "in_review",
+  "blocked",
+  "done",
+]);
 export const taskPriority = pgEnum("task_priority", ["low", "medium", "high"]);
 
 export const workspaceMeeting = pgTable(
@@ -30,9 +46,10 @@ export const projectTask = pgTable(
   "project_task",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    projectId: uuid("project_id")
+    teamId: uuid("team_id")
       .notNull()
-      .references(() => project.id),
+      .references(() => team.id),
+    projectId: uuid("project_id").references(() => project.id),
     meetingId: uuid("meeting_id").references(() => workspaceMeeting.id),
     title: text("title").notNull(),
     description: text("description").notNull().default(""),
@@ -48,6 +65,13 @@ export const projectTask = pgTable(
     archivedAt: timestamp("archived_at", { withTimezone: true }),
   },
   (table) => [
+    foreignKey({
+      name: "task_project_participation_fk",
+      columns: [table.projectId, table.teamId],
+      foreignColumns: [projectTeam.projectId, projectTeam.teamId],
+    }),
+    index("task_team_status_idx").on(table.teamId, table.status),
+    check("task_title_nonempty", sql`length(trim(${table.title})) > 0`),
     index("project_task_project_idx").on(table.projectId),
     index("project_task_assignee_due_idx").on(table.assigneeId, table.dueDate),
   ],
