@@ -1,3 +1,4 @@
+import { ProjectRelationships } from "@/app/components/project-relationships";
 import { Avatar, Badge } from "@/app/components/ui";
 import {
   ArchiveWorkspace,
@@ -11,12 +12,14 @@ import { RecordSection, WorkspaceRecord } from "@/app/components/workspace-recor
 import { requirePagePrincipal } from "@/lib/authz/guards";
 import { recordOr404 } from "@/lib/workspace/page";
 import { date, label } from "@/lib/workspace/presentation";
+import { getProjectRelationships } from "@/lib/workspace/project-crm";
 import { getProject } from "@/lib/workspace/service";
 export default async function ProjectPage({ params }: { params: Promise<{ projectId: string }> }) {
   const p = await requirePagePrincipal();
   const { projectId } = await params;
   const { record, people, tasks, canEdit, canEditTasks, candidates, verticals, verticalChoices } =
     await recordOr404(() => getProject(p.memberId, projectId));
+  const relationships = await recordOr404(() => getProjectRelationships(p.memberId, projectId));
   const assignees = people.filter(
     (person) => person.role === "lead" || person.role === "contributor",
   );
@@ -65,6 +68,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
           canManage={canEdit}
         />
       </RecordSection>
+      <ProjectRelationships projectId={projectId} data={relationships} />
       <RecordSection
         title="Tasks"
         action={

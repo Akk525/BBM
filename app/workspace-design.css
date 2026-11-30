@@ -1800,3 +1800,33 @@ input[type="checkbox"] {
   margin-top: 18px;
   max-width: 420px;
 }
+
+.project-crm-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 20px 0 8px;
+}
+.project-crm-heading h3 {
+  font-size: 13px;
+  margin: 0;
+}
+.project-crm-records > li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.project-crm-records > li > div:first-child {
+  min-width: 0;
+  flex: 1 1 180px;
+}
+.project-crm-records small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.project-crm-records strong {
+  overflow-wrap: anywhere;
+}

@@ -1,8 +1,19 @@
 import { randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Pool } from "pg";
 
+const journal = JSON.parse(readFileSync("db/migrations/meta/_journal.json", "utf8")) as {
+  entries: { tag: string }[];
+};
+const latest = journal.entries.at(-1);
+if (!latest) throw new Error("Migration journal empty");
+const snapshot = JSON.parse(
+  readFileSync(`db/migrations/meta/${latest.tag.slice(0, 4)}_snapshot.json`, "utf8"),
+) as { tables: Record<string, unknown> };
+const expectedMigrations = journal.entries.length;
+const expectedTables = Object.keys(snapshot.tables).length;
 // Explicit admin URL only; never load .env or use the application DATABASE_URL.
 const adminUrl = new URL(process.argv[2] ?? "");
 if (
@@ -43,10 +54,10 @@ try {
   const migrations = await replayPool.query(
     "select count(*)::int as n from drizzle.__drizzle_migrations",
   );
-  if (tables.rows[0]?.n !== 21 || migrations.rows[0]?.n !== 10)
+  if (tables.rows[0]?.n !== expectedTables || migrations.rows[0]?.n !== expectedMigrations)
     throw new Error("Unexpected replay schema or journal.");
   console.log(
-    "Fresh database replay passed: 10 migrations, 21 public tables; temporary database will be removed.",
+    `Fresh database replay passed: ${expectedMigrations} migrations, ${expectedTables} public tables; temporary database will be removed.`,
   );
 } finally {
   await replayPool.end();

@@ -1,3 +1,4 @@
+import { CrmRelatedProjects } from "@/app/components/project-relationships";
 import { Avatar, Badge, SectionTabs } from "@/app/components/ui";
 import { requirePagePrincipal } from "@/lib/authz/guards";
 import { authorizeCrm } from "@/lib/authz/policy";
@@ -7,6 +8,7 @@ import {
   listCrmActivity,
   listCrmOwners,
 } from "@/lib/crm/service";
+import { getCrmRelatedProjects } from "@/lib/workspace/project-crm";
 import { ArrowLeftIcon, ArrowTopRightIcon, CalendarIcon, CubeIcon } from "@radix-ui/react-icons";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -64,6 +66,11 @@ export default async function OrganizationPage({
     listCrmActivity(principal.memberId, organizationId),
     listCrmOwners(principal.memberId),
   ]);
+  const relatedProjects = await getCrmRelatedProjects(
+    principal.memberId,
+    "organization",
+    organizationId,
+  );
   const { organization, contacts, opportunities } = detail;
   const editable = canWrite && !organization.archivedAt;
   const activeContacts = contacts.filter((contact) => !contact.archivedAt);
@@ -234,6 +241,7 @@ export default async function OrganizationPage({
                     </p>
                   )}
                 </section>
+                <CrmRelatedProjects data={relatedProjects} />
                 <section className="relationship-section" aria-labelledby="recent-activity-heading">
                   <div className="relationship-section-heading">
                     <h2 id="recent-activity-heading">Recent activity</h2>

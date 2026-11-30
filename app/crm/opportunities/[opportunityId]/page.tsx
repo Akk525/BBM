@@ -1,6 +1,7 @@
 import { ConfirmSubmit } from "@/app/components/confirm-submit";
 import { FormDialog } from "@/app/components/form-dialog";
 import { PendingSubmit } from "@/app/components/pending-submit";
+import { CrmRelatedProjects } from "@/app/components/project-relationships";
 import { requirePagePrincipal } from "@/lib/authz/guards";
 import { authorizeCrm } from "@/lib/authz/policy";
 import {
@@ -9,6 +10,7 @@ import {
   listCrmOwners,
   listOpportunityActivity,
 } from "@/lib/crm/service";
+import { getCrmRelatedProjects } from "@/lib/workspace/project-crm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
@@ -55,6 +57,11 @@ export default async function OpportunityPage({
     listCrmOwners(principal.memberId),
     listOpportunityActivity(principal.memberId, opportunityId),
   ]);
+  const relatedProjects = await getCrmRelatedProjects(
+    principal.memberId,
+    "opportunity",
+    opportunityId,
+  );
   const { opportunity, organization, ownerName } = detail;
   const editable = canWrite && !opportunity.archivedAt && !organization.archivedAt;
 
@@ -74,6 +81,7 @@ export default async function OpportunityPage({
             {opportunity.archivedAt ? "Archived" : opportunity.stage.replaceAll("_", " ")}
           </span>
         </div>
+        <CrmRelatedProjects data={relatedProjects} />
         <div className="crm-grid">
           <section className="crm-panel">
             <h2>Follow-up</h2>
