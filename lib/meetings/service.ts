@@ -30,10 +30,10 @@ import {
   scopeReadableProjects,
 } from "@/lib/authz/policy";
 import {
+  findReadableTask,
   listMeetingTasks,
   listReadableTasks,
   listReviewedTasks,
-  readableTaskInTransaction,
 } from "@/lib/tasks/service";
 import { recordWorkspaceActivity } from "@/lib/workspace/audit";
 import {
@@ -187,7 +187,7 @@ async function queryDecisions(
     },
     projectName: row.record.projectId ? (names.get(row.record.projectId) ?? null) : null,
     projectRestricted: Boolean(row.record.projectId && !names.has(row.record.projectId)),
-    decidedOn: row.record.decidedOn ?? row.record.createdAt.toISOString().slice(0, 10),
+    decidedOn: row.record.decidedOn,
     superseded: Boolean(row.supersededById),
   }));
 }
@@ -388,6 +388,11 @@ export async function getMeetingWorkspace(actorId: string, meetingId: string) {
         decisions,
         canCreateTasks,
         canPublishTasks,
+        archivedPublicationUnavailable:
+          isBoard &&
+          Boolean(record.archivedAt) &&
+          canManageBoardMeetings(p, opsRole) &&
+          actionItems.some((task) => task.boardVisibility === "restricted"),
         actionItems: actionItems.map((task) => ({
           ...task,
           assignmentNeedsReview: Boolean(
@@ -663,6 +668,8 @@ export async function saveDecision(actorId: string, input: unknown, id?: string)
   const data = decisionInput.parse(input);
   if (id) z.string().uuid().parse(id);
   return db.transaction(async (tx) => {
+    if (!(await authorizeMeetingMutation(tx, actorId, data.meetingId, false)))
+      throw new WorkspaceAccessError();
     const newProject = id ? data.projectChange : data.projectId;
     const [previousContext] =
       id && data.projectChange
@@ -674,10 +681,17 @@ export async function saveDecision(actorId: string, input: unknown, id?: string)
             )
         : [];
     const projects = [previousContext?.projectId, newProject === "clear" ? null : newProject];
-    if (projects.some(Boolean)) await lockTaskScope(tx, actorId, projects);
+    if (projects.some(Boolean)) {
+      const principal = await principalFor(actorId, tx);
+      for (const projectId of new Set(projects.filter((id): id is string => Boolean(id))))
+        await assertReadableProject(tx, principal, projectId);
+      await lockTaskScope(tx, actorId, projects);
+    }
     const authorized = await authorizeMeetingMutation(tx, actorId, data.meetingId);
     if (!authorized) throw new WorkspaceAccessError();
     const { principal, meeting } = authorized;
+    if (data.decidedOn && data.clearDecisionDate)
+      throw new MeetingRuleError("Choose a new decision date or clear the date.");
     async function assertReadableTeam(teamId: string) {
       const [target] = await tx
         .select({ id: team.id })
@@ -689,7 +703,7 @@ export async function saveDecision(actorId: string, input: unknown, id?: string)
       title: data.title,
       description: data.description,
       rationale: data.rationale,
-      decidedOn: data.decidedOn ?? meeting.heldAt.toISOString().slice(0, 10),
+      decidedOn: data.decidedOn ?? null,
       teamId: data.teamId,
       projectId: data.projectId,
     };
@@ -706,6 +720,7 @@ export async function saveDecision(actorId: string, input: unknown, id?: string)
         )
         .for("update");
       if (!old) throw new WorkspaceAccessError();
+      fields.decidedOn = data.clearDecisionDate ? null : (data.decidedOn ?? old.decidedOn);
       fields.teamId = old.teamId;
       fields.projectId = old.projectId;
       if (data.teamChange) {
@@ -830,21 +845,17 @@ export async function archiveDecision(actorId: string, id: string) {
 export async function setTaskReview(actorId: string, input: unknown) {
   const data = taskReviewInput.parse(input);
   await db.transaction(async (tx) => {
-    const [target] = await tx
-      .select({ projectId: projectTask.projectId })
-      .from(projectTask)
-      .where(eq(projectTask.id, data.taskId));
+    const preliminary = await authorizeMeetingMutation(tx, actorId, data.meetingId, false);
+    if (!preliminary || preliminary.meeting.kind !== "board") throw new WorkspaceAccessError();
+    const historical = data.operation === "remove";
+    const target = await findReadableTask(tx, preliminary.principal, data.taskId, { historical });
     if (!target) throw new WorkspaceAccessError();
     await lockTaskScope(tx, actorId, [target.projectId]);
     const principal = await resolvePrincipal(actorId, tx);
     if (!principal) throw new WorkspaceAccessError();
-    const task = await readableTaskInTransaction(
-      tx,
-      principal,
-      data.taskId,
-      data.operation === "remove",
-    );
-    if (!task || task.projectId !== target.projectId) throw new WorkspaceAccessError();
+    const task = await findReadableTask(tx, principal, data.taskId, { historical, lock: true });
+    if (!task || task.projectId !== target.projectId || task.teamId !== target.teamId)
+      throw new WorkspaceAccessError();
     const meetings = [
       ...new Set([data.meetingId, ...(task.meetingId ? [task.meetingId] : [])]),
     ].sort();
@@ -915,6 +926,8 @@ export async function setTaskReview(actorId: string, input: unknown) {
 export async function publishBoardTask(actorId: string, input: unknown) {
   const data = publishTaskInput.parse(input);
   await db.transaction(async (tx) => {
+    const preliminary = await resolvePrincipal(actorId, tx);
+    if (!preliminary || !canPublishBoardTasks(preliminary)) throw new WorkspaceAccessError();
     // Project-first lock order and live task-write authority, shared with every task command.
     const task = await lockedTask(tx, actorId, data.taskId);
     const principal = await resolvePrincipal(actorId, tx);

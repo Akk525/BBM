@@ -301,6 +301,7 @@ describe("Slice 04 board meetings and decisions", () => {
     const first = await saveDecision(chair, {
       meetingId: boardMeeting,
       title: "Choose sponsor tier A",
+      decidedOn: "2026-10-05",
       description: SECRET,
       rationale: "Initial pricing",
       teamId: operations,

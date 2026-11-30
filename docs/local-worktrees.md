@@ -56,7 +56,7 @@ pnpm worktree build
 
 Run the build before starting dev, or stop that worktree's dev process first,
 because both write to its local `.next` directory. Run one Vitest suite at a
-time per disposable database. | Integration | `~/Projects/BUM-integration-cycle-01` | `integration/cycle-01` | `127.0.0.1:3005` | `127.0.0.1:55486` |
+time per disposable database.
 
 The launcher selects and validates URLs from its
 own local environment file, checks database markers, and supplies explicit

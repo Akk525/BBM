@@ -35,6 +35,7 @@ import {
 } from "@/lib/authz/policy";
 import { assertReviewDateEditable } from "@/lib/meetings/review-integrity";
 import { scopeReadableProjectTasks } from "@/lib/tasks/project-scope";
+import { findReadableTask } from "@/lib/tasks/service";
 import { redactTaskProvenance, taskSourceVisible } from "@/lib/tasks/visibility";
 import { and, asc, desc, eq, exists, inArray, isNull, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
@@ -459,6 +460,19 @@ async function authorizeTaskWrite(
     throw new WorkspaceAccessError();
   }
 }
+/** An unlocked rejection filter. The locked writer still rechecks authority and scope. */
+async function writableTaskSnapshot(tx: PolicyTransaction, actorId: string, id: string) {
+  const p = await principalFor(actorId, tx);
+  const task = await findReadableTask(tx, p, id);
+  if (!task) throw new WorkspaceAccessError();
+  const canWrite = task.projectId
+    ? canEditProjectTasks(p, await getProjectRole(actorId, task.projectId, tx))
+    : p.orgPermission === "administrator" ||
+      (await getTeamRole(actorId, task.teamId, tx)) === "lead";
+  if (!canWrite) throw new WorkspaceAccessError();
+  return task;
+}
+
 /** Serialize project mutations before locking members/tasks, including cross-project moves. */
 export async function lockTaskScope(
   tx: PolicyTransaction,
@@ -487,8 +501,19 @@ export async function saveTask(memberId: string, input: unknown, id?: string) {
   const { expectedUpdatedAt, confirmAudience, ...data } = taskInput.parse(input);
   if (id) z.string().uuid().parse(id);
   return db.transaction(async (tx) => {
-    const [snapshot] = id ? await tx.select().from(projectTask).where(eq(projectTask.id, id)) : [];
-    if (id && (!snapshot || snapshot.archivedAt)) throw new WorkspaceAccessError();
+    const snapshot = id ? await writableTaskSnapshot(tx, memberId, id) : null;
+    if (data.projectId && data.projectId !== snapshot?.projectId) {
+      const principal = await principalFor(memberId, tx);
+      const [destination] = await tx
+        .select({ id: project.id })
+        .from(project)
+        .where(and(eq(project.id, data.projectId), isNull(project.archivedAt)));
+      if (
+        !destination ||
+        !canEditProjectTasks(principal, await getProjectRole(memberId, data.projectId, tx))
+      )
+        throw new WorkspaceAccessError();
+    }
     await lockTaskScope(tx, memberId, [snapshot?.projectId, data.projectId], data.assigneeId);
     const p = await principalFor(memberId, tx);
     const [old] = id
@@ -653,11 +678,7 @@ export async function saveTask(memberId: string, input: unknown, id?: string) {
 }
 /** Project-first locked task load with live write authorization. Shared by task-level commands. */
 export async function lockedTask(tx: PolicyTransaction, actorId: string, id: string) {
-  const [snapshot] = await tx
-    .select()
-    .from(projectTask)
-    .where(and(eq(projectTask.id, id), isNull(projectTask.archivedAt)));
-  if (!snapshot) throw new WorkspaceAccessError();
+  const snapshot = await writableTaskSnapshot(tx, actorId, id);
   await lockTaskScope(tx, actorId, [snapshot.projectId]);
   const [target] = await tx
     .select()

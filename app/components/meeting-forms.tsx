@@ -133,9 +133,14 @@ export function MeetingDecisionForm({
           <input name="title" required maxLength={160} defaultValue={record?.title} />
         </label>
         <label>
-          Decision date
-          <input name="decidedOn" type="date" defaultValue={record?.decidedOn ?? ""} />
+          {record ? "New decision date (optional)" : "Decision date (optional)"}
+          <input name="decidedOn" type="date" />
         </label>
+        {record?.decidedOn ? (
+          <label className="archive-confirm">
+            <input type="checkbox" name="clearDecisionDate" /> Clear the recorded decision date
+          </label>
+        ) : null}
         <label>
           Description
           <textarea

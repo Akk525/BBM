@@ -17,7 +17,7 @@ project documentation. The approved corrective list governed implementation.
 
 The isolated guard profile uses app port 3005, PostgreSQL 16 on 55486, private
 demo and test purpose/profile markers, separate credentials, a replay role, and
-independent session signing configuration. Both ports were free at preflight.
+an independent authentication-state secret. Both ports were free at preflight.
 All live checks used this profile and synthetic data. The running Google Doc
 remained intact and unsynchronized.
 
@@ -27,7 +27,7 @@ remained intact and unsynchronized.
 | --- | --- |
 | Project-only task traversal leaked confidential tasks | Both project and vertical task read scopes compose the canonical confidentiality check. Full task projections redact source fields when the source meeting is inaccessible. Task counts, milestone rows and choices use filtered rows. |
 | Restricted tasks could be linked to milestones | Association reads and writes enforce publication-first eligibility. The same-project composite keys remain, and a database guard rejects restricted junction inserts. No restricted task IDs are emitted by project-scoped association audits. |
-| Identifier and participation removal signals | Existing task authority precedes stale or scope-specific feedback. Hidden and unknown IDs have equivalent unavailable responses. Blocked vertical removal uses one generic message and preserves the participation FK. |
+| Identifier and participation removal signals | Existing task authority precedes stale or scope-specific feedback. Hidden and unknown IDs had equivalent unavailable response content. Independent acceptance observed a timing difference under project lock contention, addressed during acceptance closure. Blocked vertical removal uses one generic message and preserves the participation FK. |
 | Hidden relationship edits | Task edits preserve their stored origin. Decision edits preserve existing links unless the actor explicitly changes an independently readable relationship. Context reads and commands separately check vertical or project access. |
 | Operations capability overlap | Board read, management, task creation and publication use separate policy functions. Active Operations leads manage meetings, while ordinary Operations members retain read-only board access. |
 | Stale publication and author metadata | Publication binds the canonical ID and version, project, responsible vertical and assignee under lock. The form starts with blank public fields and requires confirmation. The trigger enforces restricted creation, immutable provenance and publication metadata, and one-way publication. A later audience change requires a fresh version and explicit confirmation and is audited. |
@@ -125,8 +125,10 @@ Ran the guarded app with `pnpm worktree dev` on port 3005. Chrome via Playwright
 used isolated contexts and integration-only synthetic sessions. Browser checks
 passed for all six roles. The project contributor was checked both before and
 after publication. Screenshots came from the initial isolated browser profile,
-before the final database-only fix for nullable publication metadata. The final
-database checks ran on the replacement profile.
+before the final database-only fix for nullable publication metadata. The corrected
+constraint is part of implementation commit `3de9746`. The replacement profile
+verified the final database. Claude subsequently repeated the browser workflow on
+the final schema at reviewed commit `3644cf4` and observed no behavioral difference.
 
 | Browser role | Verified behavior |
 | --- | --- |

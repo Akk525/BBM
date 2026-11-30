@@ -134,20 +134,22 @@ export function canManageMeeting(
 /**
  * Commands involving several records acquire projects, involved members, and
  * the canonical task before taking meeting locks. Meeting-only commands begin
- * with the actor row. Returns the locked meeting for a live management grant.
+ * with the actor row. The unlocked mode is only a rejection filter before
+ * ordered locks. Every mutation still calls the locked mode.
  */
 export async function authorizeMeetingMutation(
   tx: PolicyTransaction,
   actorId: string,
   meetingId: string,
+  lock = true,
 ) {
-  const principal = await resolvePrincipal(actorId, tx, true);
+  const principal = await resolvePrincipal(actorId, tx, lock);
   if (!principal) return null;
-  const [meeting] = await tx
+  const query = tx
     .select()
     .from(workspaceMeeting)
-    .where(and(eq(workspaceMeeting.id, meetingId), isNull(workspaceMeeting.archivedAt)))
-    .for("update");
+    .where(and(eq(workspaceMeeting.id, meetingId), isNull(workspaceMeeting.archivedAt)));
+  const [meeting] = lock ? await query.for("update") : await query;
   if (!meeting) return null;
   const role = meeting.teamId ? await getTeamRole(actorId, meeting.teamId, tx) : null;
   const opsRole = meeting.kind === "board" ? await getOperationsRole(actorId, tx) : null;

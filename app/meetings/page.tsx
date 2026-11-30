@@ -80,14 +80,18 @@ export default async function MeetingsPage({
             defaultSort="-2"
             columns={["Meeting", "Type", "Date", "Status", "Outcomes"]}
             filters={[
-              {
-                key: "kind",
-                label: "All meeting types",
-                options: [
-                  { value: "board", label: "Board meetings" },
-                  { value: "vertical", label: "Vertical meetings" },
-                ],
-              },
+              ...(boardReader
+                ? [
+                    {
+                      key: "kind",
+                      label: "All meeting types",
+                      options: [
+                        { value: "board", label: "Board meetings" },
+                        { value: "vertical", label: "Vertical meetings" },
+                      ],
+                    },
+                  ]
+                : []),
               {
                 key: "team",
                 label: "All verticals",
@@ -172,7 +176,7 @@ export default async function MeetingsPage({
                 decision.meetingTitle,
                 decision.responsibleTeamName ??
                   (decision.meetingKind === "board" ? "Board" : (decision.teamName ?? "")),
-                date(decision.decidedOn),
+                decision.decidedOn ? date(decision.decidedOn) : "Date unknown",
                 decision.superseded ? (
                   <Badge key="state" tone="warning">
                     Superseded
@@ -187,7 +191,7 @@ export default async function MeetingsPage({
                 decision.record.title,
                 decision.meetingTitle,
                 decision.responsibleTeamName ?? "",
-                decision.decidedOn,
+                decision.decidedOn ?? "",
                 decision.superseded ? "1" : "0",
               ],
             }))}

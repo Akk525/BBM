@@ -41,20 +41,20 @@ function taskReadScope(p: Principal, historical = false) {
     ),
   );
 }
-/** Re-resolves task readability inside a caller's write transaction. */
-export async function readableTaskInTransaction(
+/** Uses the same task scope for preliminary and locked reads. */
+export async function findReadableTask(
   tx: PolicyTransaction,
   p: Principal,
   taskId: string,
-  historical = false,
+  options: { historical?: boolean; lock?: boolean } = {},
 ) {
-  const [row] = await tx
+  const query = tx
     .select({ task: projectTask })
     .from(projectTask)
     .innerJoin(team, eq(team.id, projectTask.teamId))
     .leftJoin(project, eq(project.id, projectTask.projectId))
-    .where(and(eq(projectTask.id, taskId), taskReadScope(p, historical)))
-    .for("share", { of: projectTask });
+    .where(and(eq(projectTask.id, taskId), taskReadScope(p, options.historical)));
+  const [row] = options.lock ? await query.for("share", { of: projectTask }) : await query;
   return row?.task ?? null;
 }
 

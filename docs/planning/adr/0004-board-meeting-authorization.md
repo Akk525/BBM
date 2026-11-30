@@ -23,7 +23,9 @@ before returning IDs, search rows, counts, choices or audit data.
 Action items use one canonical task UUID. Board origin is immutable. Each board
 action item begins restricted. Publication is irreversible, preserves identity
 and leaves origin and publication metadata behind the source authorization
-boundary. Require fresh confirmation for subsequent project or responsible
+boundary. Publication requires an active originating board meeting. Its archival
+leaves any remaining restricted action items restricted and keeps the task and
+its history subject to ordinary read permissions plus board access. Require fresh confirmation for subsequent project or responsible
 vertical changes. Ordinary task status updates use the normal task policy.
 Project milestone associations accept ordinary and published tasks and enforce
 that requirement in the service and database.

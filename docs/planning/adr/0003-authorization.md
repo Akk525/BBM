@@ -1,5 +1,8 @@
 # ADR 0003 — Authorization and capability resolution
 
+> See [ADR 0004](0004-board-meeting-authorization.md) for the superseding board meeting,
+> decision, task provenance, and derived activity policies.
+>
 > Status: **Accepted** — resolves [Wayfinder ticket #5](https://github.com/Akk525/BUM/issues/5).
 > Related: [domain model](../domain-model.md) (#2), [SIWE and sessions](0002-siwe-auth.md) (#4),
 > [V1 scope](../mvp.md) (#6). Implementation follows this decision; signing in alone never grants

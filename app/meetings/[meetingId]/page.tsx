@@ -263,7 +263,9 @@ export default async function MeetingPage({ params }: { params: Promise<{ meetin
                     {decision.superseded ? <Badge tone="warning">Superseded</Badge> : null}
                   </strong>
                   <small>
-                    Decided {date(decision.decidedOn)}
+                    {decision.decidedOn
+                      ? `Decided ${date(decision.decidedOn)}`
+                      : "Decision date unknown"}
                     {decision.responsibleTeamName ? ` · ${decision.responsibleTeamName}` : ""}
                     {decision.projectName ? ` · ${decision.projectName}` : ""}
                     {decision.projectRestricted ? " · Restricted project" : ""}
@@ -377,6 +379,11 @@ export default async function MeetingPage({ params }: { params: Promise<{ meetin
         ) : (
           <p className="relationship-empty">No action items available in your access scope.</p>
         )}
+        {meeting.archivedPublicationUnavailable ? (
+          <p className="report-note">
+            Restricted items from this archived board meeting cannot be published.
+          </p>
+        ) : null}
         {isBoard ? (
           <p className="report-note">
             Restricted items are visible only to board members. Publishing shows a task to its
