@@ -1,4 +1,6 @@
 import { TEST_DATABASE_MARKER, requireTestDatabaseUrl } from "@/lib/testing/database-safety";
+import { verifyWorktreeDatabase } from "@/lib/testing/worktree-database";
+import { getWorktreeProfile } from "@/lib/testing/worktree-profile";
 import { Pool } from "pg";
 
 // Deliberately do not load .env: it may point at development or club data.
@@ -12,6 +14,8 @@ try {
     TEST_DATABASE_MARKER,
   ]);
   if (result.rowCount !== 1) throw new Error("Disposable test database marker is missing.");
+  const profile = getWorktreeProfile();
+  if (profile) await verifyWorktreeDatabase(pool, profile, "test");
 } finally {
   await pool.end();
 }

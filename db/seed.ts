@@ -1,9 +1,12 @@
 import { db } from "@/db/client";
 import { member, person, team, walletIdentity } from "@/db/schema";
+import { requireStage2Checkout } from "@/lib/testing/worktree-profile";
 
 const ADMIN_PERSON_ID = "00000000-0000-4000-8000-000000000001";
 const ADMIN_WALLET_ID = "00000000-0000-4000-8000-000000000002";
 const ADMIN_WALLET_ADDRESS = "0x0000000000000000000000000000000000000001";
+
+requireStage2Checkout();
 
 async function seed(): Promise<void> {
   await db.transaction(async (tx) => {

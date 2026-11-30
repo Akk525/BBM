@@ -1,6 +1,9 @@
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { Pool } from "pg";
+import { requireStage2Checkout } from "../lib/testing/worktree-profile";
+
+requireStage2Checkout();
 
 // Fixed loopback-only addresses for the separately provisioned disposable cluster.
 const urls = {

@@ -1,5 +1,6 @@
 import { db } from "@/db/client";
 import { requireTestDatabaseUrl } from "@/lib/testing/database-safety";
+import { getWorktreeProfile } from "@/lib/testing/worktree-profile";
 import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { resetDb } from "./helpers/db";
@@ -15,8 +16,28 @@ describe("disposable database guard", () => {
     expect(() => requireTestDatabaseUrl(value)).toThrow();
   });
   it("accepts only the dedicated local test role/database", () => {
-    const url = "postgresql://bum_stage2_test:password@127.0.0.1:55483/bum_stage2_test";
+    const port = getWorktreeProfile()?.pgPort ?? 55483;
+    const url = `postgresql://bum_stage2_test:password@127.0.0.1:${port}/bum_stage2_test`;
     expect(requireTestDatabaseUrl(url)).toBe(url);
+  });
+  it.runIf(Boolean(getWorktreeProfile()))("refuses Stage 2 and the other worktree", () => {
+    const profile = getWorktreeProfile();
+    for (const port of [55483, profile?.pgPort === 55484 ? 55485 : 55484]) {
+      expect(() =>
+        requireTestDatabaseUrl(
+          `postgresql://bum_stage2_test:password@127.0.0.1:${port}/bum_stage2_test`,
+        ),
+      ).toThrow("assigned loopback test database");
+    }
+  });
+  it.runIf(Boolean(getWorktreeProfile()))("refuses a mismatched profile marker", async () => {
+    const profile = getWorktreeProfile();
+    await db.execute(sql`UPDATE bum_test_safety.profile SET name = 'different-profile'`);
+    try {
+      await expect(resetDb()).rejects.toThrow("disposable profile marker missing");
+    } finally {
+      await db.execute(sql`UPDATE bum_test_safety.profile SET name = ${profile?.name}`);
+    }
   });
   it("refuses truncation when the application URL differs", async () => {
     const original = process.env.DATABASE_URL;

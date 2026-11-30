@@ -1,4 +1,7 @@
 import { Pool } from "pg";
+import { requireStage2Checkout } from "../lib/testing/worktree-profile";
+
+requireStage2Checkout();
 
 // This script has no configurable database target. It only adds synthetic records
 // to the same marked, loopback-only demo database used by the Stage 2 runner.

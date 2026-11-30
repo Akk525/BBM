@@ -1,7 +1,12 @@
 import { Pool } from "pg";
+import { verifyWorktreeDatabase } from "../lib/testing/worktree-database";
+import { getWorktreeProfile, requireWorktreeDatabaseUrl } from "../lib/testing/worktree-profile";
 
+const profile = getWorktreeProfile();
 const url = new URL(process.env.DATABASE_URL ?? "");
-if (
+if (profile) {
+  requireWorktreeDatabaseUrl(profile, "demo", process.env.DATABASE_URL);
+} else if (
   url.hostname !== "127.0.0.1" ||
   url.port !== "55483" ||
   url.pathname !== "/bum_stage2_demo" ||
@@ -14,6 +19,7 @@ try {
     "BUM synthetic Stage 2 demo only",
   ]);
   if (marker.rowCount !== 1) throw new Error("Demo database marker missing.");
+  if (profile) await verifyWorktreeDatabase(pool, profile, "demo");
   const { db } = await import("../db/client");
   const { member, person, team, teamMembership, walletIdentity } = await import("../db/schema");
   await db.transaction(async (tx) => {

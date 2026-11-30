@@ -19,6 +19,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "tsx db/seed.ts",
+    "worktree": "tsx scripts/worktree.ts",
+    "worktree:db": "tsx scripts/worktree-db.ts",
     "stage2:setup": "tsx scripts/stage2.ts setup",
     "stage2:generate": "tsx scripts/stage2.ts generate",
     "stage2:migrate": "tsx scripts/stage2.ts migrate",

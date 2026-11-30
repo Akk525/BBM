@@ -1,4 +1,9 @@
 import { z } from "zod";
+import {
+  getWorktreeProfile,
+  rejectFeatureDatabaseOutsideWorktree,
+  requireWorktreeDatabaseUrl,
+} from "./testing/worktree-profile";
 
 export const envSchema = z.object({
   DATABASE_URL: z.string().url(),
@@ -13,5 +18,11 @@ export const envSchema = z.object({
  * key list.
  */
 export const env = envSchema.parse(process.env);
+const profile = getWorktreeProfile();
+if (profile) {
+  requireWorktreeDatabaseUrl(profile, env.NODE_ENV === "test" ? "test" : "demo", env.DATABASE_URL);
+} else {
+  rejectFeatureDatabaseOutsideWorktree(env.DATABASE_URL);
+}
 
 export type Env = z.infer<typeof envSchema>;

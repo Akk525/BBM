@@ -39,6 +39,9 @@ Generated builds, dependency caches, browser logs, and local environment files
 are ignored. Curated design screenshots and migrations are intentional project
 artifacts. Keep `.env.example` free of real credentials.
 
+See the [local feature worktree guide](docs/local-worktrees.md) for isolated
+parallel development and verification.
+
 ## AI Usage
 
 OpenAI Codex assisted with implementation, tests, local browser/SQL verification,

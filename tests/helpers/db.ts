@@ -1,5 +1,6 @@
 import { db } from "@/db/client";
 import { TEST_DATABASE_MARKER, requireTestDatabaseUrl } from "@/lib/testing/database-safety";
+import { getWorktreeProfile } from "@/lib/testing/worktree-profile";
 import { sql } from "drizzle-orm";
 
 /**
@@ -15,6 +16,14 @@ export async function resetDb(): Promise<void> {
     SELECT purpose FROM bum_test_safety.marker WHERE purpose = ${TEST_DATABASE_MARKER}
   `);
   if (marker.rows.length !== 1) throw new Error("Refusing reset: disposable marker missing.");
+  const profile = getWorktreeProfile();
+  if (profile) {
+    const match = await db.execute(
+      sql`SELECT 1 FROM bum_test_safety.profile WHERE name = ${profile.name}`,
+    );
+    if (match.rows.length !== 1)
+      throw new Error("Refusing reset: disposable profile marker missing.");
+  }
   const result = await db.execute<{ tablename: string }>(sql`
     SELECT tablename FROM pg_tables
     WHERE schemaname = 'public' AND tablename <> '__drizzle_migrations'

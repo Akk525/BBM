@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Pool } from "pg";
+import { verifyWorktreeDatabase } from "../lib/testing/worktree-database";
+import { getWorktreeProfile, requireWorktreeDatabaseUrl } from "../lib/testing/worktree-profile";
 
 const journal = JSON.parse(readFileSync("db/migrations/meta/_journal.json", "utf8")) as {
   entries: { tag: string }[];
@@ -15,17 +17,23 @@ const snapshot = JSON.parse(
 const expectedMigrations = journal.entries.length;
 const expectedTables = Object.keys(snapshot.tables).length;
 // Explicit admin URL only; never load .env or use the application DATABASE_URL.
-const adminUrl = new URL(process.argv[2] ?? "");
+const profile = getWorktreeProfile();
+const adminUrl = new URL(
+  profile
+    ? requireWorktreeDatabaseUrl(profile, "replay", process.env.WORKTREE_REPLAY_DATABASE_URL)
+    : (process.argv[2] ?? ""),
+);
 if (
-  adminUrl.hostname !== "127.0.0.1" ||
-  adminUrl.port !== "55483" ||
-  adminUrl.pathname !== "/postgres" ||
-  adminUrl.search
+  !profile &&
+  (adminUrl.hostname !== "127.0.0.1" ||
+    adminUrl.port !== "55483" ||
+    adminUrl.pathname !== "/postgres" ||
+    adminUrl.search)
 )
   throw new Error("Replay requires the separately provisioned loopback Stage 2 cluster.");
-const markerUrl = new URL(
-  "postgresql://bum_stage2_test:synthetic-test-only@127.0.0.1:55483/bum_stage2_test",
-);
+const markerUrl = profile
+  ? requireWorktreeDatabaseUrl(profile, "test", process.env.TEST_DATABASE_URL)
+  : "postgresql://bum_stage2_test:synthetic-test-only@127.0.0.1:55483/bum_stage2_test";
 const markerPool = new Pool({ connectionString: markerUrl.toString() });
 try {
   const marker = await markerPool.query(
@@ -33,6 +41,7 @@ try {
     ["BUM disposable tests only"],
   );
   if (marker.rowCount !== 1) throw new Error("Disposable cluster marker missing.");
+  if (profile) await verifyWorktreeDatabase(markerPool, profile, "test");
 } finally {
   await markerPool.end();
 }
