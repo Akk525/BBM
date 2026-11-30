@@ -24,3 +24,10 @@ export function inputInstant(value: Date) {
 export function plural(count: number, noun: string) {
   return `${count} ${noun}${count === 1 ? "" : "s"}`;
 }
+
+/** Canonical task location: project tasks on their project, vertical tasks on the vertical board. */
+export function taskHref(task: { id: string; projectId: string | null; teamId: string }) {
+  return task.projectId
+    ? `/projects/${task.projectId}#task-${task.id}`
+    : `/teams/${task.teamId}?task=${task.id}`;
+}

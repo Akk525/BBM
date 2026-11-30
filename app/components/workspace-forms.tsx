@@ -2,7 +2,6 @@ import type {
   project,
   projectTask,
   team,
-  workspaceDecision,
   workspaceDocument,
   workspaceEvent,
   workspaceMeeting,
@@ -13,7 +12,6 @@ import {
   archiveWorkspaceAction,
   projectMemberAction,
   projectTeamAction,
-  saveDecisionAction,
   saveDocumentAction,
   saveEventAction,
   saveMeetingAction,
@@ -194,7 +192,7 @@ export function TaskForm({
             </select>
           </label>
         )}
-        <input type="hidden" name="meetingId" value={record?.meetingId ?? meetingId} />
+        {record ? null : <input type="hidden" name="meetingId" value={meetingId} />}
         {record ? (
           <input type="hidden" name="expectedUpdatedAt" value={record.updatedAt.toISOString()} />
         ) : null}
@@ -214,6 +212,12 @@ export function TaskForm({
           Title
           <input name="title" defaultValue={record?.title} maxLength={160} required />
         </label>
+        {record && verticals.length > 1 ? (
+          <label className="archive-confirm">
+            <input type="checkbox" name="confirmAudience" /> Confirm any audience change to the
+            selected vertical
+          </label>
+        ) : null}
         {people.length || verticals.length ? (
           <label>
             Assignee
@@ -435,10 +439,10 @@ export function MeetingForm({
 }: { teams: Choice[]; record?: typeof workspaceMeeting.$inferSelect }) {
   return (
     <FormDialog
-      title={record ? "Edit meeting" : "New meeting"}
-      trigger={record ? "Edit meeting" : "New meeting"}
-      description="Record the meeting time and notes. Time is entered in UTC."
-      primary={!record}
+      title={record ? "Edit meeting" : "New vertical meeting"}
+      trigger={record ? "Edit meeting" : "New vertical meeting"}
+      description="Record a vertical meeting. Its vertical’s members can read it. Time is entered in UTC."
+      primary={false}
     >
       <WorkspaceForm action={saveMeetingAction} label={record ? "Save meeting" : "Create meeting"}>
         {record ? <input type="hidden" name="id" value={record.id} /> : null}
@@ -457,36 +461,12 @@ export function MeetingForm({
           />
         </label>
         <label>
+          Agenda
+          <textarea name="agenda" rows={3} maxLength={12000} defaultValue={record?.agenda} />
+        </label>
+        <label>
           Notes
           <textarea name="notes" rows={7} maxLength={12000} defaultValue={record?.notes} />
-        </label>
-      </WorkspaceForm>
-    </FormDialog>
-  );
-}
-export function DecisionForm({
-  meetingId,
-  record,
-}: { meetingId: string; record?: typeof workspaceDecision.$inferSelect }) {
-  return (
-    <FormDialog
-      title={record ? "Edit decision" : "New decision"}
-      trigger={record ? "Edit decision" : "Add decision"}
-      description="Record a decision and the reasoning behind it."
-    >
-      <WorkspaceForm
-        action={saveDecisionAction}
-        label={record ? "Save decision" : "Record decision"}
-      >
-        {record ? <input type="hidden" name="id" value={record.id} /> : null}
-        <input type="hidden" name="meetingId" value={meetingId} />
-        <label>
-          Decision
-          <input name="title" required maxLength={160} defaultValue={record?.title} />
-        </label>
-        <label>
-          Rationale
-          <textarea name="rationale" rows={4} maxLength={12000} defaultValue={record?.rationale} />
         </label>
       </WorkspaceForm>
     </FormDialog>

@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { requireTestDatabaseUrl } from "@/lib/testing/database-safety";
 import { Pool } from "pg";
+// Slice 04 adds nullable project_task board columns; compare every pre-existing column exactly.
 import { describe, expect, it } from "vitest";
 
 const journal = JSON.parse(readFileSync("db/migrations/meta/_journal.json", "utf8")) as {
@@ -43,7 +44,7 @@ async function replay(upgrade: boolean) {
         );
         before = (
           await client.query(
-            "select * from (select row_to_json(t) as row from project_task t union all select row_to_json(p) from project p) records order by row::text",
+            "select * from (select (to_jsonb(t) - array['board_visibility','published_at','published_by']) as row from project_task t union all select to_jsonb(p) from project p) records order by row::text",
           )
         ).rows;
       }
@@ -64,7 +65,7 @@ async function replay(upgrade: boolean) {
     if (upgrade) {
       const after = (
         await client.query(
-          "select * from (select row_to_json(t) as row from project_task t union all select row_to_json(p) from project p) records order by row::text",
+          "select * from (select (to_jsonb(t) - array['board_visibility','published_at','published_by']) as row from project_task t union all select to_jsonb(p) from project p) records order by row::text",
         )
       ).rows;
       expect(after).toEqual(before);

@@ -6,3 +6,5 @@ export * from "./workspace";
 
 export * from "./project-crm";
 export * from "./project-execution";
+
+export * from "./meetings";

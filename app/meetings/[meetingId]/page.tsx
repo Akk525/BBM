@@ -1,64 +1,312 @@
-import { Badge } from "@/app/components/ui";
 import {
-  ArchiveWorkspace,
-  DecisionForm,
-  MeetingForm,
-  TaskForm,
-} from "@/app/components/workspace-forms";
+  AttendanceForm,
+  AttendeeControls,
+  BoardActionItemForm,
+  BoardMeetingForm,
+  MeetingContextForm,
+  MeetingDecisionForm,
+  PublishTaskForm,
+  RemoveMeetingContext,
+  TaskReviewControl,
+} from "@/app/components/meeting-forms";
+import { Badge, DueDate } from "@/app/components/ui";
+import { ArchiveWorkspace, MeetingForm, TaskForm } from "@/app/components/workspace-forms";
 import { RecordSection, WorkspaceRecord } from "@/app/components/workspace-record";
 import { requirePagePrincipal } from "@/lib/authz/guards";
+import { type TaskCategory, getMeetingWorkspace } from "@/lib/meetings/service";
 import { recordOr404 } from "@/lib/workspace/page";
-import { date, label, timestamp } from "@/lib/workspace/presentation";
-import { getContent, listDecisions, listProjects, listTasks } from "@/lib/workspace/service";
+import { date, label, taskHref, timestamp } from "@/lib/workspace/presentation";
+import { ExternalLinkIcon, LockClosedIcon } from "@radix-ui/react-icons";
 import Link from "next/link";
+
+const categories: { key: TaskCategory; title: string }[] = [
+  { key: "overdue", title: "Overdue" },
+  { key: "blocked", title: "Blocked" },
+  { key: "outstanding", title: "Outstanding" },
+  { key: "completed", title: "Completed" },
+];
+
+function ExternalLink({ href, children }: { href: string | null; children: string }) {
+  return href ? (
+    <a className="meeting-external-link" href={href} target="_blank" rel="noopener noreferrer">
+      {children}
+      <ExternalLinkIcon aria-hidden="true" />
+      <span className="sr-only"> (opens in a new tab)</span>
+    </a>
+  ) : (
+    <span className="muted">Not linked</span>
+  );
+}
+
 export default async function MeetingPage({ params }: { params: Promise<{ meetingId: string }> }) {
   const p = await requirePagePrincipal();
   const { meetingId } = await params;
-  const detail = await recordOr404(() => getContent(p.memberId, "meeting", meetingId));
-  if (detail.kind !== "meeting") return null;
-  const { record, canEdit, teamName, ownerName } = detail;
-  const [allDecisions, allTasks, allProjects] = await Promise.all([
-    listDecisions(p.memberId),
-    listTasks(p.memberId),
-    listProjects(p.memberId),
-  ]);
-  const decisions = allDecisions.filter((item) => item.record.meetingId === record.id);
-  const tasks = allTasks.filter((task) => task.meetingId === record.id);
-  const projects = allProjects.filter((project) => project.canEditTasks);
+  const meeting = await recordOr404(() => getMeetingWorkspace(p.memberId, meetingId));
+  const { record, canManage, isBoard, choices } = meeting;
+  const editable = canManage && !record.archivedAt;
+  const decisionChoices = choices
+    ? {
+        teams: choices.teams,
+        projects: choices.projects.map(({ id, name }) => ({ id, name })),
+      }
+    : { teams: [], projects: [] };
+  const present = meeting.attendees.filter((row) => ["present", "remote"].includes(row.status));
+  const attendeeIds = new Set(meeting.attendees.map((row) => row.memberId));
+  const contextTeamIds = new Set(meeting.contextTeams.map((row) => row.id));
+  const contextProjectIds = new Set(meeting.contextProjects.map((row) => row.id));
   return (
     <WorkspaceRecord
       title={record.title}
-      description={timestamp(record.heldAt)}
+      description={`${timestamp(record.heldAt)} · ${isBoard ? "Board meeting" : `${meeting.teamName ?? "Vertical"} meeting`}`}
       backHref="/meetings"
       backLabel="Meetings & Decisions"
-      action={canEdit ? <MeetingForm teams={[]} record={record} /> : undefined}
+      action={
+        editable ? (
+          isBoard ? (
+            <BoardMeetingForm record={record} />
+          ) : (
+            <MeetingForm teams={[]} record={record} />
+          )
+        ) : undefined
+      }
       properties={[
-        { label: "Team", value: teamName },
-        { label: "Owner", value: ownerName ?? "Unavailable" },
+        {
+          label: "Type",
+          value: isBoard ? (
+            <Badge tone="accent">Board · Restricted</Badge>
+          ) : (
+            (meeting.teamName ?? "Vertical")
+          ),
+        },
+        ...(record.status
+          ? [{ label: "Status", value: <Badge>{label(record.status)}</Badge> }]
+          : []),
+        ...(record.archivedAt ? [{ label: "Archived", value: date(record.archivedAt) }] : []),
         { label: "Date", value: timestamp(record.heldAt) },
+        { label: "Created by", value: meeting.ownerName ?? "Unavailable" },
+        {
+          label: "Attendance",
+          value: meeting.attendees.length
+            ? `${present.length} of ${meeting.attendees.length} attended`
+            : "Not recorded",
+        },
+        {
+          label: "Minutes",
+          value: <ExternalLink href={record.minutesUrl}>Open minutes</ExternalLink>,
+        },
+        ...(record.minutesSectionUrl
+          ? [
+              {
+                label: "Section",
+                value: (
+                  <ExternalLink href={record.minutesSectionUrl}>
+                    This meeting’s section
+                  </ExternalLink>
+                ),
+              },
+            ]
+          : []),
         { label: "Updated", value: date(record.updatedAt) },
-        { label: "Decisions", value: decisions.length },
       ]}
     >
-      <RecordSection title="Notes">
-        <p className="record-body">{record.notes || "No meeting notes recorded yet."}</p>
+      {isBoard ? (
+        <p className="meeting-confidential">
+          <LockClosedIcon aria-hidden="true" />
+          Restricted to leadership and Operations. Attendance, project membership and task
+          assignment do not grant access.
+        </p>
+      ) : null}
+      <RecordSection title="Agenda">
+        <p className="record-body">{record.agenda || "No agenda recorded."}</p>
       </RecordSection>
+
+      <RecordSection
+        title="Attendance"
+        action={
+          editable && choices?.members.some((row) => !attendeeIds.has(row.id)) ? (
+            <AttendanceForm
+              meetingId={record.id}
+              members={choices.members.filter((row) => !attendeeIds.has(row.id))}
+            />
+          ) : undefined
+        }
+      >
+        {meeting.attendees.length ? (
+          <ul className="relationship-records">
+            {meeting.attendees.map((attendee) => (
+              <li className="meeting-row" key={attendee.memberId}>
+                <span>
+                  <strong>{attendee.name}</strong>
+                  <small>
+                    {label(attendee.status)}
+                    {attendee.archived ? " · Former member" : ""}
+                  </small>
+                </span>
+                {editable ? (
+                  <AttendeeControls
+                    meetingId={record.id}
+                    memberId={attendee.memberId}
+                    name={attendee.name}
+                    status={attendee.status}
+                  />
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="relationship-empty">No attendance recorded.</p>
+        )}
+      </RecordSection>
+
+      {isBoard ? (
+        <RecordSection title="Previous action items">
+          {meeting.reviewed.length ? (
+            <>
+              <h3 className="meeting-subheading">Reviewed in this meeting</h3>
+              <ul className="relationship-records">
+                {meeting.reviewed.map((task) => (
+                  <li className="meeting-row" key={task.id}>
+                    <span>
+                      {task.archivedAt || task.projectArchivedAt ? (
+                        <strong>{task.title}</strong>
+                      ) : (
+                        <Link href={taskHref(task)}>
+                          <strong>{task.title}</strong>
+                        </Link>
+                      )}
+                      <small>
+                        From {task.originTitle ?? "another meeting"} ·{" "}
+                        {task.assigneeName ?? "Unassigned"} · {label(task.statusAtReview)} at review
+                        {task.archivedAt ? " · Archived task" : ""}
+                        {task.projectArchivedAt ? " · Archived project" : ""}
+                        {task.status !== task.statusAtReview ? `, now ${label(task.status)}` : ""}
+                      </small>
+                    </span>
+                    {editable ? (
+                      <TaskReviewControl
+                        meetingId={record.id}
+                        taskId={task.id}
+                        operation="remove"
+                        title={task.title}
+                      />
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+          {categories.map(({ key, title }) => {
+            const rows = meeting.candidates.filter((task) => task.category === key);
+            return rows.length ? (
+              <div key={key}>
+                <h3 className="meeting-subheading">
+                  {title} <span className="tab-count">{rows.length}</span>
+                </h3>
+                <ul className="relationship-records">
+                  {rows.map((task) => (
+                    <li className="meeting-row" key={task.id}>
+                      <span>
+                        <Link href={taskHref(task)}>
+                          <strong>{task.title}</strong>
+                        </Link>
+                        <small>
+                          From {task.originTitle ?? "an earlier review"} ·{" "}
+                          {task.assigneeName ?? "Unassigned"} · {label(task.status)}
+                        </small>
+                      </span>
+                      <span className="meeting-row-controls">
+                        <DueDate value={task.dueDate} complete={task.status === "done"} />
+                        {editable ? (
+                          <TaskReviewControl
+                            meetingId={record.id}
+                            taskId={task.id}
+                            operation="add"
+                            title={task.title}
+                          />
+                        ) : null}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null;
+          })}
+          {!meeting.reviewed.length && !meeting.candidates.length ? (
+            <p className="relationship-empty">No action items from earlier board meetings.</p>
+          ) : (
+            <p className="report-note">
+              Reviewing records that the item was discussed. It does not copy the task or change its
+              status.
+            </p>
+          )}
+        </RecordSection>
+      ) : null}
+
       <RecordSection
         title="Decisions"
-        action={canEdit ? <DecisionForm meetingId={record.id} /> : undefined}
+        action={
+          editable ? <MeetingDecisionForm meetingId={record.id} {...decisionChoices} /> : undefined
+        }
       >
-        {decisions.length ? (
+        {meeting.decisions.length ? (
           <ul className="relationship-records">
-            {decisions.map(({ record: decision }) => (
-              <li className="meeting-decision" id={`decision-${decision.id}`} key={decision.id}>
+            {meeting.decisions.map((decision) => (
+              <li
+                className="meeting-decision"
+                id={`decision-${decision.record.id}`}
+                key={decision.record.id}
+              >
                 <div>
-                  <strong>{decision.title}</strong>
-                  <p className="record-body">{decision.rationale || "No rationale recorded."}</p>
+                  <strong>
+                    {decision.record.title}{" "}
+                    {decision.record.archivedAt ? <Badge>Archived</Badge> : null}
+                    {decision.superseded ? <Badge tone="warning">Superseded</Badge> : null}
+                  </strong>
+                  <small>
+                    Decided {date(decision.decidedOn)}
+                    {decision.responsibleTeamName ? ` · ${decision.responsibleTeamName}` : ""}
+                    {decision.projectName ? ` · ${decision.projectName}` : ""}
+                    {decision.projectRestricted ? " · Restricted project" : ""}
+                  </small>
+                  {decision.record.description ? (
+                    <p className="record-body">{decision.record.description}</p>
+                  ) : null}
+                  <p className="record-body">
+                    <span className="muted">Rationale: </span>
+                    {decision.record.rationale || "Not recorded."}
+                  </p>
+                  {decision.record.supersedesDecisionId && decision.previousMeetingId ? (
+                    <a
+                      className="meeting-lineage"
+                      href={`/meetings/${decision.previousMeetingId}#decision-${decision.record.supersedesDecisionId}`}
+                    >
+                      Supersedes an earlier decision
+                    </a>
+                  ) : null}
+                  {decision.supersededById && decision.supersedingMeetingId ? (
+                    <a
+                      className="meeting-lineage"
+                      href={`/meetings/${decision.supersedingMeetingId}#decision-${decision.supersededById}`}
+                    >
+                      Superseded by a later decision
+                    </a>
+                  ) : null}
                 </div>
-                {canEdit ? (
+                {editable && !decision.record.archivedAt ? (
                   <div className="task-controls">
-                    <DecisionForm meetingId={record.id} record={decision} />
-                    <ArchiveWorkspace id={decision.id} kind="decision" />
+                    <MeetingDecisionForm
+                      meetingId={record.id}
+                      record={decision.record}
+                      {...decisionChoices}
+                    />
+                    {!decision.superseded ? (
+                      <MeetingDecisionForm
+                        meetingId={record.id}
+                        supersedes={{ id: decision.record.id, name: decision.record.title }}
+                        {...decisionChoices}
+                      />
+                    ) : null}
+                    <ArchiveWorkspace id={decision.record.id} kind="decision" />
                   </div>
                 ) : null}
               </li>
@@ -68,39 +316,142 @@ export default async function MeetingPage({ params }: { params: Promise<{ meetin
           <p className="relationship-empty">No decisions recorded yet.</p>
         )}
       </RecordSection>
+
       <RecordSection
         title="Action items"
         action={
-          canEdit && projects.length ? (
-            <TaskForm projects={projects} meetingId={record.id} />
+          editable && choices ? (
+            isBoard ? (
+              meeting.canCreateTasks ? (
+                <BoardActionItemForm
+                  meetingId={record.id}
+                  teams={choices.teams}
+                  projects={choices.projects.filter((row) => row.canEditTasks)}
+                  assignees={choices.boardAssignees}
+                />
+              ) : null
+            ) : choices.projects.some((row) => row.canEditTasks) ? (
+              <TaskForm
+                projects={choices.projects.filter((row) => row.canEditTasks)}
+                meetingId={record.id}
+              />
+            ) : undefined
           ) : undefined
         }
       >
-        {tasks.length ? (
+        {meeting.actionItems.length ? (
           <ul className="relationship-records">
-            {tasks.map((task) => (
-              <li key={task.id}>
-                <Link
-                  className="relationship-followup"
-                  href={`/projects/${task.projectId}#task-${task.id}`}
-                >
-                  <span>
+            {meeting.actionItems.map((task) => (
+              <li className="meeting-row" key={task.id}>
+                <span>
+                  <Link href={taskHref(task)}>
                     <strong>{task.title}</strong>
-                    <small>
-                      {task.projectName} · {task.assigneeName ?? "Unassigned"} ·{" "}
-                      {date(task.dueDate)}
-                    </small>
-                  </span>
+                  </Link>
+                  <small>
+                    {task.teamName}
+                    {task.projectName ? ` · ${task.projectName}` : ""} ·{" "}
+                    {task.assigneeName ?? "Unassigned"} · {label(task.priority)} priority
+                  </small>
+                </span>
+                <span className="meeting-row-controls">
+                  <DueDate value={task.dueDate} complete={task.status === "done"} />
                   <Badge>{label(task.status)}</Badge>
-                </Link>
+                  {task.boardVisibility === "restricted" ? (
+                    <Badge tone="warning">Restricted</Badge>
+                  ) : task.boardVisibility === "published" ? (
+                    <Badge tone="info">Published</Badge>
+                  ) : null}
+                  {task.assignmentNeedsReview ? (
+                    <Badge tone="warning">Reassignment needed</Badge>
+                  ) : null}
+                  {editable &&
+                  meeting.canPublishTasks &&
+                  task.canEdit &&
+                  task.boardVisibility === "restricted" ? (
+                    <PublishTaskForm task={task} />
+                  ) : null}
+                </span>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="relationship-empty">No action items available in your project scope.</p>
+          <p className="relationship-empty">No action items available in your access scope.</p>
         )}
+        {isBoard ? (
+          <p className="report-note">
+            Restricted items are visible only to board members. Publishing shows a task to its
+            normal project or vertical audience without revealing this meeting.
+          </p>
+        ) : null}
       </RecordSection>
-      {canEdit ? (
+
+      <RecordSection title="Notes and summary">
+        <p className="record-body">{record.notes || "No meeting notes recorded yet."}</p>
+      </RecordSection>
+
+      {isBoard ? (
+        <RecordSection title="Discussed">
+          <div className="meeting-context">
+            <div>
+              <h3 className="meeting-subheading">Verticals</h3>
+              {meeting.contextTeams.length ? (
+                <ul className="relationship-records">
+                  {meeting.contextTeams.map((row) => (
+                    <li className="meeting-row" key={row.id}>
+                      <strong>{row.name}</strong>
+                      {editable ? (
+                        <RemoveMeetingContext meetingId={record.id} kind="team" target={row} />
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="relationship-empty">None recorded.</p>
+              )}
+              {editable && choices?.teams.some((row) => !contextTeamIds.has(row.id)) ? (
+                <MeetingContextForm
+                  meetingId={record.id}
+                  kind="team"
+                  choices={choices.teams.filter((row) => !contextTeamIds.has(row.id))}
+                />
+              ) : null}
+            </div>
+            <div>
+              <h3 className="meeting-subheading">Projects</h3>
+              {meeting.contextProjects.length ? (
+                <ul className="relationship-records">
+                  {meeting.contextProjects.map((row) => (
+                    <li className="meeting-row" key={row.id}>
+                      <Link href={`/projects/${row.id}`}>
+                        <strong>{row.name}</strong>
+                      </Link>
+                      {editable ? (
+                        <RemoveMeetingContext meetingId={record.id} kind="project" target={row} />
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="relationship-empty">None recorded or visible to you.</p>
+              )}
+              {editable && choices?.projects.some((row) => !contextProjectIds.has(row.id)) ? (
+                <MeetingContextForm
+                  meetingId={record.id}
+                  kind="project"
+                  choices={choices.projects
+                    .filter((row) => !contextProjectIds.has(row.id))
+                    .map(({ id, name }) => ({ id, name }))}
+                />
+              ) : null}
+            </div>
+          </div>
+          <p className="report-note">
+            Discussion links grant no access to the vertical, the project or this meeting.
+          </p>
+        </RecordSection>
+      ) : null}
+
+      {editable ? (
         <RecordSection title="Record management">
           <ArchiveWorkspace id={record.id} kind="meeting" />
         </RecordSection>

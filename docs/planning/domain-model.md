@@ -52,7 +52,7 @@ Five structural decisions shape everything below.
 | **Project** | The primary unit of organized effort. Has a `type` (`development` \| `research` \| `education` \| `operations`) and an enabled-module set drawn from: `tasks`, `issues`, `board`, `milestones`, `research`, `docs`, `team`, `activity`. `status` values vary by type (research uses `Exploring → Researching → Synthesizing → Complete → Archived`). | has many `ProjectMembership`, `Task`, `Milestone`; (if `issues` on) `Issue`, `Label`; (if `research` on) `ResearchSource`, `ResearchFinding`. `archived_at`. |
 | **Task** | A unit of ordinary organizational work — "send the sponsorship proposal", "book the room", "finalize Week 1 curriculum". Low-friction. Fields: title, description, `owner` (Person), due date, status. **Flat** — no subtasks. | belongs to `Project` (optional); `owner` is a `Person`; carries `SourceReference`s (e.g. created from a Meeting) and `Link`s (related Organization / Opportunity). Hard-deletable. |
 | **Issue** | A unit of software-development work. Fields: `key` (immutable, human-facing, unique within its Project — e.g. `BUM-123`; generation scheme deferred to the dev-workspace ticket), title, description, status (`Backlog → Todo → In Progress → Review → Done`, plus `Cancelled`), assignee, creator, priority. Supports **child issues** via a self-reference. | belongs to `Project`; `assignee`/`creator` are `Person`; has at most one `Milestone` (typed FK); has many `Label`; `parent` is an `Issue`. Carries `SourceReference`s and `Link`s (related research, PRs, meetings). Hard-deletable. |
-| **Milestone** | A dated checkpoint on a Project, any type. Fields: name, description, target date, status. **Progress is derived** from linked `Issue` completion where the issues module is on; otherwise status is manual. | belongs to `Project`; has many `Issue` (via the issue's FK). `archived_at`. |
+| **Milestone** | A dated checkpoint on a Project, any type. Fields: name, description, target date, status. Status is manual. Visible canonical linked tasks may provide a separate completion indicator. | belongs to `Project`; has many `Issue` (via the issue's FK). `archived_at`. |
 | **Label** | A tag defined by and scoped to a single Project, applied to its Issues. | belongs to `Project`; many-to-many with `Issue`. Hard-deletable. |
 
 > **"My Work"** is a read-model: the union of `Task` where `owner = me` and `Issue` where
@@ -78,16 +78,22 @@ Five structural decisions shape everything below.
 > `next_follow_up` is a typed field, not a link — the deterministic "Needs Attention"
 > dashboard queries it directly.
 
-### Meetings & decisions
+### Meetings and decisions
 
-| Entity | Definition | Key relationships |
-|--------|------------|-------------------|
-| **Meeting** | A first-class record of a gathering, especially a board meeting producing Minutes (MoM). Fields: title, type, scheduled-at, agenda, `attendees` (Person[], Members and ExternalContacts), `minutes` (**structured repeatable sections** — topic → discussed / decision / action — **plus** a freeform area), `unresolved_questions` (text list). | `attendees` are `Person`. Related projects / organizations / opportunities / documents via `Link`. Is the `source` of many `SourceReference`s. `archived_at`. |
-| **Decision** | A standalone entry in the organizational decision registry. Fields: title, description, decided-on, **`rationale` (required)**, `status` (`proposed` \| `accepted` \| `superseded`), `participants` (Person[]), `supersedes` (Decision?). May exist with no originating meeting (async decisions). | `participants` are `Person`; `supersedes` is a `Decision`; carries a `SourceReference` to its origin (Meeting / ResearchFinding / Communication) when there is one; related projects / opportunities via `Link`. Archived by being `superseded`. |
+| Entity | Fields and relationships |
+| --- | --- |
+| Meeting | A typed vertical or board record with title, date, agenda, notes, optional authorized minutes links, and board status where applicable. Typed links record discussed verticals and projects. |
+| Attendance | Member-only V1 fact about attendance and status. The fact grants no meeting access. |
+| Decision | Meeting-scoped title, description, rationale, decision date, and optional responsible vertical or project. Typed supersession preserves historical lineage across meeting and archival boundaries. |
+| Meeting task review | Associates a later board meeting with an existing canonical task and records its status at review. |
+| Board action item | Canonical task with immutable origin and restricted or published visibility. Publication preserves the task UUID and requires explicit review of its public content and audience. |
+| Project milestone | Ordered, manually managed project checkpoint. Typed links connect same-project ordinary or published tasks. Task completion and milestone status are independent. |
+| Project progress and outcomes | Authored manual updates and recorded typed results with timestamps and optional evidence. |
 
-> **Action items and decisions from a meeting are real `Task` / `Decision` rows**, each with a
-> `SourceReference` back to the Meeting. The Meeting does not own a private "action item" type.
-> This is the core provenance workflow — it must work with no AI.
+Board meeting and task projections follow the
+[authorization ADR](adr/0004-board-meeting-authorization.md). The running Google
+Doc is linked by authorized meeting records when relevant and remains
+unsynchronized.
 
 ### Communications
 

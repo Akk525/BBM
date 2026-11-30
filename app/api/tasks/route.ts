@@ -57,8 +57,9 @@ export const POST = withOriginCheck(async (request) => {
       return Response.json({ error: error.message }, { status: 409 });
     if (
       error instanceof Error &&
-      (error.message.startsWith("Assign tasks") ||
-        error.message.startsWith("Choose a participating"))
+      (error.message.startsWith("Assign ") ||
+        error.message.startsWith("Choose a participating") ||
+        error.message.startsWith("Confirm the new task audience"))
     )
       return Response.json({ error: error.message }, { status: 400 });
     return Response.json({ error: "Could not save this task. Try again." }, { status: 500 });

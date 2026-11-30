@@ -14,6 +14,12 @@ import {
   workspaceMeeting,
 } from "@/db/schema";
 import {
+  boardReaderMembersScope,
+  canCreateBoardTasks,
+  canReadBoardMeetings,
+  scopeReadableMeetings,
+} from "@/lib/authz/board";
+import {
   type PolicyTransaction,
   type Principal,
   authorizeProjectMutation,
@@ -21,17 +27,20 @@ import {
   canEditProject,
   canEditProjectTasks,
   canReadTeam,
+  getOperationsRole,
   getProjectRole,
   getTeamRole,
   resolvePrincipal,
   scopeReadableProjects,
 } from "@/lib/authz/policy";
+import { assertReviewDateEditable } from "@/lib/meetings/review-integrity";
 import { scopeReadableProjectTasks } from "@/lib/tasks/project-scope";
+import { redactTaskProvenance, taskSourceVisible } from "@/lib/tasks/visibility";
 import { and, asc, desc, eq, exists, inArray, isNull, sql } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { recordWorkspaceActivity } from "./audit";
 import {
-  decisionInput,
   documentInput,
   eventInput,
   meetingInput,
@@ -54,14 +63,7 @@ async function principalFor(id: string, database: typeof db | PolicyTransaction 
   if (!principal) throw new WorkspaceAccessError();
   return principal;
 }
-export function readableTeamScope(
-  principal: Principal,
-  teamId:
-    | typeof team.id
-    | typeof workspaceEvent.teamId
-    | typeof workspaceMeeting.teamId
-    | typeof workspaceDocument.teamId,
-) {
+export function readableTeamScope(principal: Principal, teamId: AnyPgColumn) {
   if (principal.orgPermission !== "member") return sql`true`;
   return exists(
     db
@@ -118,9 +120,9 @@ export async function saveTeam(memberId: string, input: unknown, id?: string) {
     return required(row).id;
   });
 }
-export async function listProjects(memberId: string) {
-  const p = await principalFor(memberId);
-  const rows = await db
+export async function listProjects(memberId: string, database: typeof db | PolicyTransaction = db) {
+  const p = await principalFor(memberId, database);
+  const rows = await database
     .select({ project, teamName: team.name, role: projectMembership.role })
     .from(project)
     .leftJoin(team, eq(team.id, project.teamId))
@@ -130,7 +132,7 @@ export async function listProjects(memberId: string) {
     )
     .where(and(scopeReadableProjects(p), isNull(project.archivedAt)))
     .orderBy(asc(project.name));
-  const leads = await db
+  const leads = await database
     .select({ projectId: project.id, name: member.displayName })
     .from(projectMembership)
     .innerJoin(project, eq(project.id, projectMembership.projectId))
@@ -144,7 +146,7 @@ export async function listProjects(memberId: string) {
       ),
     )
     .orderBy(asc(member.displayName));
-  const participation = await db
+  const participation = await database
     .select({ projectId: project.id, id: team.id, name: team.name })
     .from(projectTeam)
     .innerJoin(project, eq(project.id, projectTeam.projectId))
@@ -288,17 +290,14 @@ export async function setProjectTeam(
       return;
     }
     const [record] = await tx.select().from(project).where(eq(project.id, projectId));
-    if (record?.teamId === teamId)
-      throw new Error("Change the lead vertical before removing its participation.");
+    const unavailable = () => new Error("Could not remove this vertical from the project.");
+    if (record?.teamId === teamId) throw unavailable();
     const [dependent] = await tx
       .select({ id: projectTask.id })
       .from(projectTask)
       .where(and(eq(projectTask.projectId, projectId), eq(projectTask.teamId, teamId)))
       .limit(1);
-    if (dependent)
-      throw new Error(
-        "Reassign all project tasks, including archived tasks, before removing this vertical.",
-      );
+    if (dependent) throw unavailable();
     const [removed] = await tx
       .delete(projectTeam)
       .where(and(eq(projectTeam.projectId, projectId), eq(projectTeam.teamId, teamId)))
@@ -409,6 +408,7 @@ export async function listTasks(
       teamName: team.name,
       assigneeName: member.displayName,
       projectRole: projectMembership.role,
+      sourceVisible: taskSourceVisible(p),
     })
     .from(projectTask)
     .innerJoin(project, eq(project.id, projectTask.projectId))
@@ -428,7 +428,7 @@ export async function listTasks(
     .orderBy(sql`${projectTask.dueDate} NULLS LAST`, asc(projectTask.title))
     .then((rows) =>
       rows.map((row) => ({
-        ...row.task,
+        ...redactTaskProvenance(row.task, row.sourceVisible),
         projectName: row.projectName,
         teamName: row.teamName,
         assigneeName: row.assigneeName,
@@ -440,9 +440,15 @@ export async function listTasks(
 async function authorizeTaskWrite(
   tx: PolicyTransaction,
   actorId: string,
-  task: { projectId: string | null; teamId: string },
+  task: { projectId: string | null; teamId: string; boardVisibility?: string | null },
 ) {
   const p = await principalFor(actorId, tx);
+  // Restricted board work is invisible, and therefore unwritable, without board read authority.
+  if (
+    task.boardVisibility === "restricted" &&
+    !canReadBoardMeetings(p, await getOperationsRole(actorId, tx))
+  )
+    throw new WorkspaceAccessError();
   if (task.projectId) {
     if (!(await authorizeProjectMutation(tx, actorId, task.projectId, "edit_tasks")))
       throw new WorkspaceAccessError();
@@ -454,7 +460,7 @@ async function authorizeTaskWrite(
   }
 }
 /** Serialize project mutations before locking members/tasks, including cross-project moves. */
-async function lockTaskScope(
+export async function lockTaskScope(
   tx: PolicyTransaction,
   actorId: string,
   projectIds: (string | null | undefined)[],
@@ -478,7 +484,7 @@ export class TaskConflictError extends Error {
   }
 }
 export async function saveTask(memberId: string, input: unknown, id?: string) {
-  const { expectedUpdatedAt, ...data } = taskInput.parse(input);
+  const { expectedUpdatedAt, confirmAudience, ...data } = taskInput.parse(input);
   if (id) z.string().uuid().parse(id);
   return db.transaction(async (tx) => {
     const [snapshot] = id ? await tx.select().from(projectTask).where(eq(projectTask.id, id)) : [];
@@ -492,14 +498,14 @@ export async function saveTask(memberId: string, input: unknown, id?: string) {
           .where(and(eq(projectTask.id, id), isNull(projectTask.archivedAt)))
           .for("update")
       : [];
-    if (
-      id &&
-      (!old ||
-        old.projectId !== snapshot?.projectId ||
-        old.teamId !== snapshot?.teamId ||
-        (expectedUpdatedAt && old.updatedAt.toISOString() !== expectedUpdatedAt))
-    )
-      throw new TaskConflictError();
+    if (id && !old) throw new WorkspaceAccessError();
+    if (old) {
+      if (old.projectId !== snapshot?.projectId || old.teamId !== snapshot?.teamId)
+        throw new WorkspaceAccessError();
+      await authorizeTaskWrite(tx, memberId, old);
+      if (expectedUpdatedAt && old.updatedAt.toISOString() !== expectedUpdatedAt)
+        throw new TaskConflictError();
+    }
     const [linkedProject] = data.projectId
       ? await tx.select().from(project).where(eq(project.id, data.projectId))
       : [];
@@ -513,9 +519,13 @@ export async function saveTask(memberId: string, input: unknown, id?: string) {
       // Legacy team-only tasks keep their existing immutable owning scope.
       if (!old.projectId && !data.projectId && old.teamId !== teamId)
         throw new WorkspaceAccessError();
-      await authorizeTaskWrite(tx, memberId, old);
     }
     await authorizeTaskWrite(tx, memberId, { projectId: data.projectId, teamId });
+    const audienceChanged =
+      old?.boardVisibility === "published" &&
+      (old.projectId !== data.projectId || old.teamId !== teamId);
+    if (audienceChanged && (!expectedUpdatedAt || confirmAudience !== "on"))
+      throw new Error("Confirm the new task audience before changing its project or vertical.");
     if (data.projectId) {
       const [participation] = await tx
         .select()
@@ -532,17 +542,39 @@ export async function saveTask(memberId: string, input: unknown, id?: string) {
       } else if (!(await getTeamRole(data.assigneeId, teamId, tx)))
         throw new Error("Assign tasks only to current team members.");
     }
-    if (data.meetingId) {
+    // Task edits preserve the stored source, including when the projection redacted it.
+    if (old && data.meetingId && data.meetingId !== old.meetingId) throw new WorkspaceAccessError();
+    const meetingId = old ? old.meetingId : data.meetingId;
+    const boardVisibility = old ? old.boardVisibility : null;
+    let createdFromBoard = false;
+    if (meetingId && !old) {
       const [meeting] = await tx
         .select()
         .from(workspaceMeeting)
-        .where(and(eq(workspaceMeeting.id, data.meetingId), isNull(workspaceMeeting.archivedAt)));
-      if (
-        !meeting ||
+        .where(and(eq(workspaceMeeting.id, meetingId), isNull(workspaceMeeting.archivedAt)))
+        .for("share");
+      if (!meeting) throw new WorkspaceAccessError();
+      if (meeting.kind === "board") {
+        // Board action items are created only from the meeting, by its managers, and start restricted.
+        if (!canCreateBoardTasks(p)) throw new WorkspaceAccessError();
+        createdFromBoard = true;
+      } else if (
+        !meeting.teamId ||
         meeting.teamId !== teamId ||
         !canReadTeam(p, await getTeamRole(memberId, meeting.teamId, tx))
       )
         throw new WorkspaceAccessError();
+    }
+    const visibility = createdFromBoard ? ("restricted" as const) : boardVisibility;
+    if (visibility === "restricted" && data.assigneeId) {
+      const [eligible] = await tx
+        .select({ id: member.personId })
+        .from(member)
+        .where(and(eq(member.personId, data.assigneeId), boardReaderMembersScope()));
+      if (!eligible)
+        throw new Error(
+          "Assign restricted board action items only to board members. Publish the task to assign it more widely.",
+        );
     }
     if (old?.projectId && old.projectId !== data.projectId) {
       const removed = await tx
@@ -568,7 +600,7 @@ export async function saveTask(memberId: string, input: unknown, id?: string) {
         );
       }
     }
-    const values = { ...data, teamId };
+    const values = { ...data, meetingId, teamId };
     let taskId = id;
     if (id)
       await tx
@@ -581,10 +613,16 @@ export async function saveTask(memberId: string, input: unknown, id?: string) {
     else {
       const [created] = await tx
         .insert(projectTask)
-        .values({ ...values, createdBy: memberId })
+        .values({ ...values, boardVisibility: visibility, createdBy: memberId })
         .returning();
       taskId = required(created).id;
     }
+    if (createdFromBoard && meetingId)
+      // Provenance is audited under the confidential meeting subject, never in the task's own trail.
+      await recordWorkspaceActivity(tx, memberId, "meeting", meetingId, "action_item_created", {
+        taskId: { previous: null, next: required(taskId) },
+        boardVisibility: { previous: null, next: "restricted" },
+      });
     const changes: Record<string, { previous: string | null; next: string | null }> = {};
     for (const key of ["teamId", "projectId", "assigneeId"] as const)
       if ((old?.[key] ?? null) !== values[key])
@@ -597,10 +635,24 @@ export async function saveTask(memberId: string, input: unknown, id?: string) {
       old ? "ownership_changed" : "created",
       changes,
     );
+    if (audienceChanged && old.meetingId)
+      await recordWorkspaceActivity(
+        tx,
+        memberId,
+        "meeting",
+        old.meetingId,
+        "task_audience_changed",
+        {
+          taskId: { previous: old.id, next: old.id },
+          projectId: { previous: old.projectId, next: data.projectId },
+          teamId: { previous: old.teamId, next: teamId },
+        },
+      );
     return required(taskId);
   });
 }
-async function lockedTask(tx: PolicyTransaction, actorId: string, id: string) {
+/** Project-first locked task load with live write authorization. Shared by task-level commands. */
+export async function lockedTask(tx: PolicyTransaction, actorId: string, id: string) {
   const [snapshot] = await tx
     .select()
     .from(projectTask)
@@ -613,7 +665,7 @@ async function lockedTask(tx: PolicyTransaction, actorId: string, id: string) {
     .where(and(eq(projectTask.id, id), isNull(projectTask.archivedAt)))
     .for("update");
   if (!target || target.projectId !== snapshot.projectId || target.teamId !== snapshot.teamId)
-    throw new TaskConflictError();
+    throw new WorkspaceAccessError();
   await authorizeTaskWrite(tx, actorId, target);
   return target;
 }
@@ -645,11 +697,15 @@ export async function setTaskStatus(
 export async function archiveTask(memberId: string, id: string) {
   z.string().uuid().parse(id);
   await db.transaction(async (tx) => {
-    await lockedTask(tx, memberId, id);
+    const target = await lockedTask(tx, memberId, id);
     await tx
       .update(projectTask)
       .set({ archivedAt: new Date(), updatedAt: new Date() })
       .where(eq(projectTask.id, id));
+    if (target.boardVisibility)
+      await recordWorkspaceActivity(tx, memberId, "task", id, "archived", {
+        archived: { previous: null, next: "true" },
+      });
   });
 }
 export const contentTables = {
@@ -683,13 +739,14 @@ export async function listEvents(memberId: string) {
     .where(and(readableTeamScope(p, workspaceEvent.teamId), isNull(workspaceEvent.archivedAt)))
     .orderBy(asc(workspaceEvent.startsAt));
 }
+/** Vertical meetings keep team scope; board meetings appear only to board readers. */
 export async function listMeetings(memberId: string) {
   const p = await principalFor(memberId);
   return db
     .select({ record: workspaceMeeting, teamName: team.name })
     .from(workspaceMeeting)
-    .innerJoin(team, eq(team.id, workspaceMeeting.teamId))
-    .where(and(readableTeamScope(p, workspaceMeeting.teamId), isNull(workspaceMeeting.archivedAt)))
+    .leftJoin(team, eq(team.id, workspaceMeeting.teamId))
+    .where(and(scopeReadableMeetings(p), isNull(workspaceMeeting.archivedAt)))
     .orderBy(desc(workspaceMeeting.heldAt));
 }
 export async function listDocuments(memberId: string) {
@@ -716,17 +773,22 @@ export async function getContent(memberId: string, kind: ContentKind, id: string
       archivedAt: table.archivedAt,
     })
     .from(table)
-    .where(and(eq(table.id, id), readableTeamScope(p, table.teamId)));
-  if (!record) throw new WorkspaceAccessError();
-  const [teamRecord] = await db
-    .select({ name: team.name })
-    .from(team)
-    .where(eq(team.id, record.teamId));
+    .where(
+      and(
+        eq(table.id, id),
+        readableTeamScope(p, table.teamId),
+        // Board meetings have their own service and authority; never reach them through team content.
+        kind === "meeting" ? eq(workspaceMeeting.kind, "vertical") : undefined,
+      ),
+    );
+  if (!record?.teamId) throw new WorkspaceAccessError();
+  const teamId = record.teamId;
+  const [teamRecord] = await db.select({ name: team.name }).from(team).where(eq(team.id, teamId));
   const [owner] = await db
     .select({ name: member.displayName })
     .from(member)
     .where(eq(member.personId, record.createdBy));
-  const canEdit = await canEditTeamContent(memberId, record);
+  const canEdit = await canEditTeamContent(memberId, { ...record, teamId });
   if (kind === "event") {
     const [data] = await db.select().from(workspaceEvent).where(eq(workspaceEvent.id, id));
     return {
@@ -765,7 +827,11 @@ async function withContentWrite<T>(
 ) {
   if (id) z.string().uuid().parse(id);
   return db.transaction(async (tx) => {
-    const p = await principalFor(memberId, tx);
+    const p =
+      kind === "meeting"
+        ? await resolvePrincipal(memberId, tx, true)
+        : await principalFor(memberId, tx);
+    if (!p) throw new WorkspaceAccessError();
     const role = await getTeamRole(memberId, teamId, tx);
     if (!canReadTeam(p, role)) throw new WorkspaceAccessError();
     const [targetTeam] = await tx.select({ id: team.id }).from(team).where(eq(team.id, teamId));
@@ -775,7 +841,14 @@ async function withContentWrite<T>(
       const [record] = await tx
         .select({ teamId: table.teamId, createdBy: table.createdBy })
         .from(table)
-        .where(and(eq(table.id, id), isNull(table.archivedAt)));
+        .where(
+          and(
+            eq(table.id, id),
+            isNull(table.archivedAt),
+            kind === "meeting" ? eq(workspaceMeeting.kind, "vertical") : undefined,
+          ),
+        )
+        .for("update");
       if (
         !record ||
         record.teamId !== teamId ||
@@ -807,6 +880,12 @@ export async function saveMeeting(memberId: string, input: unknown, id?: string)
   const data = meetingInput.parse(input);
   return withContentWrite(memberId, "meeting", data.teamId, id, async (tx) => {
     if (id) {
+      const [old] = await tx
+        .select({ heldAt: workspaceMeeting.heldAt })
+        .from(workspaceMeeting)
+        .where(eq(workspaceMeeting.id, id));
+      if (old && old.heldAt.getTime() !== data.heldAt.getTime())
+        await assertReviewDateEditable(tx, id);
       await tx
         .update(workspaceMeeting)
         .set({ ...data, updatedAt: new Date() })
@@ -839,83 +918,15 @@ export async function saveDocument(memberId: string, input: unknown, id?: string
 }
 export async function archiveContent(memberId: string, kind: ContentKind, id: string) {
   const content = await getContent(memberId, kind, id);
-  return withContentWrite(memberId, kind, content.record.teamId, id, async (tx) => {
+  const teamId = content.record.teamId;
+  if (!teamId) throw new WorkspaceAccessError();
+  return withContentWrite(memberId, kind, teamId, id, async (tx) => {
     await tx
       .update(contentTables[kind])
       .set({ archivedAt: new Date(), updatedAt: new Date() })
       .where(eq(contentTables[kind].id, id));
   });
 }
-export async function listDecisions(memberId: string) {
-  const p = await principalFor(memberId);
-  return db
-    .select({
-      record: workspaceDecision,
-      meetingTitle: workspaceMeeting.title,
-      teamId: workspaceMeeting.teamId,
-      teamName: team.name,
-    })
-    .from(workspaceDecision)
-    .innerJoin(workspaceMeeting, eq(workspaceMeeting.id, workspaceDecision.meetingId))
-    .innerJoin(team, eq(team.id, workspaceMeeting.teamId))
-    .where(
-      and(
-        readableTeamScope(p, workspaceMeeting.teamId),
-        isNull(workspaceMeeting.archivedAt),
-        isNull(workspaceDecision.archivedAt),
-      ),
-    )
-    .orderBy(desc(workspaceDecision.createdAt));
-}
-export async function saveDecision(memberId: string, input: unknown, id?: string) {
-  const data = decisionInput.parse(input);
-  const meeting = await getContent(memberId, "meeting", data.meetingId);
-  return withContentWrite(
-    memberId,
-    "meeting",
-    meeting.record.teamId,
-    data.meetingId,
-    async (tx) => {
-      if (id) {
-        z.string().uuid().parse(id);
-        const [old] = await tx
-          .select()
-          .from(workspaceDecision)
-          .where(
-            and(
-              eq(workspaceDecision.id, id),
-              eq(workspaceDecision.meetingId, data.meetingId),
-              isNull(workspaceDecision.archivedAt),
-            ),
-          );
-        if (!old) throw new WorkspaceAccessError();
-        await tx
-          .update(workspaceDecision)
-          .set({ ...data, updatedAt: new Date() })
-          .where(eq(workspaceDecision.id, id));
-        return id;
-      }
-      const [row] = await tx
-        .insert(workspaceDecision)
-        .values({ ...data, createdBy: memberId })
-        .returning();
-      return required(row).id;
-    },
-  );
-}
-export async function archiveDecision(memberId: string, id: string) {
-  z.string().uuid().parse(id);
-  const [row] = await db.select().from(workspaceDecision).where(eq(workspaceDecision.id, id));
-  if (!row) throw new WorkspaceAccessError();
-  const meeting = await getContent(memberId, "meeting", row.meetingId);
-  return withContentWrite(memberId, "meeting", meeting.record.teamId, row.meetingId, async (tx) => {
-    await tx
-      .update(workspaceDecision)
-      .set({ archivedAt: new Date(), updatedAt: new Date() })
-      .where(eq(workspaceDecision.id, id));
-  });
-}
-
 export async function listWritableTeams(memberId: string) {
   const teams = await listTeams(memberId);
   const allowed = await Promise.all(
@@ -943,5 +954,9 @@ export async function approveTask(memberId: string, id: string) {
         updatedAt: sql`greatest(clock_timestamp(), ${projectTask.updatedAt} + interval '1 millisecond')`,
       })
       .where(eq(projectTask.id, id));
+    if (task.boardVisibility)
+      await recordWorkspaceActivity(tx, memberId, "task", id, "approved", {
+        status: { previous: task.status, next: "done" },
+      });
   });
 }

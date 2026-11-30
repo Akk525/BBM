@@ -1,4 +1,4 @@
-# BUM V1 (MVP) Scope Boundary
+# BoilerBlockchain Workspace V1 scope
 
 > Status: **accepted** — resolves [Wayfinder ticket #6](https://github.com/Akk525/BUM/issues/6).
 > Related: [domain model](domain-model.md) (#2), [stack ADR](adr/0001-stack.md) (#3),
@@ -10,48 +10,36 @@
 
 ## 1. V1 thesis
 
-BUM V1 replaces the Google Doc that a BoilerBlockchain board meeting runs on. The meeting
-is planned, run, and minuted inside BUM; its decisions and action items become real,
-linked records that follow their owners afterward. Everything else in V1 — auth, the member
-directory, shallow projects, the personal home — exists to make that one loop work and to
-give it somewhere to live. V1 is deliberately small: one migrated workflow, done well, with
-the organizational graph underneath it real enough to grow.
+BoilerBlockchain Workspace V1 supports planning, running, and recording a real
+BoilerBlockchain board meeting. The organization keeps its running Google Doc
+intact and unsynchronized. Authorized meeting records can link to that document
+or a specific minutes section.
 
----
+## 2. Acceptance
 
-## 2. Acceptance bar
+An authorized board manager prepares an agenda, records member attendance and
+a summary, captures decisions with rationale, and records canonical action items.
+A later meeting can review those same tasks and find historical decisions.
+Assignees see work in My Work according to project or vertical permissions and
+the board task visibility policy. The existing minutes document remains
+available under its own access controls.
 
-V1 is shipped when this has actually happened, once, for real:
+## 3. Board meeting workflow
 
-> A BoilerBlockchain board meeting is planned, run, and minuted **entirely in BUM** — agenda
-> entered beforehand; minutes captured live in the structured-sections editor; every decision
-> recorded as a `Decision` row and every action item as a `Task` row, each carrying a
-> `SourceReference` back to the `Meeting`; assignees see their action items in **My Work**
-> afterward — **and no one opens a Google Doc.**
+1. An administrator, leadership member, or Operations lead creates or edits the
+   meeting and adds authorized minutes links.
+2. The manager records member attendance and notes. Attendance grants no access.
+3. The manager records decisions and links independently authorized context.
+   A change of direction creates a superseding decision with its own rationale.
+4. An administrator or leadership member with existing task authority records
+   canonical action items. They begin restricted. Explicitly reviewed publication
+   makes the task content available to the ordinary audience and preserves
+   confidential meeting provenance.
+5. Subsequent meetings review the same canonical tasks. Published action items
+   may be linked to project milestones.
 
-Not a demo. A real meeting, run by the people whose meeting it is.
-
----
-
-## 3. First migrated workflow: the board meeting
-
-The one workflow that moves off Google Docs in V1, step by step:
-
-1. **Before** — a leadership/board member creates a `Meeting` (title, type, scheduled-at),
-   enters the **agenda**, and adds **attendees** (Members only in V1).
-2. **During** — minutes are captured live in the **structured repeatable sections** editor
-   (topic → discussed / decision / action) plus the freeform area. Unresolved questions go
-   in the `unresolved_questions` list.
-3. **Turning talk into records** — from a minutes item, a "**create Task**" or "**create
-   Decision**" action produces a real `Task` / `Decision` row and writes a `SourceReference`
-   back to this Meeting automatically. A `Decision` requires its `rationale`.
-4. **After** — action-item `Task`s appear in each owner's **My Work**. The Meeting, its
-   decisions, and its tasks are linked and visible from each other ("Created from: [Meeting]").
-   The Meeting is part of the global and per-project **Activity** feed.
-
-This loop must work with **no AI** — it is manual, structured data entry with good ergonomics.
-
----
+Read the [authorization ADR](adr/0004-board-meeting-authorization.md) for the
+board reader and writer rules.
 
 ## 4. In V1 / Out of V1
 
@@ -65,13 +53,13 @@ This loop must work with **no AI** — it is manual, structured data entry with 
 | **Admin surface (minimal)** | An `administrator` can create/edit `Member` records (name, org permission level), manage `TeamMembership`, and manage `ProjectMembership`. Bare forms — no bulk import, no invite emails. |
 | **Projects (shallow)** | Create / edit / archive a `Project` with name, description, `type` (enum, set at creation), `status`, and `ProjectMembership` (`lead` / `contributor` / `viewer`). Enabled-module set is effectively **`tasks` + `activity` + `docs`**, defaulted by `type`; **no module-toggle UI**. Attach `Document` links (URL references). See the project's task list and activity. `type` is captured for the future but drives little UI now. |
 | **Tasks** | Flat `Task`s: title, description, `owner` (Person), due date, status. Create from a project or standalone. Hard-deletable. |
-| **Meetings** | Full board-meeting workflow of §3: agenda, attendees (Members), structured minutes sections + freeform, `unresolved_questions`. |
-| **Decisions** | Standalone `Decision` registry entries: title, description, decided-on, **required `rationale`**, `status`, `participants`. May be created from a Meeting or async. |
-| **Provenance (one surface)** | `SourceReference` is created **automatically in exactly one place** — the "turn this minutes item into a Task / Decision" action. Elsewhere users attach a plain `Link`. No general "add source" UI. A Task/Decision detail shows "Created from: [Meeting]" when it has a `SourceReference`. |
+| **Meetings** | Agenda, member attendance, summary, authorized external minutes links, and action-item reviews. |
+| **Decisions** | Meeting-scoped decision register with rationale and typed supersession. |
+| **Provenance (one surface)** | Canonical decision and task origin IDs are protected by meeting authorization. Later meetings can link a review to the same task. |
 | **Activity feed** | Global and per-project append-only `Activity`, shown as a plain reverse-chronological feed. Read access-filtered per viewer. Minimal — but present, because this is the institutional-memory point of the product. |
 | **My Work** | Read-model: open `Task`s where `owner = me`, access-filtered. (Becomes `Task ∪ Issue` once the dev workspace lands.) |
-| **Personal home** | The **same composition for every member**: My Work, my projects, upcoming meetings I attend, recent activity in my projects. See §5. |
-| **Audience** | All active members (~20–40) can authenticate and see the directory, their My Work, and projects they are on. **Write access to Meetings and Decisions is seeded to leadership/board** via the membership data. Rollout is organic — the board adopts BUM for one real meeting, then usage widens. `staging` is for pre-release checks only. |
+| **Personal home** | The **same composition for every member**: My Work, my projects, upcoming meetings I am authorized to read, recent activity in my projects. See §5. |
+| **Audience** | All active members (~20–40) can authenticate and see the directory, their My Work, and projects they are on. **Board meeting management** is granted to administrators, leadership and active Operations leads. Rollout is organic — the board adopts BUM for one real meeting, then usage widens. `staging` is for pre-release checks only. |
 
 ### Out of V1
 
@@ -104,11 +92,11 @@ immediate fast-follow.
 
 ---
 
-## 6. What migrates off Google Docs, and when
+## 6. Workspace and existing documents
 
 | Workflow | Phase |
 |----------|-------|
-| **Board meetings** — minutes, decisions, action items | **V1** |
+| **Board meeting operation** and traceable decisions and tasks | **V1**. Existing minutes stay in the running Google Doc and may be linked. |
 | Development issue tracking (off GitHub Issues / ad-hoc docs) | Phase 2 |
 | Research notes and findings (off scattered docs) | Phase 3 |
 | Partnership tracking (off spreadsheets) | Phase 3 |

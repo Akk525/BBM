@@ -10,12 +10,14 @@ export function FormDialog({
   title,
   description,
   trigger,
+  triggerLabel,
   children,
   primary = false,
 }: {
   title: string;
   description: string;
   trigger: string;
+  triggerLabel?: string;
   children: ReactNode;
   primary?: boolean;
 }) {
@@ -43,6 +45,7 @@ export function FormDialog({
           <button
             className={`button ${primary ? "button-primary" : "button-secondary"}`}
             type="button"
+            aria-label={triggerLabel}
           >
             {primary ? <PlusIcon aria-hidden="true" /> : null}
             {trigger}

@@ -149,9 +149,11 @@ describe("Slice 01 cross-vertical projects", () => {
     await saveProject(lead, projectInput(verticalB), projectId);
     expect((await getProject(lead, projectId)).record.teamId).toBe(verticalB);
     await expect(setProjectTeam(lead, projectId, verticalB, false)).rejects.toThrow(
-      "lead vertical",
+      "Could not remove this vertical",
     );
-    await expect(setProjectTeam(lead, projectId, verticalA, false)).rejects.toThrow("Reassign all");
+    await expect(setProjectTeam(lead, projectId, verticalA, false)).rejects.toThrow(
+      "Could not remove this vertical",
+    );
     await saveTask(
       lead,
       {

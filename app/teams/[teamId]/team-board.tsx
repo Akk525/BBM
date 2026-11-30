@@ -147,7 +147,7 @@ export function TeamBoard({
       ...Object.fromEntries(form),
       teamId,
       projectId,
-      meetingId: selected?.meetingId ?? "",
+      ...(!selected ? { meetingId: "" } : {}),
       ...(selected ? { expectedUpdatedAt: selected.updatedAt } : {}),
     };
     setPending(true);
@@ -504,6 +504,13 @@ export function TeamBoard({
                   ))}
                 </select>
               </label>
+              {selected && projectId !== (selected.projectId ?? "") ? (
+                <label className="archive-confirm">
+                  <input type="checkbox" name="confirmAudience" /> Confirm the selected task
+                  audience
+                </label>
+              ) : null}
+
               <label>
                 Assignee
                 <select key={projectId} name="assigneeId" defaultValue={selected?.assigneeId ?? ""}>

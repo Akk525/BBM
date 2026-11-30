@@ -4,6 +4,7 @@ import { join, resolve, sep } from "node:path";
 const profiles = [
   { name: "codex", directory: "BUM-codex-slice-03", appPort: 3003, pgPort: 55484 },
   { name: "claude", directory: "BUM-claude-slice-04", appPort: 3004, pgPort: 55485 },
+  { name: "integration", directory: "BUM-integration-cycle-01", appPort: 3005, pgPort: 55486 },
 ] as const;
 
 export type WorktreeProfile = (typeof profiles)[number];

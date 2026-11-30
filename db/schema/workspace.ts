@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   check,
   date,
   foreignKey,
@@ -22,17 +23,25 @@ export const taskStatus = pgEnum("task_status", [
   "done",
 ]);
 export const taskPriority = pgEnum("task_priority", ["low", "medium", "high"]);
+/** Vertical meetings keep team scope; board meetings are organization-level records. */
+export const meetingKind = pgEnum("meeting_kind", ["vertical", "board"]);
+export const meetingStatus = pgEnum("meeting_status", ["scheduled", "held", "cancelled"]);
+/** NULL means an ordinary task; board-derived tasks are restricted until explicitly published. */
+export const boardTaskVisibility = pgEnum("board_task_visibility", ["restricted", "published"]);
 
 export const workspaceMeeting = pgTable(
   "workspace_meeting",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    teamId: uuid("team_id")
-      .notNull()
-      .references(() => team.id),
+    kind: meetingKind("kind").notNull().default("vertical"),
+    teamId: uuid("team_id").references(() => team.id),
     title: text("title").notNull(),
     heldAt: timestamp("held_at", { withTimezone: true }).notNull(),
+    agenda: text("agenda").notNull().default(""),
     notes: text("notes").notNull().default(""),
+    status: meetingStatus("status"),
+    minutesUrl: text("minutes_url"),
+    minutesSectionUrl: text("minutes_section_url"),
     createdBy: uuid("created_by")
       .notNull()
       .references(() => member.personId),
@@ -40,7 +49,22 @@ export const workspaceMeeting = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
     archivedAt: timestamp("archived_at", { withTimezone: true }),
   },
-  (table) => [index("workspace_meeting_team_date_idx").on(table.teamId, table.heldAt)],
+  (table) => [
+    index("workspace_meeting_team_date_idx").on(table.teamId, table.heldAt),
+    index("workspace_meeting_kind_date_idx").on(table.kind, table.heldAt),
+    check(
+      "workspace_meeting_kind_scope",
+      sql`(${table.kind} = 'vertical' and ${table.teamId} is not null and ${table.status} is null) or (${table.kind} = 'board' and ${table.teamId} is null and ${table.status} is not null)`,
+    ),
+    check(
+      "workspace_meeting_minutes_http_url",
+      sql`${table.minutesUrl} is null or ${table.minutesUrl} ~ '^https?://'`,
+    ),
+    check(
+      "workspace_meeting_section_http_url",
+      sql`${table.minutesSectionUrl} is null or ${table.minutesSectionUrl} ~ '^https?://'`,
+    ),
+  ],
 );
 
 export const projectTask = pgTable(
@@ -58,6 +82,9 @@ export const projectTask = pgTable(
     status: taskStatus("status").notNull().default("todo"),
     priority: taskPriority("priority").notNull().default("medium"),
     dueDate: date("due_date"),
+    boardVisibility: boardTaskVisibility("board_visibility"),
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+    publishedBy: uuid("published_by").references(() => member.personId),
     createdBy: uuid("created_by")
       .notNull()
       .references(() => member.personId),
@@ -66,6 +93,15 @@ export const projectTask = pgTable(
     archivedAt: timestamp("archived_at", { withTimezone: true }),
   },
   (table) => [
+    check(
+      "task_board_visibility_origin",
+      sql`${table.boardVisibility} is null or ${table.meetingId} is not null`,
+    ),
+    check(
+      "task_board_publication_consistent",
+      sql`(${table.boardVisibility} is not distinct from 'published' and ${table.publishedAt} is not null and ${table.publishedBy} is not null) or (${table.boardVisibility} is distinct from 'published' and ${table.publishedAt} is null and ${table.publishedBy} is null)`,
+    ),
+    index("project_task_meeting_idx").on(table.meetingId),
     foreignKey({
       name: "task_project_participation_fk",
       columns: [table.projectId, table.teamId],
@@ -112,7 +148,14 @@ export const workspaceDecision = pgTable(
       .notNull()
       .references(() => workspaceMeeting.id),
     title: text("title").notNull(),
+    description: text("description").notNull().default(""),
     rationale: text("rationale").notNull().default(""),
+    decidedOn: date("decided_on"),
+    teamId: uuid("team_id").references(() => team.id),
+    projectId: uuid("project_id").references(() => project.id),
+    supersedesDecisionId: uuid("supersedes_decision_id").references(
+      (): AnyPgColumn => workspaceDecision.id,
+    ),
     createdBy: uuid("created_by")
       .notNull()
       .references(() => member.personId),
@@ -120,7 +163,14 @@ export const workspaceDecision = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
     archivedAt: timestamp("archived_at", { withTimezone: true }),
   },
-  (table) => [index("workspace_decision_meeting_idx").on(table.meetingId)],
+  (table) => [
+    index("workspace_decision_meeting_idx").on(table.meetingId),
+    unique("workspace_decision_supersedes_unique").on(table.supersedesDecisionId),
+    check(
+      "workspace_decision_not_self_superseding",
+      sql`${table.supersedesDecisionId} is null or ${table.supersedesDecisionId} <> ${table.id}`,
+    ),
+  ],
 );
 
 export const workspaceDocument = pgTable(

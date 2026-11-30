@@ -2,19 +2,20 @@ import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { requireTestDatabaseUrl } from "@/lib/testing/database-safety";
 import { Pool } from "pg";
+// Slice 04 adds nullable project_task board columns; compare every pre-existing column exactly.
 import { describe, expect, it } from "vitest";
 const journal = JSON.parse(readFileSync("db/migrations/meta/_journal.json", "utf8")) as {
   entries: { idx: number; when: number; tag: string }[];
 };
 const records =
-  "select * from (select row_to_json(p)::text as row from project p union all select row_to_json(t)::text from project_task t union all select row_to_json(pt)::text from project_team pt union all select row_to_json(pm)::text from project_membership pm union all select row_to_json(o)::text from organization o union all select row_to_json(op)::text from opportunity op union all select row_to_json(a)::text from activity a) existing order by row";
+  "select * from (select row_to_json(p)::text as row from project p union all select (to_jsonb(t) - array['board_visibility','published_at','published_by'])::text from project_task t union all select row_to_json(pt)::text from project_team pt union all select row_to_json(pm)::text from project_membership pm union all select row_to_json(o)::text from organization o union all select row_to_json(op)::text from opportunity op union all select row_to_json(a)::text from activity a) existing order by row";
 const slice03Records = `
   select row from (
     ${records}
   ) earlier union all select row_to_json(r)::text from project_organization r
     union all select row_to_json(r)::text from project_opportunity r
-    union all select row_to_json(r)::text from workspace_meeting r
-    union all select row_to_json(r)::text from workspace_decision r
+    union all select (to_jsonb(r) - array['kind','agenda','status','minutes_url','minutes_section_url'])::text from workspace_meeting r
+    union all select (to_jsonb(r) - array['description','decided_on','team_id','project_id','supersedes_decision_id'])::text from workspace_decision r
     order by row`;
 async function replay(upgrade?: "0010" | "0011") {
   const pool = new Pool({

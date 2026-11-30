@@ -37,6 +37,9 @@ const transitions: Record<MilestoneStatus, readonly MilestoneStatus[]> = {
 };
 
 const milestoneOrder = [asc(projectMilestone.position), asc(projectMilestone.id)] as const;
+function milestoneTaskEligible() {
+  return sql`${projectTask.boardVisibility} is distinct from 'restricted'`;
+}
 const taskProjection = { id: projectTask.id, title: projectTask.title, status: projectTask.status };
 
 function nextTimestamp(updatedAt: SQLWrapper) {
@@ -211,6 +214,7 @@ export async function executeProjectCommand(actorId: string, raw: unknown) {
               eq(project.id, projectId),
               eq(projectTask.id, taskId),
               scopeReadableProjectTasks(principal),
+              milestoneTaskEligible(),
             ),
           )
           .for("share", { of: projectTask });
@@ -351,7 +355,11 @@ export async function getProjectExecution(actorId: string, projectId: string) {
         .where(eq(projectOutcome.projectId, projectId))
         .orderBy(desc(projectOutcome.outcomeDate), desc(projectOutcome.id));
 
-      const taskScope = and(eq(project.id, projectId), scopeReadableProjectTasks(principal));
+      const taskScope = and(
+        eq(project.id, projectId),
+        scopeReadableProjectTasks(principal),
+        milestoneTaskEligible(),
+      );
       const links = await tx
         .select({ milestoneId: projectMilestoneTask.milestoneId, task: taskProjection })
         .from(projectMilestoneTask)

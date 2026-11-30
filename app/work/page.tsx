@@ -4,15 +4,18 @@ import { ApproveTask, TaskForm, TaskStatus } from "@/app/components/workspace-fo
 import { requirePagePrincipal } from "@/lib/authz/guards";
 import { authorizeCrm } from "@/lib/authz/policy";
 import { listPipeline } from "@/lib/crm/service";
-import { label } from "@/lib/workspace/presentation";
+import { listAssignedTasks } from "@/lib/tasks/service";
+import { label, taskHref } from "@/lib/workspace/presentation";
 import { listProjects, listTasks } from "@/lib/workspace/service";
 import { CheckCircledIcon, ClockIcon } from "@radix-ui/react-icons";
 export default async function WorkPage({
   searchParams,
 }: { searchParams: Promise<{ view?: string }> }) {
   const p = await requirePagePrincipal();
-  const [allTasks, projects, crm] = await Promise.all([
+  const [allTasks, assigned, projects, crm] = await Promise.all([
     listTasks(p.memberId),
+    // Project and vertical-only tasks share one read scope; confidential provenance is redacted.
+    listAssignedTasks(p.memberId),
     listProjects(p.memberId),
     authorizeCrm(p.memberId, "read"),
   ]);
@@ -22,7 +25,7 @@ export default async function WorkPage({
       )
     : [];
   const requested = (await searchParams).view;
-  const tasks = allTasks.filter((task) => task.assigneeId === p.memberId);
+  const tasks = assigned;
   const canReview = projects.some((project) => project.canEdit);
   const approvals = allTasks.filter(
     (task) =>
@@ -146,7 +149,7 @@ export default async function WorkPage({
           <WorkspaceDirectory
             label="Tasks"
             defaultSort="2"
-            columns={["Task", "Project", "Due date", "Priority", "Status", "Actions"]}
+            columns={["Task", "Project or vertical", "Due date", "Priority", "Status", "Actions"]}
             filters={[
               {
                 key: "status",
@@ -159,12 +162,12 @@ export default async function WorkPage({
             ]}
             rows={tasks.map((task) => ({
               id: task.id,
-              href: `/projects/${task.projectId}#task-${task.id}`,
-              search: `${task.title} ${task.projectName}`,
+              href: taskHref(task),
+              search: `${task.title} ${task.projectName ?? ""} ${task.teamName}`,
               filters: { status: task.status },
               cells: [
                 task.title,
-                task.projectName,
+                task.projectName ?? task.teamName,
                 <DueDate key="date" value={task.dueDate} complete={task.status === "done"} />,
                 <Badge key="priority">{label(task.priority)}</Badge>,
                 <Badge key="status">{label(task.status)}</Badge>,
@@ -180,7 +183,7 @@ export default async function WorkPage({
               ],
               sort: [
                 task.title,
-                task.projectName,
+                task.projectName ?? task.teamName,
                 task.dueDate ?? "9999",
                 task.priority,
                 task.status,

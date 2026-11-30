@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { readMigrationFiles } from "drizzle-orm/migrator";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Pool } from "pg";
@@ -65,6 +66,14 @@ try {
   );
   if (tables.rows[0]?.n !== expectedTables || migrations.rows[0]?.n !== expectedMigrations)
     throw new Error("Unexpected replay schema or journal.");
+  const expectedHashes = readMigrationFiles({ migrationsFolder: "db/migrations" }).map(
+    ({ hash, folderMillis }) => ({ hash, created_at: String(folderMillis) }),
+  );
+  const applied = await replayPool.query(
+    "select hash, created_at::text from drizzle.__drizzle_migrations order by id",
+  );
+  if (JSON.stringify(applied.rows) !== JSON.stringify(expectedHashes))
+    throw new Error("Applied SQL hashes or journal order differ from the migration files.");
   console.log(
     `Fresh database replay passed: ${expectedMigrations} migrations, ${expectedTables} public tables; temporary database will be removed.`,
   );

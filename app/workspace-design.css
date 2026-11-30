@@ -1891,3 +1891,156 @@ input[type="checkbox"] {
 .project-execution-period label {
   margin-top: 8px;
 }
+.project-execution-row-heading h3 {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+/* Slice 04: board meetings. Compact rows on existing record surfaces and semantic tokens. */
+.page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.meeting-confidential {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.55;
+}
+.meeting-confidential svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--accent);
+}
+.meeting-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 10px 0;
+}
+.meeting-row > span:first-child {
+  min-width: 0;
+  flex: 1 1 220px;
+}
+.meeting-row a {
+  color: var(--ink);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.meeting-row a:hover strong,
+.meeting-row a:focus-visible strong {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.meeting-row-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.meeting-row-controls select {
+  min-height: 28px;
+  font-size: 11px;
+  padding: 2px 6px;
+}
+.meeting-row-controls .button {
+  min-height: 28px;
+  font-size: 10px;
+  padding: 3px 8px;
+}
+.meeting-subheading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 14px 0 2px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.meeting-subheading:first-child {
+  margin-top: 0;
+}
+.meeting-context {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 18px;
+}
+.meeting-context .crm-form {
+  margin-top: 10px;
+}
+.meeting-lineage {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--accent);
+}
+.meeting-external-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+.meeting-cell {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.publish-scope {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: 12px;
+}
+.publish-scope h3 {
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.publish-scope h3 + p,
+.publish-scope dl {
+  margin: 0 0 12px;
+}
+.publish-scope dl > div {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 8px;
+  padding: 3px 0;
+}
+.publish-scope dt {
+  color: var(--muted);
+}
+.publish-scope dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.meeting-context .crm-form > .button {
+  justify-self: start;
+  align-self: flex-start;
+  width: auto;
+  min-height: 30px;
+  padding: 4px 12px;
+  font-size: 11px;
+  background: var(--surface-raised);
+  color: var(--ink);
+  border-color: var(--line);
+}

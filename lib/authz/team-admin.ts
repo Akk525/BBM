@@ -1,5 +1,6 @@
 import { db } from "@/db/client";
 import { member, projectTask, team, teamMembership, walletIdentity } from "@/db/schema";
+import { OPERATIONS_TEAM_SLUG } from "@/lib/authz/board";
 import { recordWorkspaceActivity } from "@/lib/workspace/audit";
 import { and, asc, count, countDistinct, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -132,11 +133,14 @@ export async function setTeamAccess(
     if (!actor || !canManageMembers(actor)) throw new TeamAdminError("forbidden", 403);
 
     const [target] = await tx
-      .select({ id: member.personId })
+      .select({ id: member.personId, orgPermission: member.orgPermission })
       .from(member)
       .where(and(eq(member.personId, targetMemberId), isNull(member.archivedAt)))
       .for("update");
-    const [chosenTeam] = await tx.select({ id: team.id }).from(team).where(eq(team.id, teamId));
+    const [chosenTeam] = await tx
+      .select({ id: team.id, slug: team.slug })
+      .from(team)
+      .where(eq(team.id, teamId));
     if (!target || !chosenTeam) throw new TeamAdminError("not_found", 404);
 
     if (role === null) {
@@ -154,6 +158,9 @@ export async function setTeamAccess(
             eq(projectTask.teamId, teamId),
             eq(projectTask.assigneeId, targetMemberId),
             isNull(projectTask.projectId),
+            chosenTeam.slug === OPERATIONS_TEAM_SLUG && target.orgPermission === "member"
+              ? sql`${projectTask.boardVisibility} is distinct from 'restricted'`
+              : undefined,
           ),
         )
         .returning({ id: projectTask.id });

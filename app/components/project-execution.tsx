@@ -48,6 +48,7 @@ function MilestoneForm({ projectId, record }: { projectId: string; record?: Mile
     <FormDialog
       title={title}
       trigger={title}
+      triggerLabel={record ? `Edit milestone ${record.title}` : undefined}
       description={record ? record.title : "Set a checkpoint the project can work toward."}
     >
       <ExecutionForm
@@ -97,7 +98,12 @@ function TaskLinkForm({
 }: { milestone: Milestone; tasks: TaskChoice[]; mode: "link" | "unlink" }) {
   const title = mode === "link" ? "Link task" : "Unlink task";
   return (
-    <FormDialog title={title} trigger={title} description={milestone.title}>
+    <FormDialog
+      title={title}
+      trigger={title}
+      triggerLabel={`${title} for ${milestone.title}`}
+      description={milestone.title}
+    >
       <ExecutionForm
         projectId={milestone.projectId}
         operation={mode === "link" ? "link_task" : "unlink_task"}
@@ -174,7 +180,12 @@ function MilestoneRow({
             <TaskLinkForm milestone={record} tasks={record.tasks} mode="unlink" />
           ) : null}
           {canMoveUp || canMoveDown ? (
-            <FormDialog title="Reorder milestone" trigger="Reorder" description={record.title}>
+            <FormDialog
+              title="Reorder milestone"
+              trigger="Reorder"
+              triggerLabel={`Reorder ${record.title}`}
+              description={record.title}
+            >
               <ExecutionForm
                 projectId={record.projectId}
                 operation="move_milestone"
@@ -194,6 +205,7 @@ function MilestoneRow({
           <FormDialog
             title="Archive milestone"
             trigger="Archive"
+            triggerLabel={`Archive ${record.title}`}
             description={`Archive “${record.title}” and keep its task links in project history.`}
           >
             <ExecutionForm
@@ -215,6 +227,11 @@ function UpdateForm({ projectId, record }: { projectId: string; record?: Update 
     <FormDialog
       title={title}
       trigger={title}
+      triggerLabel={
+        record
+          ? `Edit update by ${record.authorName} on ${timestamp(record.reportedAt)}`
+          : undefined
+      }
       description="Share what moved forward, what is blocked, and what comes next."
     >
       <ExecutionForm
@@ -273,6 +290,9 @@ function OutcomeForm({ projectId, record }: { projectId: string; record?: Outcom
     <FormDialog
       title={title}
       trigger={title}
+      triggerLabel={
+        record ? `Edit ${label(record.category)} outcome on ${date(record.outcomeDate)}` : undefined
+      }
       description="Capture a result and any evidence that supports it."
     >
       <ExecutionForm
@@ -373,7 +393,7 @@ export function ProjectExecutionSections({
             {updates.map((update) => (
               <li key={update.id}>
                 <div className="project-execution-row-heading">
-                  <strong>{update.authorName}</strong>
+                  <h3>{update.authorName}</h3>
                   <small>
                     <time dateTime={update.reportedAt.toISOString()}>
                       {timestamp(update.reportedAt)}
@@ -438,7 +458,7 @@ export function ProjectExecutionSections({
                     rel="noreferrer"
                     target="_blank"
                   >
-                    View evidence
+                    View evidence <span className="sr-only">(opens in a new tab)</span>
                   </a>
                 ) : null}
                 {canManage ? (

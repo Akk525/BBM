@@ -6,11 +6,13 @@ export function WorkspaceForm({
   action,
   children,
   label = "Save",
+  submitLabel,
   className = "crm-form",
 }: {
   action: (state: FormResult, data: FormData) => Promise<FormResult>;
   children: ReactNode;
   label?: string;
+  submitLabel?: string;
   className?: string;
 }) {
   const [result, submit, pending] = useActionState(action, {});
@@ -26,7 +28,12 @@ export function WorkspaceForm({
           {result.error}
         </p>
       ) : null}
-      <button type="submit" className="button button-primary" disabled={pending}>
+      <button
+        type="submit"
+        className="button button-primary"
+        disabled={pending}
+        aria-label={pending ? undefined : submitLabel}
+      >
         {pending ? "Saving…" : label}
       </button>
     </form>

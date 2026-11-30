@@ -2,14 +2,14 @@
 import type { FormResult } from "@/app/components/workspace-form";
 import { getSession } from "@/lib/auth/session";
 import { assertSameOriginHeaders } from "@/lib/http/origin";
+import { MeetingReviewDateError } from "@/lib/meetings/review-integrity";
+import { archiveDecision, archiveMeeting, saveDecision } from "@/lib/meetings/service";
 import {
   WorkspaceAccessError,
   approveTask,
   archiveContent,
-  archiveDecision,
   archiveProject,
   archiveTask,
-  saveDecision,
   saveDocument,
   saveEvent,
   saveMeeting,
@@ -54,13 +54,13 @@ async function perform(
       error:
         error instanceof z.ZodError
           ? (error.issues[0]?.message ?? "Check the form values.")
-          : error instanceof WorkspaceAccessError
+          : error instanceof WorkspaceAccessError || error instanceof MeetingReviewDateError
             ? error.message
             : error instanceof Error &&
                 [
                   "Assign ",
-                  "Change the lead ",
-                  "Reassign all ",
+                  "Could not remove this vertical",
+                  "Confirm the new task audience",
                   "Choose a participating ",
                   "Task changed.",
                 ].some((prefix) => error.message.startsWith(prefix))
@@ -157,8 +157,8 @@ export async function archiveWorkspaceAction(_: FormResult, form: FormData) {
       if (kind === "project") await archiveProject(member, record);
       else if (kind === "task") await archiveTask(member, record);
       else if (kind === "decision") await archiveDecision(member, record);
-      else
-        await archiveContent(member, z.enum(["event", "meeting", "document"]).parse(kind), record);
+      else if (kind === "meeting") await archiveMeeting(member, record);
+      else await archiveContent(member, z.enum(["event", "document"]).parse(kind), record);
     },
     () =>
       kind === "project"

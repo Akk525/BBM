@@ -43,7 +43,8 @@ export const taskInput = z.object({
   teamId: id.optional(),
   expectedUpdatedAt: z.string().datetime().optional(),
   projectId: optionalId.default(""),
-  meetingId: optionalId,
+  meetingId: optionalId.default(""),
+  confirmAudience: z.literal("on").optional(),
   title,
   description,
   assigneeId: optionalId,
@@ -64,8 +65,69 @@ export const eventInput = z
     path: ["endsAt"],
     message: "End must be at or after start",
   });
-export const meetingInput = z.object({ teamId: id, title, notes: description, heldAt: instant });
-export const decisionInput = z.object({ meetingId: id, title, rationale: description });
+export const meetingInput = z.object({
+  teamId: id,
+  title,
+  agenda: description,
+  notes: description,
+  heldAt: instant,
+});
+const optionalUrl = z
+  .string()
+  .trim()
+  .max(2000)
+  .transform((v) => v || null)
+  .refine((v) => v === null || /^https?:\/\/[^\s]+$/i.test(v), "Use an HTTP or HTTPS URL")
+  .refine((v) => v === null || z.string().url().safeParse(v).success, "Use an HTTP or HTTPS URL");
+export const boardMeetingInput = z.object({
+  title,
+  heldAt: instant,
+  agenda: description,
+  notes: description,
+  status: z.enum(["scheduled", "held", "cancelled"]).default("scheduled"),
+  minutesUrl: optionalUrl.default(""),
+  minutesSectionUrl: optionalUrl.default(""),
+});
+export const decisionInput = z.object({
+  meetingId: id,
+  title,
+  description,
+  rationale: description,
+  decidedOn: date.default(""),
+  teamId: optionalId.default(""),
+  projectId: optionalId.default(""),
+  supersedesDecisionId: optionalId.default(""),
+  teamChange: z.union([id, z.literal("clear"), z.literal("")]).default(""),
+  projectChange: z.union([id, z.literal("clear"), z.literal("")]).default(""),
+});
+export const attendanceInput = z.object({
+  meetingId: id,
+  memberId: id,
+  status: z.enum(["present", "remote", "excused", "absent", "remove"]),
+});
+export const meetingContextInput = z.object({
+  meetingId: id,
+  kind: z.enum(["team", "project"]),
+  targetId: id,
+  operation: z.enum(["add", "remove"]),
+});
+export const taskReviewInput = z.object({
+  meetingId: id,
+  taskId: id,
+  operation: z.enum(["add", "remove"]),
+});
+export const publishTaskInput = z.object({
+  taskId: id,
+  expectedUpdatedAt: z.string().datetime(),
+  projectId: optionalId,
+  teamId: id,
+  assigneeId: optionalId,
+  title,
+  description,
+  confirm: z.literal("on", {
+    errorMap: () => ({ message: "Confirm the fields that will become visible." }),
+  }),
+});
 export const documentInput = z.object({
   teamId: id,
   title,
