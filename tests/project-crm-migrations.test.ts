@@ -4,11 +4,19 @@ import { requireTestDatabaseUrl } from "@/lib/testing/database-safety";
 import { Pool } from "pg";
 import { describe, expect, it } from "vitest";
 const journal = JSON.parse(readFileSync("db/migrations/meta/_journal.json", "utf8")) as {
-  entries: { tag: string }[];
+  entries: { idx: number; when: number; tag: string }[];
 };
 const records =
   "select * from (select row_to_json(p)::text as row from project p union all select row_to_json(t)::text from project_task t union all select row_to_json(pt)::text from project_team pt union all select row_to_json(pm)::text from project_membership pm union all select row_to_json(o)::text from organization o union all select row_to_json(op)::text from opportunity op union all select row_to_json(a)::text from activity a) existing order by row";
-async function replay(populated: boolean) {
+const slice03Records = `
+  select row from (
+    ${records}
+  ) earlier union all select row_to_json(r)::text from project_organization r
+    union all select row_to_json(r)::text from project_opportunity r
+    union all select row_to_json(r)::text from workspace_meeting r
+    union all select row_to_json(r)::text from workspace_decision r
+    order by row`;
+async function replay(upgrade?: "0010" | "0011") {
   const pool = new Pool({
     connectionString: requireTestDatabaseUrl(process.env.TEST_DATABASE_URL),
   });
@@ -25,7 +33,7 @@ async function replay(populated: boolean) {
     await client.query(`SET search_path TO "${schema}", public`);
     let before: unknown;
     for (const [index, entry] of journal.entries.entries()) {
-      if (populated && index === 10) {
+      if (upgrade && index === 10) {
         await client.query(`
           insert into person(id,kind) values ('73000000-0000-4000-8000-000000000001','member');
           insert into member(person_id,display_name,org_permission) values ('73000000-0000-4000-8000-000000000001','Historical actor','administrator');
@@ -38,7 +46,23 @@ async function replay(populated: boolean) {
           insert into opportunity(id,organization_id,title,kind,stage,notes,owner_id,next_follow_up,created_at) values ('73000000-0000-4000-8000-000000000005','73000000-0000-4000-8000-000000000004','Existing negotiation','collaboration','negotiating','Preserved notes','73000000-0000-4000-8000-000000000001','2026-12-05','2025-01-04');
           insert into activity(actor_id,subject_type,subject_id,verb) values ('73000000-0000-4000-8000-000000000001','project','73000000-0000-4000-8000-000000000002','created');
         `);
-        before = (await client.query(records)).rows;
+        if (upgrade === "0010") before = (await client.query(records)).rows;
+      }
+      if (upgrade === "0011" && index === 11) {
+        await client.query(`
+          insert into project_organization(project_id,organization_id,relationship_type,created_by,updated_by,created_at,updated_at) values
+            ('73000000-0000-4000-8000-000000000002','73000000-0000-4000-8000-000000000004','partner','73000000-0000-4000-8000-000000000001','73000000-0000-4000-8000-000000000001','2025-01-05','2025-02-05');
+          insert into project_opportunity(project_id,opportunity_id,created_by,created_at) values
+            ('73000000-0000-4000-8000-000000000002','73000000-0000-4000-8000-000000000005','73000000-0000-4000-8000-000000000001','2025-01-06');
+          insert into workspace_meeting(id,team_id,title,held_at,notes,created_by) select
+            '73000000-0000-4000-8000-000000000006',id,'Existing meeting','2025-01-01','Existing notes','73000000-0000-4000-8000-000000000001' from team where slug='development';
+          insert into workspace_decision(meeting_id,title,created_by) values
+            ('73000000-0000-4000-8000-000000000006','Existing decision','73000000-0000-4000-8000-000000000001');
+          update project_task set meeting_id='73000000-0000-4000-8000-000000000006' where title='Persisted cross-vertical task';
+          insert into project_task(team_id,title,created_by,created_at,archived_at) select
+            id,'Archived team-only task','73000000-0000-4000-8000-000000000001','2025-01-06','2025-02-06' from team where slug='development';
+        `);
+        before = (await client.query(slice03Records)).rows;
       }
       await client.query("BEGIN");
       try {
@@ -54,9 +78,23 @@ async function replay(populated: boolean) {
         throw error;
       }
     }
-    if (populated) expect((await client.query(records)).rows).toEqual(before);
-    expect((await client.query("select * from project_organization")).rows).toEqual([]);
-    expect((await client.query("select * from project_opportunity")).rows).toEqual([]);
+    if (upgrade === "0011") {
+      expect((await client.query(slice03Records)).rows).toEqual(before);
+    } else {
+      if (upgrade) expect((await client.query(records)).rows).toEqual(before);
+      expect((await client.query("select * from project_organization")).rows).toEqual([]);
+      expect((await client.query("select * from project_opportunity")).rows).toEqual([]);
+    }
+    for (const table of [
+      "project_milestone",
+      "project_milestone_task",
+      "project_update",
+      "project_outcome",
+    ]) {
+      expect((await client.query(`select count(*)::int as n from ${table}`)).rows).toEqual([
+        { n: 0 },
+      ]);
+    }
     expect(
       (
         await client.query(
@@ -82,10 +120,28 @@ async function replay(populated: boolean) {
   }
 }
 describe("Slice 02 migration replay", () => {
-  it("replays every migration on a fresh disposable schema", async () => replay(false), 15000);
+  it("replays every migration on a fresh disposable schema", async () => replay(), 15000);
   it(
     "upgrades populated Slice 01/CRM records byte-for-byte and retains trigger/deferred constraints",
-    async () => replay(true),
+    async () => replay("0010"),
     15000,
   );
+});
+
+describe("Slice 03 migration", () => {
+  it("upgrades populated 0010 records and preserves prior trigger and deferred constraints", async () => {
+    await replay("0011");
+  }, 15000);
+
+  it("appends 0011 to the accepted 0010 journal and snapshot ancestry", () => {
+    const accepted = JSON.parse(readFileSync("db/migrations/meta/0010_snapshot.json", "utf8"));
+    const current = JSON.parse(readFileSync("db/migrations/meta/0011_snapshot.json", "utf8"));
+    expect(current.prevId).toBe(accepted.id);
+    expect(journal.entries[10]?.tag).toBe("0010_workspace_modules");
+    expect(journal.entries[11]?.tag).toBe("0011_project_execution");
+    for (const [index, entry] of journal.entries.entries()) {
+      expect(entry.idx).toBe(index);
+      if (index) expect(entry.when).toBeGreaterThan(journal.entries[index - 1]?.when ?? 0);
+    }
+  });
 });

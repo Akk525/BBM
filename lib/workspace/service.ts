@@ -3,6 +3,7 @@ import {
   member,
   project,
   projectMembership,
+  projectMilestoneTask,
   projectTask,
   projectTeam,
   team,
@@ -25,6 +26,7 @@ import {
   resolvePrincipal,
   scopeReadableProjects,
 } from "@/lib/authz/policy";
+import { scopeReadableProjectTasks } from "@/lib/tasks/project-scope";
 import { and, asc, desc, eq, exists, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { recordWorkspaceActivity } from "./audit";
@@ -418,9 +420,7 @@ export async function listTasks(
     )
     .where(
       and(
-        scopeReadableProjects(p),
-        isNull(project.archivedAt),
-        isNull(projectTask.archivedAt),
+        scopeReadableProjectTasks(p),
         filters.assigned ? eq(projectTask.assigneeId, memberId) : undefined,
         filters.projectId ? eq(project.id, filters.projectId) : undefined,
       ),
@@ -543,6 +543,30 @@ export async function saveTask(memberId: string, input: unknown, id?: string) {
         !canReadTeam(p, await getTeamRole(memberId, meeting.teamId, tx))
       )
         throw new WorkspaceAccessError();
+    }
+    if (old?.projectId && old.projectId !== data.projectId) {
+      const removed = await tx
+        .delete(projectMilestoneTask)
+        .where(
+          and(
+            eq(projectMilestoneTask.projectId, old.projectId),
+            eq(projectMilestoneTask.taskId, old.id),
+          ),
+        )
+        .returning({ milestoneId: projectMilestoneTask.milestoneId });
+      for (const { milestoneId } of removed) {
+        await recordWorkspaceActivity(
+          tx,
+          memberId,
+          "project",
+          old.projectId,
+          "milestone_task_unlinked",
+          {
+            milestoneId: { previous: milestoneId, next: milestoneId },
+            taskId: { previous: old.id, next: null },
+          },
+        );
+      }
     }
     const values = { ...data, teamId };
     let taskId = id;

@@ -5,3 +5,4 @@ export * from "./organization";
 export * from "./workspace";
 
 export * from "./project-crm";
+export * from "./project-execution";

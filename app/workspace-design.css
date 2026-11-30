@@ -1830,3 +1830,64 @@ input[type="checkbox"] {
 .project-crm-records strong {
   overflow-wrap: anywhere;
 }
+
+.project-execution-records > li {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.project-execution-records > li + li {
+  margin-top: 12px;
+  padding-top: 12px;
+}
+.project-tasks > li[id^="task-"] {
+  scroll-margin-top: 72px;
+}
+.project-execution-row-heading,
+.project-execution-actions,
+.project-execution-tasks li {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+.project-execution-actions,
+.project-execution-tasks,
+.project-execution-update-details,
+.project-execution-archive {
+  margin-top: 10px;
+}
+.project-execution-tasks {
+  list-style: none;
+  padding: 0 0 0 12px;
+  border-left: 2px solid var(--line);
+}
+.project-execution-tasks li {
+  padding: 4px 0;
+}
+.project-execution-tasks a,
+.project-execution-evidence {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.project-execution-records .record-body,
+.project-execution-update-details dd {
+  white-space: pre-wrap;
+}
+.project-execution-update-details {
+  display: grid;
+  gap: 8px;
+}
+.project-execution-update-details dt {
+  font-weight: 600;
+}
+.project-execution-update-details dd {
+  margin: 2px 0 0;
+}
+.project-execution-archive summary,
+.project-execution-period summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+.project-execution-period label {
+  margin-top: 8px;
+}

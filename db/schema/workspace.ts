@@ -8,6 +8,7 @@ import {
   pgTable,
   text,
   timestamp,
+  unique,
   uuid,
 } from "drizzle-orm/pg-core";
 import { member } from "./identity";
@@ -73,6 +74,7 @@ export const projectTask = pgTable(
     index("task_team_status_idx").on(table.teamId, table.status),
     check("task_title_nonempty", sql`length(trim(${table.title})) > 0`),
     index("project_task_project_idx").on(table.projectId),
+    unique("project_task_project_id_key").on(table.projectId, table.id),
     index("project_task_assignee_due_idx").on(table.assigneeId, table.dueDate),
   ],
 );

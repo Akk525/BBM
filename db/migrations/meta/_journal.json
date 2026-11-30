@@ -78,6 +78,13 @@
       "when": 1794443086601,
       "tag": "0010_workspace_modules",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796006912896,
+      "tag": "0011_project_execution",
+      "breakpoints": true
     }
   ]
 }

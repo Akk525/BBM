@@ -1,3 +1,4 @@
+import { ProjectExecutionSections } from "@/app/components/project-execution";
 import { ProjectRelationships } from "@/app/components/project-relationships";
 import { Avatar, Badge } from "@/app/components/ui";
 import {
@@ -13,13 +14,17 @@ import { requirePagePrincipal } from "@/lib/authz/guards";
 import { recordOr404 } from "@/lib/workspace/page";
 import { date, label } from "@/lib/workspace/presentation";
 import { getProjectRelationships } from "@/lib/workspace/project-crm";
+import { getProjectExecution } from "@/lib/workspace/project-execution";
 import { getProject } from "@/lib/workspace/service";
 export default async function ProjectPage({ params }: { params: Promise<{ projectId: string }> }) {
   const p = await requirePagePrincipal();
   const { projectId } = await params;
   const { record, people, tasks, canEdit, canEditTasks, candidates, verticals, verticalChoices } =
     await recordOr404(() => getProject(p.memberId, projectId));
-  const relationships = await recordOr404(() => getProjectRelationships(p.memberId, projectId));
+  const [relationships, execution] = await Promise.all([
+    recordOr404(() => getProjectRelationships(p.memberId, projectId)),
+    recordOr404(() => getProjectExecution(p.memberId, projectId)),
+  ]);
   const assignees = people.filter(
     (person) => person.role === "lead" || person.role === "contributor",
   );
@@ -52,13 +57,14 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
         { label: "Due date", value: date(record.dueDate) },
         { label: "Members", value: people.length },
         {
-          label: "Progress",
+          label: "Task completion",
           value: tasks.length
             ? `${tasks.filter((task) => task.status === "done").length} of ${tasks.length} done`
             : "No tasks",
         },
       ]}
     >
+      <ProjectExecutionSections projectId={projectId} data={execution} />
       <RecordSection title="Participating verticals">
         <ProjectVerticals
           projectId={projectId}
@@ -80,7 +86,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
         {tasks.length ? (
           <ul className="relationship-records project-tasks">
             {tasks.map((task) => (
-              <li id={`task-${task.id}`} key={task.id}>
+              <li id={`task-${task.id}`} key={task.id} tabIndex={-1}>
                 <div>
                   <strong>{task.title}</strong>
                   <small>

@@ -14,6 +14,7 @@ import {
 } from "@/lib/workspace/service";
 import { and, asc, eq, isNull, or } from "drizzle-orm";
 import { z } from "zod";
+import { scopeReadableProjectTasks } from "./project-scope";
 
 async function readableTasks(actorId: string, teamId?: string, taskId?: string) {
   const p = await resolvePrincipal(actorId);
@@ -39,11 +40,7 @@ async function readableTasks(actorId: string, teamId?: string, taskId?: string) 
         isNull(projectTask.archivedAt),
         or(
           and(isNull(projectTask.projectId), readableTeamScope(p, team.id)),
-          and(
-            isNull(project.archivedAt),
-            scopeReadableProjects(p),
-            eq(project.id, projectTask.projectId),
-          ),
+          scopeReadableProjectTasks(p),
         ),
         teamId ? eq(projectTask.teamId, teamId) : undefined,
         taskId ? eq(projectTask.id, taskId) : undefined,

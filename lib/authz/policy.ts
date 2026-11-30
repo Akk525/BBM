@@ -59,6 +59,10 @@ export function canEditProjectTasks(principal: Principal, role: ProjectRole | nu
   return principal.orgPermission !== "member" || role === "lead" || role === "contributor";
 }
 
+export function canPublishProjectUpdate(principal: Principal, role: ProjectRole | null): boolean {
+  return canEditProject(principal, role) || role === "contributor";
+}
+
 export function canReadCrm(principal: Principal, operationsRole: TeamRole | null): boolean {
   return principal.orgPermission !== "member" || operationsRole !== null;
 }
@@ -134,7 +138,7 @@ export async function authorizeProjectMutation(
   database: PolicyTransaction,
   memberId: string,
   projectId: string,
-  action: "edit_project" | "manage_members" | "edit_tasks",
+  action: "edit_project" | "manage_members" | "edit_tasks" | "publish_update",
 ): Promise<boolean> {
   // Project first, then member: commands and membership changes share this lock order.
   const [target] = await database
@@ -148,6 +152,7 @@ export async function authorizeProjectMutation(
   const role = await getProjectRole(memberId, projectId, database);
   if (action === "edit_project") return canEditProject(principal, role);
   if (action === "manage_members") return canManageProjectMembers(principal, role);
+  if (action === "publish_update") return canPublishProjectUpdate(principal, role);
   return canEditProjectTasks(principal, role);
 }
 
