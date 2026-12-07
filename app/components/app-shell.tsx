@@ -11,6 +11,7 @@ import {
   GearIcon,
   HamburgerMenuIcon,
   HomeIcon,
+  IdCardIcon,
   PersonIcon,
   ReaderIcon,
   ViewVerticalIcon,
@@ -66,6 +67,7 @@ function Navigation({ identity, close }: { identity: ShellIdentity; close?: () =
         </div>
         <div className="nav-group">
           <p className="nav-heading">Organization</p>
+          {link("/members", "Members", <IdCardIcon />, path.startsWith("/members"))}
           {link("/teams", "Verticals", <PersonIcon />, path.startsWith("/teams"))}
           {link("/projects", "Projects", <BackpackIcon />, path.startsWith("/projects"))}
           {identity.crm
@@ -86,12 +88,7 @@ function Navigation({ identity, close }: { identity: ShellIdentity; close?: () =
         {identity.admin ? (
           <div className="nav-group">
             <p className="nav-heading">Management</p>
-            {link(
-              "/admin/teams",
-              "Administration",
-              <PersonIcon />,
-              path.startsWith("/admin/teams"),
-            )}
+            {link("/admin/teams", "Administration", <PersonIcon />, path.startsWith("/admin"))}
           </div>
         ) : null}
       </nav>
@@ -136,6 +133,8 @@ function Breadcrumbs() {
   const path = usePathname();
   const module = [
     { path: "/work", name: "My Work", record: "Work" },
+    { path: "/members/positions", name: "Positions", record: "Position" },
+    { path: "/members", name: "Members", record: "Member" },
     { path: "/teams", name: "Verticals", record: "Vertical" },
     { path: "/projects", name: "Projects", record: "Project" },
     { path: "/calendar", name: "Calendar", record: "Event" },
@@ -146,10 +145,18 @@ function Breadcrumbs() {
     ? path === module.path
       ? [{ name: "Workspace", href: "/" }, { name: module.name }]
       : [{ name: module.name, href: module.path }, { name: module.record }]
-    : path.startsWith("/admin/teams")
+    : path.startsWith("/admin")
       ? [
           { name: "Administration", href: "/admin/teams" },
-          { name: path.endsWith("/report") ? "Membership report" : "Members" },
+          {
+            name: path.endsWith("/report")
+              ? "Membership report"
+              : path.startsWith("/admin/positions")
+                ? "Positions"
+                : path.startsWith("/admin/access-review")
+                  ? "Access review"
+                  : "Members",
+          },
         ]
       : path.startsWith("/crm")
         ? [

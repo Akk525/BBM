@@ -135,6 +135,18 @@ export async function revokeAllForMember(memberId: string): Promise<void> {
   await db.delete(session).where(eq(session.memberId, memberId));
 }
 
+/** Revokes every session for a member inside the caller's transaction (used by archival). */
+export async function revokeAllForMemberTx(
+  tx: Pick<typeof db, "delete">,
+  memberId: string,
+): Promise<number> {
+  const removed = await tx
+    .delete(session)
+    .where(eq(session.memberId, memberId))
+    .returning({ id: session.id });
+  return removed.length;
+}
+
 export async function revokeForWalletIdentity(walletIdentityId: string): Promise<void> {
   await db.delete(session).where(eq(session.walletIdentityId, walletIdentityId));
 }

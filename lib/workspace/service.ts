@@ -34,6 +34,7 @@ import {
   scopeReadableProjects,
 } from "@/lib/authz/policy";
 import { assertReviewDateEditable } from "@/lib/meetings/review-integrity";
+import { captureProjectMembershipChange } from "@/lib/progression/capture";
 import { scopeReadableProjectTasks } from "@/lib/tasks/project-scope";
 import { findReadableTask } from "@/lib/tasks/service";
 import { redactTaskProvenance, taskSourceVisible } from "@/lib/tasks/visibility";
@@ -266,6 +267,7 @@ export async function saveProject(memberId: string, input: unknown, id?: string)
       .set({ createdBy: memberId })
       .where(and(eq(projectTeam.projectId, projectId), eq(projectTeam.teamId, data.teamId)));
     await tx.insert(projectMembership).values({ projectId, memberId, role: "lead" });
+    await captureProjectMembershipChange(tx, memberId, memberId, projectId, null, "lead");
     await recordWorkspaceActivity(tx, memberId, "project", projectId, "created", {
       teamId: { previous: null, next: data.teamId },
     });
@@ -365,6 +367,14 @@ export async function setProjectMember(
           target: [projectMembership.projectId, projectMembership.memberId],
           set: { role },
         });
+    await captureProjectMembershipChange(
+      tx,
+      memberId,
+      targetId,
+      projectId,
+      existing?.role ?? null,
+      role === "none" ? null : role,
+    );
     if (role === "none" || role === "viewer") {
       const cleared = await tx
         .update(projectTask)

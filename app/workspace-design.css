@@ -2044,3 +2044,112 @@ input[type="checkbox"] {
   color: var(--ink);
   border-color: var(--line);
 }
+
+/* Slice 05: member progression and institutional history */
+.history-list {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-raised);
+}
+.history-item {
+  display: grid;
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--line);
+}
+.history-item:first-child {
+  border-top: 0;
+}
+.history-item-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 12px;
+  min-width: 0;
+}
+.history-item-main strong {
+  overflow-wrap: anywhere;
+}
+.history-item-main > small,
+.history-provenance small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.history-dates {
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.history-provenance {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.history-roles {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0 0 0 14px;
+  list-style: none;
+  border-left: 2px solid var(--line);
+}
+.history-roles > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 12px;
+}
+.history-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.boundary-field {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 12px;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.boundary-field legend {
+  padding: 0 4px;
+  font-weight: 500;
+}
+.boundary-semester {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+}
+.field-hint {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.badge-link {
+  text-decoration: none;
+}
+.badge-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius);
+}
+@media (max-width: 760px) {
+  .boundary-semester {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .history-item {
+    padding: 12px;
+  }
+}
+.member-directory td .badge,
+.member-directory td .badge-link {
+  margin: 2px 4px 2px 0;
+}

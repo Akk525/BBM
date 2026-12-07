@@ -8,7 +8,7 @@ import type { PolicyTransaction } from "@/lib/authz/policy";
 export async function recordWorkspaceActivity(
   tx: PolicyTransaction,
   actorId: string,
-  subjectType: "project" | "task" | "meeting" | "decision",
+  subjectType: "project" | "task" | "meeting" | "decision" | "member" | "position",
   subjectId: string,
   verb: string,
   changes: Record<string, { previous: string | null; next: string | null }>,

@@ -1,6 +1,7 @@
 import { db } from "@/db/client";
 import { member, projectTask, team, teamMembership, walletIdentity } from "@/db/schema";
 import { OPERATIONS_TEAM_SLUG } from "@/lib/authz/board";
+import { captureTeamMembershipChange } from "@/lib/progression/capture";
 import { recordWorkspaceActivity } from "@/lib/workspace/audit";
 import { and, asc, count, countDistinct, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -142,11 +143,33 @@ export async function setTeamAccess(
       .from(team)
       .where(eq(team.id, teamId));
     if (!target || !chosenTeam) throw new TeamAdminError("not_found", 404);
+    // Read under the target member lock so history capture sees the authoritative previous role.
+    const [current] = await tx
+      .select({ role: teamMembership.role })
+      .from(teamMembership)
+      .where(and(eq(teamMembership.memberId, targetMemberId), eq(teamMembership.teamId, teamId)));
+    const previous = current?.role ?? null;
+    const recordChange = async () => {
+      await captureTeamMembershipChange(tx, actorId, targetMemberId, teamId, previous, role);
+      if (previous !== role)
+        await recordWorkspaceActivity(
+          tx,
+          actorId,
+          "member",
+          targetMemberId,
+          "history.team.membership_changed",
+          {
+            teamId: { previous: teamId, next: teamId },
+            role: { previous, next: role },
+          },
+        );
+    };
 
     if (role === null) {
       await tx
         .delete(teamMembership)
         .where(and(eq(teamMembership.memberId, targetMemberId), eq(teamMembership.teamId, teamId)));
+      await recordChange();
       const cleared = await tx
         .update(projectTask)
         .set({
@@ -178,5 +201,6 @@ export async function setTeamAccess(
         target: [teamMembership.teamId, teamMembership.memberId],
         set: { role },
       });
+    await recordChange();
   });
 }

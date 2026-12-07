@@ -54,6 +54,8 @@ describe("A17 independent populated upgrade and final schema", () => {
       let before0012: Record<string, string[]> = {};
       let tablesAt0010: string[] = [];
       let tablesAt0011: string[] = [];
+      // Slice 05: the accepted 0012 schema is measured where it ends, before 0013 is applied.
+      let tablesAt0012: string[] = [];
       const tables = async () =>
         (
           await client.query("select tablename from pg_tables where schemaname=$1 order by 1", [
@@ -80,6 +82,7 @@ describe("A17 independent populated upgrade and final schema", () => {
             tablesAt0010.filter((t) => t !== "__drizzle_migrations"),
           );
         }
+        if (index === 13) tablesAt0012 = await tables();
         if (index === 12) {
           // Accepted 0011 is now applied: compare, then add Slice 03 execution rows.
           expect(await snapshotTables(client, schema, Object.keys(before0011))).toEqual(before0011);
@@ -182,7 +185,9 @@ describe("A17 independent populated upgrade and final schema", () => {
       const hashes = (
         await client.query("select count(*)::int n from pg_tables where schemaname=$1", [schema])
       ).rows[0].n;
-      expect(hashes).toBe(31);
+      expect(tablesAt0012.length).toBe(31);
+      // 0013 (Slice 05) adds exactly the eight history tables and nothing else.
+      expect(hashes).toBe(31 + 8);
     } finally {
       await client.query("rollback").catch(() => {});
       await client.query("set search_path to public");

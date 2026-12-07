@@ -1,7 +1,14 @@
 import TeamReportError from "@/app/admin/teams/report/error";
 import TeamReportPage from "@/app/admin/teams/report/page";
 import { db } from "@/db/client";
-import { member, person, team, teamMembership } from "@/db/schema";
+import {
+  member,
+  person,
+  team,
+  teamMembership,
+  teamMembershipPeriod,
+  teamRolePeriod,
+} from "@/db/schema";
 import {
   TeamReportFilterError,
   getTeamMembershipReport,
@@ -137,6 +144,10 @@ describe("Stage 2 membership report", () => {
       setTeamAccess(admin, blake, "00000000-0000-4000-8000-000000000099", "lead"),
     ).rejects.toMatchObject({ code: "not_found" });
     await db.delete(teamMembership);
+    // Slice 05: durable history references verticals restrictively (verticals are permanent and no
+    // application path deletes them). This fixture simulates an empty catalog, so clear it first.
+    await db.delete(teamRolePeriod);
+    await db.delete(teamMembershipPeriod);
     await db.delete(team);
     const report = await getTeamMembershipReport(admin);
     expect(report.teams).toEqual([]);
