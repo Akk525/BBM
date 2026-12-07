@@ -453,4 +453,6 @@ There are no cross-branch dependencies beyond the accepted `14cd018` baseline.
 
 ## 12. Final commit SHA
 
-Recorded in the follow-up documentation commit below.
+Implementation commit: **`cc13facaff46d66058bb19c2f6897c0bfb69df80`** (`cc13fac`) on
+`feat/slice-05-member-progression`, parent `791c008` (design), baseline `14cd018`. This SHA is
+recorded by a documentation-only follow-up commit. Not merged, pushed or deployed.
