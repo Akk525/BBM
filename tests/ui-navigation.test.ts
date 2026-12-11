@@ -133,6 +133,18 @@ describe("navigation built from capabilities", () => {
       { name: "Positions" },
     ]);
     expect(breadcrumbsFor("/")).toEqual([{ name: "Home" }]);
+    expect(breadcrumbsFor("/admin")).toEqual([{ name: "Admin" }]);
+    expect(breadcrumbsFor("/people/positions")).toEqual([
+      { name: "People", href: "/people" },
+      { name: "Positions" },
+    ]);
+    expect(breadcrumbsFor("/people/positions/p1")).toEqual([
+      { name: "People", href: "/people" },
+      { name: "Positions", href: "/people/positions" },
+      { name: "Position" },
+    ]);
+    expect(breadcrumbsFor("/crm/opportunities")).toEqual([{ name: "Deals" }]);
+    expect(breadcrumbsFor("/nowhere")).toEqual([{ name: "Home" }]);
   });
 
   it("moves the theme into the account menu and keeps the search entry point", () => {

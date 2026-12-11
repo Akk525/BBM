@@ -20,7 +20,7 @@ type Params = {
   team?: string;
   lifecycle?: string;
   role?: string;
-  peek?: string;
+  peek?: string | string[];
 };
 const VIEWS: { id: View; label: string }[] = [
   { id: "members", label: "Members" },
@@ -83,6 +83,7 @@ const memberRow = (row: MemberRow, scope?: string): TableRow => ({
 export default async function PeoplePage({ searchParams }: { searchParams?: Promise<Params> }) {
   const principal = await requirePagePrincipal();
   const params = (await searchParams) ?? {};
+  const peek = typeof params.peek === "string" ? params.peek : undefined;
   const admin = canManageMembers(principal);
   const requested = VIEWS.find((entry) => entry.id === params.view)?.id ?? "members";
   const view: View = requested === "report" && !admin ? "members" : requested;
@@ -136,7 +137,7 @@ export default async function PeoplePage({ searchParams }: { searchParams?: Prom
     }
     const { teams, rows, counts, filters, roles } = report;
     const filtered = Boolean(filters.team || filters.role);
-    const peeked = rows.filter((row) => row.memberId === params.peek?.split(":")[0]);
+    const peeked = rows.filter((row) => row.memberId === peek?.split(":")[0]);
     return (
       <main className="workspace-shell">
         <div className="workspace-content">
@@ -294,7 +295,7 @@ export default async function PeoplePage({ searchParams }: { searchParams?: Prom
           ),
         )
       : result.rows;
-  const peekedId = params.peek?.split(":")[0];
+  const peekedId = peek?.split(":")[0];
   const peeked = rows.find((row) => row.id === peekedId);
   const columns = ["Name", "Verticals", "Current positions"];
   const groups =

@@ -132,15 +132,18 @@ const ADMIN: Record<string, string> = {
 };
 
 export function breadcrumbsFor(path: string): Crumb[] {
-  if (path.startsWith("/admin")) {
+  if (path === "/admin" || path.startsWith("/admin/")) {
     const section = Object.keys(ADMIN).find((key) => path === key || path.startsWith(`${key}/`));
-    return [
-      { name: "Admin", href: "/admin/access" },
-      { name: section ? (ADMIN[section] ?? "Admin") : "Admin" },
-    ];
+    if (!section) return [{ name: "Admin" }];
+    return [{ name: "Admin", href: "/admin/access" }, { name: ADMIN[section] ?? "Admin" }];
   }
   const area = AREAS.find((entry) => path === entry.path || path.startsWith(`${entry.path}/`));
   if (!area) return [{ name: path === "/settings" ? "Settings" : "Home" }];
-  if (path === area.path && !area.href) return [{ name: area.name }];
+  if (area.path === "/people/positions") {
+    const parent = { name: "People", href: "/people" };
+    if (path === area.path) return [parent, { name: area.name }];
+    return [parent, { name: area.name, href: area.path }, { name: area.record }];
+  }
+  if (path === area.path) return [{ name: area.name }];
   return [{ name: area.name, href: area.href ?? area.path }, { name: area.record }];
 }

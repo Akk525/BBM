@@ -85,7 +85,7 @@ export function DataTable({
                 key={row.id}
                 data-row-id={row.id}
                 tabIndex={index === focus ? 0 : -1}
-                aria-selected={peeked === row.id}
+                aria-current={peeked === row.id ? "true" : undefined}
                 onFocus={() => setFocus(index)}
                 onKeyDown={(event) => onKeyDown(event, index)}
                 onClick={(event) => {

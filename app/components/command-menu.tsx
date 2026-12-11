@@ -53,11 +53,12 @@ export function CommandMenu({
   useEffect(() => {
     const q = query.trim();
     setActive(0);
+    setResults([]);
     if (q.length < 2) {
-      setResults([]);
       setStatus("idle");
       return;
     }
+    setStatus("loading");
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       setStatus("loading");
@@ -127,7 +128,10 @@ export function CommandMenu({
               aria-label="Search people, projects, meetings and pages"
               placeholder="Search people, projects, meetings…"
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => {
+                setResults([]);
+                setQuery(event.target.value);
+              }}
               onKeyDown={(event) => {
                 if (event.key === "ArrowDown" || event.key === "ArrowUp") {
                   event.preventDefault();

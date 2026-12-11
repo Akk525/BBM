@@ -37,8 +37,8 @@ export default async function TeamAccessPage({
           <p>Select a member to add a vertical assignment or change a role.</p>
           <p>
             Only organization administrators can change vertical assignments. A vertical role is
-            either Member or Lead. Organization permissions are shown in the member directory and
-            are not changed here.
+            either Member or Lead. Organization permissions are shown here for reference and are not
+            changed here.
           </p>
           <p>
             Operations / Partnerships membership grants relationship read access; its Lead role also

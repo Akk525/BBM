@@ -198,7 +198,7 @@
   outline: 2px solid var(--focus);
   outline-offset: -2px;
 }
-.interactive-table tbody tr[aria-selected="true"] {
+.interactive-table tbody tr[aria-current="true"] {
   background: var(--accent-soft);
 }
 .row-primary {
@@ -380,12 +380,23 @@
   margin-top: 0;
   padding-top: 12px;
 }
+/* The close button floats over the first row of the drawer; keep the command trigger clear of it. */
+.mobile-sidebar .command-trigger {
+  width: calc(100% - 38px);
+}
+.mobile-sidebar .nav-group:first-child {
+  padding-right: 0;
+}
+.account-menu-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 /* Record pages: main content first, properties rail second on narrow screens. */
 @media (max-width: 760px) {
-  .relationship-layout > .relationship-properties {
+  .record-page .relationship-layout > .relationship-properties {
     order: 1;
   }
-  .relationship-layout > .relationship-main {
+  .record-page .relationship-layout > .relationship-main {
     order: 0;
   }
 }

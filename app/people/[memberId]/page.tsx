@@ -144,13 +144,14 @@ export default async function MemberProfilePage({
   searchParams,
 }: {
   params: Promise<{ memberId: string }>;
-  searchParams?: Promise<{ tab?: string }>;
+  searchParams?: Promise<{ tab?: string | string[] }>;
 }) {
   const p = await requirePagePrincipal();
   const { memberId } = await params;
   const profile = await recordOr404(() => getMemberProfile(p.memberId, memberId));
   const tabIds = ["overview", "positions", "history", ...(profile.personal ? ["lifecycle"] : [])];
-  const requestedTab = (await searchParams)?.tab ?? "overview";
+  const rawTab = (await searchParams)?.tab;
+  const requestedTab = typeof rawTab === "string" ? rawTab : "overview";
   const tab = tabIds.includes(requestedTab) ? requestedTab : "overview";
   const base = `/people/${profile.member.id}`;
   const ongoing = (entry: { interval: { end: { state: string } } }) =>
@@ -397,11 +398,13 @@ export default async function MemberProfilePage({
                   {profile.canManage ? (
                     <div className="history-actions">
                       <LifecycleForm memberId={profile.member.id} record={entry} />
-                      <DeleteInErrorForm
-                        operation="delete_lifecycle"
-                        hidden={{ id: entry.id }}
-                        context={`the ${entry.stage} lifecycle entry`}
-                      />
+                      <MoreActions label={`More actions for the ${entry.stage} lifecycle entry`}>
+                        <DeleteInErrorForm
+                          operation="delete_lifecycle"
+                          hidden={{ id: entry.id }}
+                          context={`the ${entry.stage} lifecycle entry`}
+                        />
+                      </MoreActions>
                     </div>
                   ) : null}
                 </li>

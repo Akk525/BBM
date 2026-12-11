@@ -140,6 +140,13 @@ describe("Slice 05 member surfaces", () => {
     expect(leaderView).toContain('name="lifecycle"');
   });
 
+  it("renders the directory when peek is repeated in the query string", async () => {
+    const html = await as(plain, () =>
+      PeoplePage({ searchParams: Promise.resolve({ peek: ["a", "b"] }) }),
+    );
+    expect(html).toContain("Target");
+  });
+
   it("rejects an unauthorized lifecycle filter without leaking results", async () => {
     const html = await as(plain, () =>
       PeoplePage({ searchParams: Promise.resolve({ lifecycle: "inactive" }) }),
