@@ -215,4 +215,13 @@ describe("Stage 2 membership report", () => {
     const plain = renderToStaticMarkup(await PeoplePage({ searchParams: Promise.resolve({}) }));
     expect(plain).not.toContain('href="/people?view=report"');
   });
+
+  it("gives each report row a unique id and highlights only the peeked assignment", async () => {
+    const html = renderToStaticMarkup(await report({ peek: `${avery}:${research}` }));
+    const ids = [...html.matchAll(/data-row-id="([^"]+)"/g)].map((match) => match[1]);
+    expect(ids).toContain(`${avery}:${development}`);
+    expect(ids).toContain(`${avery}:${research}`);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(html).toContain("Synthetic Avery");
+  });
 });

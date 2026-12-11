@@ -70,8 +70,8 @@ function Positions({ row }: { row: MemberRow }) {
     <span className="muted">None</span>
   );
 }
-const memberRow = (row: MemberRow): TableRow => ({
-  id: row.id,
+const memberRow = (row: MemberRow, scope?: string): TableRow => ({
+  id: scope ? `${row.id}:${scope}` : row.id,
   href: `/people/${row.id}`,
   cells: [
     <Person key="n" row={row} />,
@@ -86,7 +86,7 @@ export default async function PeoplePage({ searchParams }: { searchParams?: Prom
   const admin = canManageMembers(principal);
   const requested = VIEWS.find((entry) => entry.id === params.view)?.id ?? "members";
   const view: View = requested === "report" && !admin ? "members" : requested;
-  const keep = { q: params.q, team: params.team };
+  const keep = { q: params.q, team: params.team, lifecycle: params.lifecycle };
   const tabs = (
     <SectionTabs
       label="People views"
@@ -136,7 +136,7 @@ export default async function PeoplePage({ searchParams }: { searchParams?: Prom
     }
     const { teams, rows, counts, filters, roles } = report;
     const filtered = Boolean(filters.team || filters.role);
-    const peeked = rows.filter((row) => row.memberId === params.peek);
+    const peeked = rows.filter((row) => row.memberId === params.peek?.split(":")[0]);
     return (
       <main className="workspace-shell">
         <div className="workspace-content">
@@ -191,7 +191,7 @@ export default async function PeoplePage({ searchParams }: { searchParams?: Prom
               columns={["Member", "Vertical", "Role", "Joined (UTC)"]}
               peek
               rows={rows.map((row) => ({
-                id: row.memberId,
+                id: `${row.memberId}:${row.teamId}`,
                 href: `/people/${row.memberId}`,
                 cells: [
                   <Person key="n" row={{ displayName: row.memberName }} />,
@@ -225,8 +225,8 @@ export default async function PeoplePage({ searchParams }: { searchParams?: Prom
             />
           )}
           <p className="table-count">
-            {rows.length} assignments shown · active members only · a member can hold several
-            assignments
+            {rows.length} {rows.length === 1 ? "assignment" : "assignments"} shown · active members
+            only · a member can hold several assignments
           </p>
           {peeked[0] ? (
             <PeekPanel
@@ -237,7 +237,7 @@ export default async function PeoplePage({ searchParams }: { searchParams?: Prom
             >
               <dl>
                 {peeked.map((row) => (
-                  <div key={row.teamId} style={{ display: "contents" }}>
+                  <div key={row.teamId} className="peek-pair">
                     <dt>{row.teamName}</dt>
                     <dd>{row.role === "lead" ? "Lead" : "Member"}</dd>
                   </div>
@@ -294,7 +294,8 @@ export default async function PeoplePage({ searchParams }: { searchParams?: Prom
           ),
         )
       : result.rows;
-  const peeked = rows.find((row) => row.id === params.peek);
+  const peekedId = params.peek?.split(":")[0];
+  const peeked = rows.find((row) => row.id === peekedId);
   const columns = ["Name", "Verticals", "Current positions"];
   const groups =
     view === "by-vertical"
@@ -375,7 +376,7 @@ export default async function PeoplePage({ searchParams }: { searchParams?: Prom
                 label={group.name}
                 columns={columns}
                 peek
-                rows={group.rows.map(memberRow)}
+                rows={group.rows.map((row) => memberRow(row, group.id))}
               />
             </section>
           ))
@@ -387,7 +388,7 @@ export default async function PeoplePage({ searchParams }: { searchParams?: Prom
             label="People"
             columns={columns}
             peek
-            rows={rows.map(memberRow)}
+            rows={rows.map((row) => memberRow(row))}
           />
         )}
         <p className="table-count">
