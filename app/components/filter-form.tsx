@@ -1,35 +1,75 @@
 "use client";
 import { MixerHorizontalIcon } from "@radix-ui/react-icons";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useTransition } from "react";
+import { type FormEvent, type ReactNode, useEffect, useRef, useTransition } from "react";
+
 export function FilterForm({
   children,
   action,
   compact = false,
-}: { children: ReactNode; action: string; compact?: boolean }) {
+  live = false,
+}: { children: ReactNode; action: string; compact?: boolean; live?: boolean }) {
   const [pending, startTransition] = useTransition();
   const router = useRouter();
+  const form = useRef<HTMLFormElement>(null);
+  const timer = useRef<number | undefined>(undefined);
+
+  const apply = () => {
+    if (!form.current) return;
+    const params = new URLSearchParams();
+    for (const [name, value] of new FormData(form.current)) {
+      if (typeof value === "string" && value !== "") params.append(name, value);
+    }
+    const query = params.toString();
+    startTransition(() =>
+      router.replace(`${action}${query ? `?${query}` : ""}`, { scroll: false }),
+    );
+  };
+
+  useEffect(() => {
+    if (!live) return;
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement;
+      if (event.key !== "/" || target.closest("input, textarea, select, [contenteditable]")) return;
+      const search = form.current?.querySelector<HTMLInputElement>('input[type="search"]');
+      if (!search) return;
+      event.preventDefault();
+      search.focus();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [live]);
+
+  const onChange = (event: FormEvent<HTMLFormElement>) => {
+    if (!live) return;
+    window.clearTimeout(timer.current);
+    const delay = (event.target as HTMLElement).tagName === "INPUT" ? 250 : 0;
+    timer.current = window.setTimeout(apply, delay);
+  };
+
   return (
     <form
+      ref={form}
       className={compact ? "inline-filters" : "filter-bar"}
       method="get"
       action={action}
+      onChange={onChange}
       onSubmit={(event) => {
         event.preventDefault();
-        const params = new URLSearchParams();
-        for (const [name, value] of new FormData(event.currentTarget)) {
-          if (typeof value === "string") params.append(name, value);
-        }
-        startTransition(() => router.push(`${action}?${params.toString()}`, { scroll: false }));
+        apply();
       }}
       aria-busy={pending}
     >
-      <span className={compact ? "sr-only" : "filter-label"}>
+      <span className={compact || live ? "sr-only" : "filter-label"}>
         <MixerHorizontalIcon aria-hidden="true" />
         Filters
       </span>
       {children}
-      <button className="button button-secondary" type="submit" disabled={pending}>
+      <button
+        className={`button button-secondary${live ? " sr-only" : ""}`}
+        type="submit"
+        disabled={pending}
+      >
         {pending ? "Applying…" : "Apply filters"}
       </button>
     </form>
