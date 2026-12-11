@@ -69,7 +69,7 @@ New members see everything that is open to members from day one (decision B); Ho
 ```
 Search or jump to…                ⌘K
 Home
-My Work                           (open count)
+My Work                           (open count from Phase 5)
 Records
   People
   Organizations                   CRM access
@@ -129,7 +129,7 @@ not bordered boxes. The Overview tab shows what matters now; heavy sections get 
 
 | Record | Tabs |
 | --- | --- |
-| Person | Overview · Verticals & projects · Positions & history · Activity |
+| Person | Overview · Positions · History · Lifecycle (only when the viewer may see it). Activity waits for a permission-scoped person activity read. |
 | Organization | Overview · Contacts · Deals · Projects · Activity |
 | Deal | Overview · Activity |
 | Project | Overview · Tasks · Milestones & updates · Relationships · Activity |
@@ -146,7 +146,7 @@ persist in the URL. Clicking a row opens a **peek** (right-side panel with the r
 properties, the primary actions and "Open full page"); the peek is addressable by URL so it can be
 shared. Views are a fixed, code-defined set per table; user-defined saved views are roadmap 7.
 
-People views: **All · By vertical · Leads · Report**. Report shows the assignment, distinct-member
+People views: **Members · By vertical · Leads · Everyone · Report**. Everyone keeps Slice 05's former-member directory; Report is administrators only. Report shows the assignment, distinct-member
 and lead counts for the current filters above the table. It replaces `/admin/teams/report` and
 uses the same SQL-backed report function.
 
@@ -185,10 +185,11 @@ replacing it.
 | `CommandMenu` | ⌘K: jump to any sidebar destination; search names of People, Projects, Organizations, Deals and Meetings the user can read | new, Radix dialog; server route over scoped services |
 | `RecordPage`, `RecordTabs` | Record layout A | `workspace-record.tsx` (`WorkspaceRecord`, `RecordSection`), `SectionTabs` |
 | `PropertiesPanel` | Label–value rows, inline edit when permitted | new |
-| `ActivityTimeline` | Actor, verb, target, time from workspace activity; actor is a general descriptor | existing activity reads |
+| `ActivityTimeline` (Phase 2) | Actor, verb, target, time from workspace activity; actor is a general descriptor. Lands with CRM, where scoped activity reads exist. | existing activity reads |
 | `DataTable`, `ViewTabs` | Sort, `/` search, row keyboard navigation, immediate URL filters, count line, views | `workspace-directory.tsx`, `DirectorySearch`, `DirectorySort`, `SectionTabs` |
 | `PeekPanel` | Row peek, URL-addressable, Esc closes, focus returns | Radix dialog |
-| Action tiers | Primary, quiet, destructive with confirmation | `PendingSubmit`, `ConfirmSubmit` |
+| Action tiers | Primary, quiet, destructive with confirmation; rare or destructive row actions sit in a `MoreActions` disclosure | `PendingSubmit`, `ConfirmSubmit` |
+| `AccountMenu` | Settings link and theme, via `@radix-ui/react-dropdown-menu` (the one new dependency) | `theme-selector.tsx` |
 
 Units stay small and single-purpose: the shell does not know about records, `DataTable` does not
 know about peeks (it emits row activation), and pages compose them.
@@ -239,3 +240,5 @@ MCP and agent features (roadmaps 10–11); alumni profiles (roadmap 12).
 - The claude profile's demo database still holds the provisional, rejected `0013`. The user
   approved rebuilding it from the `0012` state with synthetic data before Phase 1 screenshots.
 - Brainstorming mockups live in `.superpowers/`, which is git-ignored.
+- Keep `develop` and the coursework checkout at `14cd018` until the CS348 Stage 3 recording is done; its guide links `/admin/teams` and `/admin/teams/report` on that commit.
+- In Phase 1 the sidebar labels CRM destinations Organizations and Deals while they still link to `/crm` and `/crm/pipeline`; Phase 2 moves the routes.
