@@ -8,35 +8,76 @@ import {
   CheckCircledIcon,
   ChevronRightIcon,
   Cross2Icon,
+  CubeIcon,
   FileTextIcon,
   GearIcon,
   HamburgerMenuIcon,
   HomeIcon,
   IdCardIcon,
-  PersonIcon,
-  ReaderIcon,
+  LayersIcon,
+  LockClosedIcon,
+  MagnifyingGlassIcon,
+  TargetIcon,
   ViewVerticalIcon,
 } from "@radix-ui/react-icons";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type ReactNode, useState } from "react";
-import { ThemeSelector } from "./theme-selector";
-import { Avatar } from "./ui";
+import { AccountMenu } from "./account-menu";
+import {
+  type IconName,
+  type Navigation as NavigationModel,
+  activeHref,
+  breadcrumbsFor,
+  buildNavigation,
+} from "./navigation-model";
+
 export type { ShellIdentity };
-function Navigation({ identity, close }: { identity: ShellIdentity; close?: () => void }) {
-  const path = usePathname();
-  const link = (href: string, label: string, icon: ReactNode, active: boolean) => (
+
+const ICONS: Record<Exclude<IconName, "pinned">, ReactNode> = {
+  home: <HomeIcon />,
+  work: <CheckCircledIcon />,
+  people: <IdCardIcon />,
+  organizations: <CubeIcon />,
+  deals: <TargetIcon />,
+  projects: <BackpackIcon />,
+  meetings: <ChatBubbleIcon />,
+  verticals: <LayersIcon />,
+  calendar: <CalendarIcon />,
+  documents: <FileTextIcon />,
+  admin: <LockClosedIcon />,
+  settings: <GearIcon />,
+};
+
+function Sidebar({
+  identity,
+  model,
+  active,
+  onSearch,
+  close,
+}: {
+  identity: ShellIdentity;
+  model: NavigationModel;
+  active: string | null;
+  onSearch: () => void;
+  close?: () => void;
+}) {
+  const link = (entry: NavigationModel["footer"][number]) => (
     <Link
-      className="sidebar-link"
-      href={href}
-      title={label}
-      aria-label={label}
-      aria-current={active ? "page" : undefined}
+      key={entry.href}
+      className={`sidebar-link${entry.icon === "pinned" ? " sidebar-pinned" : ""}`}
+      href={entry.href}
+      title={entry.label}
+      aria-current={active === entry.href ? "page" : undefined}
       onClick={close}
     >
-      {icon}
-      <span>{label}</span>
+      {entry.icon === "pinned" ? (
+        <span className="nav-pinned-dot" aria-hidden="true" />
+      ) : (
+        ICONS[entry.icon]
+      )}
+      <span>{entry.label}</span>
     </Link>
   );
   return (
@@ -54,123 +95,29 @@ function Navigation({ identity, close }: { identity: ShellIdentity; close?: () =
           BoilerBlockchain<small>Workspace</small>
         </span>
       </Link>
+      <button className="command-trigger" type="button" onClick={onSearch}>
+        <MagnifyingGlassIcon aria-hidden="true" />
+        <span>Search or jump to…</span>
+        <kbd>⌘K</kbd>
+      </button>
       <nav aria-label="Main navigation">
-        <div className="nav-group">
-          <p className="nav-heading">Personal</p>
-          {link("/", "Overview", <HomeIcon />, path === "/")}
-          {link("/work", "My Work", <CheckCircledIcon />, path === "/work")}
-        </div>
-        <div className="nav-group">
-          <p className="nav-heading">Organization</p>
-          {link("/people", "Members", <IdCardIcon />, path.startsWith("/people"))}
-          {link("/teams", "Verticals", <PersonIcon />, path.startsWith("/teams"))}
-          {link("/projects", "Projects", <BackpackIcon />, path.startsWith("/projects"))}
-          {identity.crm
-            ? link("/crm", "Relationships", <ReaderIcon />, path.startsWith("/crm"))
-            : null}
-          {link("/calendar", "Calendar", <CalendarIcon />, path.startsWith("/calendar"))}
-        </div>
-        <div className="nav-group">
-          <p className="nav-heading">Knowledge</p>
-          {link(
-            "/meetings",
-            "Meetings & Decisions",
-            <ChatBubbleIcon />,
-            path.startsWith("/meetings"),
-          )}
-          {link("/documents", "Documents", <FileTextIcon />, path.startsWith("/documents"))}
-        </div>
-        {identity.admin ? (
-          <div className="nav-group">
-            <p className="nav-heading">Management</p>
-            {link("/admin/access", "Administration", <PersonIcon />, path.startsWith("/admin"))}
+        {model.sections.map((section) => (
+          <div className="nav-group" key={section.id}>
+            {section.heading ? <p className="nav-heading">{section.heading}</p> : null}
+            {section.items.map(link)}
           </div>
-        ) : null}
+        ))}
       </nav>
-      {identity.teams.length > 0 ? (
-        <div className="nav-group team-context">
-          <p className="nav-heading">Your verticals</p>
-          {identity.teams.map((team) => (
-            <div
-              className="sidebar-team"
-              key={team.name}
-              title={
-                team.name === "Education"
-                  ? "Internal instructors and teaching assistants"
-                  : undefined
-              }
-            >
-              <span>{team.name}</span>
-              <small>{team.role}</small>
-            </div>
-          ))}
-        </div>
-      ) : null}
       <div className="sidebar-bottom">
-        {link("/settings", "Settings", <GearIcon />, path === "/settings")}
-        <Link
-          className="sidebar-person"
-          href="/settings"
-          onClick={close}
-          aria-label={`Account settings for ${identity.name}`}
-        >
-          <Avatar name={identity.name} />
-          <span>
-            {identity.name}
-            <small>{identity.permission}</small>
-          </span>
-        </Link>
+        {model.footer.map(link)}
+        <AccountMenu name={identity.name} permission={identity.permission} onNavigate={close} />
       </div>
     </>
   );
 }
-function Breadcrumbs() {
-  const path = usePathname();
-  const module = [
-    { path: "/work", name: "My Work", record: "Work" },
-    { path: "/people/positions", name: "Positions", record: "Position" },
-    { path: "/people", name: "Members", record: "Member" },
-    { path: "/teams", name: "Verticals", record: "Vertical" },
-    { path: "/projects", name: "Projects", record: "Project" },
-    { path: "/calendar", name: "Calendar", record: "Event" },
-    { path: "/meetings", name: "Meetings & Decisions", record: "Meeting" },
-    { path: "/documents", name: "Documents", record: "Document" },
-  ].find((item) => path === item.path || path.startsWith(`${item.path}/`));
-  const crumbs = module
-    ? path === module.path
-      ? [{ name: "Workspace", href: "/" }, { name: module.name }]
-      : [{ name: module.name, href: module.path }, { name: module.record }]
-    : path.startsWith("/admin")
-      ? [
-          { name: "Administration", href: "/admin/access" },
-          {
-            name: path.endsWith("/report")
-              ? "Membership report"
-              : path.startsWith("/admin/positions")
-                ? "Positions"
-                : path.startsWith("/admin/access-review")
-                  ? "Access review"
-                  : "Members",
-          },
-        ]
-      : path.startsWith("/crm")
-        ? [
-            { name: "Relationships", href: "/crm" },
-            {
-              name:
-                path === "/crm"
-                  ? "Organizations"
-                  : path === "/crm/pipeline"
-                    ? "Pipeline"
-                    : path.includes("/opportunities/")
-                      ? "Opportunity"
-                      : "Organization",
-            },
-          ]
-        : [
-            { name: "Workspace", href: "/" },
-            { name: path === "/settings" ? "Settings" : "Overview" },
-          ];
+
+function Breadcrumbs({ path }: { path: string }) {
+  const crumbs = breadcrumbsFor(path);
   return (
     <nav className="breadcrumbs" aria-label="Breadcrumb">
       <ol>
@@ -188,32 +135,32 @@ function Breadcrumbs() {
     </nav>
   );
 }
+
 export function AppShell({
   identity,
   children,
 }: { identity: ShellIdentity | null; children?: ReactNode }) {
-  const path = usePathname();
+  const path = usePathname() ?? "/";
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const [, setSearchOpen] = useState(false);
   if (!identity || path === "/login" || path === "/access-request") return children;
+  const model = buildNavigation(identity);
+  const active = activeHref(model, path);
+  const openSearch = () => {
+    setOpen(false);
+    setSearchOpen(true);
+  };
   return (
     <div
       className={`app-frame${collapsed ? " sidebar-collapsed" : ""}`}
-      data-view={
-        path === "/"
-          ? "overview"
-          : path.startsWith("/admin")
-            ? "administration"
-            : path.startsWith("/crm")
-              ? "relationships"
-              : path.split("/")[1]
-      }
+      data-view={path === "/" ? "overview" : path.split("/")[1]}
     >
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>
       <aside className="app-sidebar">
-        <Navigation identity={identity} />
+        <Sidebar identity={identity} model={model} active={active} onSearch={openSearch} />
       </aside>
       <div className="app-body">
         <header className="app-topbar">
@@ -252,21 +199,17 @@ export function AppShell({
                     <Cross2Icon />
                   </button>
                 </Dialog.Close>
-                <Navigation identity={identity} close={() => setOpen(false)} />
+                <Sidebar
+                  identity={identity}
+                  model={model}
+                  active={active}
+                  onSearch={openSearch}
+                  close={() => setOpen(false)}
+                />
               </Dialog.Content>
             </Dialog.Portal>
           </Dialog.Root>
-          <Breadcrumbs />
-          <div className="topbar-end">
-            <ThemeSelector />
-            <Link
-              className="topbar-account"
-              href="/settings"
-              aria-label={`Account settings for ${identity.name}`}
-            >
-              <Avatar name={identity.name} />
-            </Link>
-          </div>
+          <Breadcrumbs path={path} />
         </header>
         <div id="main-content" tabIndex={-1}>
           {children}

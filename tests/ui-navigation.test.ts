@@ -1,67 +1,147 @@
-import { AppShell, type ShellIdentity } from "@/app/components/app-shell";
+import { AppShell } from "@/app/components/app-shell";
+import {
+  activeHref,
+  breadcrumbsFor,
+  buildNavigation,
+  commandDestinations,
+} from "@/app/components/navigation-model";
+import type { ShellIdentity } from "@/lib/workspace/shell-identity";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const navigation = vi.hoisted(() => ({ path: "/" }));
-vi.mock("next/navigation", () => ({ usePathname: () => navigation.path }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => navigation.path,
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+}));
 afterEach(() => {
   navigation.path = "/";
 });
-const member: ShellIdentity = {
-  name: "Synthetic member",
+
+const newcomer: ShellIdentity = {
+  name: "Synthetic newcomer",
   permission: "member",
   admin: false,
   crm: false,
   board: false,
-  teams: [
-    { id: "education", name: "Education", role: "member" },
-    { id: "research", name: "Research", role: "lead" },
-  ],
+  teams: [],
   projects: [],
 };
-function render(identity: ShellIdentity | null) {
-  return renderToStaticMarkup(
+const operator: ShellIdentity = {
+  ...newcomer,
+  name: "Synthetic operator",
+  crm: true,
+  board: true,
+  teams: [{ id: "t-ops", name: "Operations / Partnerships", role: "lead" }],
+  projects: [{ id: "p-portal", name: "Sponsor Portal", role: "lead" }],
+};
+const administrator: ShellIdentity = { ...operator, permission: "administrator", admin: true };
+
+const render = (identity: ShellIdentity | null) =>
+  renderToStaticMarkup(
     createElement(AppShell, { identity }, createElement("main", null, "Content")),
   );
-}
-describe("workspace navigation capabilities", () => {
-  it("shows multiple team memberships without exposing unauthorized links", () => {
-    const html = render(member);
-    expect(html).toContain("Internal instructors and teaching assistants");
-    expect(html).toContain("Research");
-    expect(html).not.toContain('href="/admin/access"');
-    expect(html).not.toContain('href="/crm"');
-    for (const route of ["/work", "/teams", "/projects", "/calendar", "/meetings", "/documents"]) {
-      expect(html).toContain(`href="${route}"`);
-    }
-    expect(html).toContain("Overview");
+const hrefs = (identity: ShellIdentity) =>
+  commandDestinations(buildNavigation(identity)).map((entry) => entry.href);
+
+describe("navigation built from capabilities", () => {
+  it("gives a new member the member-open destinations and nothing else", () => {
+    expect(hrefs(newcomer)).toEqual([
+      "/",
+      "/work",
+      "/people",
+      "/projects",
+      "/meetings",
+      "/teams",
+      "/calendar",
+      "/documents",
+      "/settings",
+    ]);
+    const html = render(newcomer);
+    expect(html).not.toContain("My projects");
+    expect(html).toContain("All verticals");
+    expect(html).not.toContain('href="/crm');
+    expect(html).not.toContain('href="/admin');
   });
-  it("shows administration and CRM only for their supplied capabilities", () => {
-    const html = render({ ...member, permission: "administrator", admin: true, crm: true });
-    expect(html).toContain('href="/admin/access"');
-    expect(html).not.toContain('href="/admin/access/report"');
-    expect(html).toContain('href="/crm"');
-    expect(html).toContain("Relationships");
-    expect(html).toContain("Administration");
-    expect(html).not.toContain("BUM");
-    const leadership = render({ ...member, permission: "leadership", crm: true });
-    expect(leadership).toContain('href="/crm"');
-    expect(leadership).not.toContain('href="/admin/access"');
+
+  it("adds CRM destinations, pinned projects and verticals for an Operations project lead", () => {
+    expect(hrefs(operator)).toEqual([
+      "/",
+      "/work",
+      "/people",
+      "/crm",
+      "/crm/pipeline",
+      "/projects",
+      "/meetings",
+      "/projects/p-portal",
+      "/teams/t-ops",
+      "/teams",
+      "/calendar",
+      "/documents",
+      "/settings",
+    ]);
+    const html = render(operator);
+    expect(html).toContain("Organizations");
+    expect(html).toContain("Deals");
+    expect(html).toContain("My projects");
+    expect(html).not.toContain("Relationships");
   });
-  it("keeps contextual pipeline and report routes under their parent navigation items", () => {
-    for (const [path, parent] of [
-      ["/crm/pipeline", "/crm"],
-      ["/admin/access/report", "/admin/access"],
-    ] as const) {
-      navigation.path = path;
-      const html = render({ ...member, permission: "administrator", admin: true, crm: true });
-      const active = html.match(/<a[^>]*aria-current="page"[^>]*>/g) ?? [];
-      expect(active).toHaveLength(1);
-      expect(active[0]).toContain(`href="${parent}"`);
-      expect(html).not.toContain(`href="${path}"`);
-    }
+
+  it("shows Admin only to administrators", () => {
+    expect(hrefs(administrator)).toContain("/admin/access");
+    expect(hrefs(operator)).not.toContain("/admin/access");
   });
+
+  it("marks exactly one destination active, preferring the most specific", () => {
+    const nav = buildNavigation(administrator);
+    expect(activeHref(nav, "/")).toBe("/");
+    expect(activeHref(nav, "/crm/pipeline")).toBe("/crm/pipeline");
+    expect(activeHref(nav, "/crm/opportunities/x")).toBe("/crm/pipeline");
+    expect(activeHref(nav, "/crm/org-1")).toBe("/crm");
+    expect(activeHref(nav, "/projects/p-portal")).toBe("/projects/p-portal");
+    expect(activeHref(nav, "/projects/other")).toBe("/projects");
+    expect(activeHref(nav, "/people/positions/x")).toBe("/people");
+    expect(activeHref(nav, "/admin/positions")).toBe("/admin/access");
+    navigation.path = "/crm/pipeline";
+    const active = render(administrator).match(/<a[^>]*aria-current="page"[^>]*>/g) ?? [];
+    expect(active).toHaveLength(1);
+    expect(active[0]).toContain('href="/crm/pipeline"');
+  });
+
+  it("uses a distinct icon for every primary destination", () => {
+    const { sections, footer } = buildNavigation(administrator);
+    const icons = [...sections.flatMap((section) => section.items), ...footer]
+      .filter((item) => item.icon !== "pinned")
+      .map((item) => item.icon);
+    expect(new Set(icons).size).toBe(icons.length);
+  });
+
+  it("names breadcrumbs after the new areas", () => {
+    expect(breadcrumbsFor("/people/abc")).toEqual([
+      { name: "People", href: "/people" },
+      { name: "Person" },
+    ]);
+    expect(breadcrumbsFor("/crm/pipeline")).toEqual([{ name: "Deals" }]);
+    expect(breadcrumbsFor("/crm/opportunities/x")).toEqual([
+      { name: "Deals", href: "/crm/pipeline" },
+      { name: "Deal" },
+    ]);
+    expect(breadcrumbsFor("/admin/positions")).toEqual([
+      { name: "Admin", href: "/admin/access" },
+      { name: "Positions" },
+    ]);
+    expect(breadcrumbsFor("/")).toEqual([{ name: "Home" }]);
+  });
+
+  it("moves the theme into the account menu and keeps the search entry point", () => {
+    const html = render(newcomer);
+    expect(html).toContain("Search or jump to");
+    expect(html).toContain("Account menu for Synthetic newcomer");
+    expect(html).not.toContain('aria-label="Theme"');
+  });
+
   it("does not render an authenticated shell without an active identity", () => {
     expect(render(null)).toBe("<main>Content</main>");
   });

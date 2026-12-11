@@ -1,0 +1,106 @@
+/* Structure for the UI overhaul. Existing tokens only; no new colors, fonts or radii. */
+.command-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 30px;
+  margin: 4px 0 10px;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-raised);
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.command-trigger:hover {
+  background: var(--hover);
+}
+.command-trigger span {
+  flex: 1;
+  text-align: left;
+}
+.command-trigger kbd,
+.command-kbd {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+.sidebar-collapsed .command-trigger span,
+.sidebar-collapsed .command-trigger kbd {
+  display: none;
+}
+.nav-pinned-dot {
+  width: 6px;
+  height: 6px;
+  margin: 0 4px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex: none;
+}
+.sidebar-pinned span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.account-menu-trigger {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.account-menu-trigger > svg {
+  margin-left: auto;
+  color: var(--muted);
+}
+.account-menu {
+  min-width: 200px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-raised);
+  box-shadow: var(--surface-shadow);
+  z-index: 45;
+}
+.account-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  padding: 5px 8px 5px 26px;
+  position: relative;
+  border-radius: calc(var(--radius) - 2px);
+  color: var(--ink);
+  font-size: 12px;
+  text-decoration: none;
+  outline: none;
+  cursor: pointer;
+}
+.account-menu-item > svg {
+  position: absolute;
+  left: 8px;
+}
+.account-menu-item[data-highlighted] {
+  background: var(--hover);
+}
+.account-menu-indicator {
+  position: absolute;
+  left: 8px;
+  display: inline-flex;
+}
+.account-menu-label {
+  padding: 6px 8px 2px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.account-menu-separator {
+  height: 1px;
+  margin: 4px;
+  background: var(--line);
+}

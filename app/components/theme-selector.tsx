@@ -11,8 +11,12 @@ import { useSyncExternalStore } from "react";
 const getServerSnapshot = (): ThemePreference => "system";
 
 /** Shared between the app toolbar, account settings, and public sign-in pages. */
+export function useThemePreference(): ThemePreference {
+  return useSyncExternalStore(subscribeToTheme, getThemeSnapshot, getServerSnapshot);
+}
+
 export function ThemeSelector() {
-  const preference = useSyncExternalStore(subscribeToTheme, getThemeSnapshot, getServerSnapshot);
+  const preference = useThemePreference();
   return (
     <label className="theme-selector" title={`Theme: ${preference}`}>
       <span className="sr-only">Theme</span>

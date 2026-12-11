@@ -6,6 +6,7 @@ import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import type { ReactNode } from "react";
 import "./globals.css";
 import "./workspace-design.css";
+import "./workspace-structure.css";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import { loadShellIdentity } from "@/lib/workspace/shell-identity";
 import { AppShell } from "./components/app-shell";
