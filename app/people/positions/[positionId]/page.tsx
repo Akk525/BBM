@@ -22,7 +22,7 @@ export default async function PositionHistoryPage({
     <WorkspaceRecord
       title={position.title}
       description="Position history"
-      backHref="/members/positions"
+      backHref="/people/positions"
       backLabel="Positions"
       properties={[
         { label: "Vertical", value: position.teamName ?? "Organization-wide" },
@@ -47,7 +47,7 @@ export default async function PositionHistoryPage({
               <li className="history-item" key={entry.id}>
                 <div className="history-item-main">
                   <strong>
-                    <Link href={`/members/${entry.memberId}`}>{entry.displayName}</Link>
+                    <Link href={`/people/${entry.memberId}`}>{entry.displayName}</Link>
                   </strong>
                   <span className="history-dates">{entry.display}</span>
                   {entry.title !== position.title ? <small>Titled {entry.title}</small> : null}

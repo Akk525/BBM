@@ -76,7 +76,7 @@ export default async function TeamAccessPage({
                             )}
                           </td>
                           <td data-label="Assignments">
-                            <Link className="row-action" href={`/admin/teams?team=${team.id}`}>
+                            <Link className="row-action" href={`/admin/access?team=${team.id}`}>
                               View members
                             </Link>
                           </td>
@@ -94,7 +94,7 @@ export default async function TeamAccessPage({
               <h3>Authorization</h3>
               <p>
                 To add a vertical assignment or change a role, select a member in the{" "}
-                <Link href="/admin/teams">member directory</Link>.
+                <Link href="/admin/access">member directory</Link>.
               </p>
               <p>
                 Only organization administrators can change vertical assignments. A vertical role is

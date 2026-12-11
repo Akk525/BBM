@@ -185,7 +185,7 @@ describe("administrator team access", () => {
 
     const success = await updateTeamAccess(request(target.memberId, operations.id, "lead"));
     expect(success.status).toBe(303);
-    expect(success.headers.get("location")).toBe("https://bum.example.com/admin/teams");
+    expect(success.headers.get("location")).toBe("https://bum.example.com/admin/access");
     const [membership] = await db
       .select()
       .from(teamMembership)

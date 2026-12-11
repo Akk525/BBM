@@ -37,7 +37,7 @@ export default async function PositionsPage() {
                   {positions.map((entry) => (
                     <tr key={entry.id}>
                       <th scope="row">
-                        <Link href={`/members/positions/${entry.id}`}>
+                        <Link href={`/people/positions/${entry.id}`}>
                           <strong>{entry.title}</strong>
                         </Link>
                         {entry.archived ? <Badge tone="warning">Archived</Badge> : null}
@@ -49,7 +49,7 @@ export default async function PositionsPage() {
                             <Link
                               key={holder.memberId}
                               className="badge-link"
-                              href={`/members/${holder.memberId}`}
+                              href={`/people/${holder.memberId}`}
                             >
                               <Badge>{holder.displayName}</Badge>
                             </Link>

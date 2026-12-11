@@ -1,9 +1,9 @@
 import AccessReviewPage from "@/app/admin/access-review/page";
 import AdminPositionsPage from "@/app/admin/positions/page";
-import MemberProfilePage from "@/app/members/[memberId]/page";
-import MembersPage from "@/app/members/page";
-import PositionHistoryPage from "@/app/members/positions/[positionId]/page";
-import PositionsPage from "@/app/members/positions/page";
+import MemberProfilePage from "@/app/people/[memberId]/page";
+import MembersPage from "@/app/people/page";
+import PositionHistoryPage from "@/app/people/positions/[positionId]/page";
+import PositionsPage from "@/app/people/positions/page";
 import { progressionAction } from "@/app/progression-actions";
 import { db } from "@/db/client";
 import { activity, positionAppointment } from "@/db/schema";

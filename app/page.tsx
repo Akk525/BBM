@@ -282,7 +282,7 @@ export default async function Home() {
           ) : null}
           {administration ? (
             <Link
-              href="/admin/teams"
+              href="/admin/access"
               aria-label={`Active members: ${administration.members.length}`}
             >
               <PersonIcon aria-hidden="true" />

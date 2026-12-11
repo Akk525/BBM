@@ -1,4 +1,4 @@
-import { AdministrationNav } from "@/app/admin/teams/administration-nav";
+import { AdministrationNav } from "@/app/admin/access/administration-nav";
 import { ArchivePositionForm, PositionForm } from "@/app/components/progression-forms";
 import { Badge, EmptyState, PageHeader, ScrollRegion } from "@/app/components/ui";
 import { requirePagePrincipal } from "@/lib/authz/guards";
@@ -47,7 +47,7 @@ export default async function AdminPositionsPage() {
                   {positions.map((entry) => (
                     <tr key={entry.id}>
                       <th scope="row">
-                        <Link href={`/members/positions/${entry.id}`}>
+                        <Link href={`/people/positions/${entry.id}`}>
                           <strong>{entry.title}</strong>
                         </Link>
                         {entry.archived ? <Badge tone="warning">Archived</Badge> : null}

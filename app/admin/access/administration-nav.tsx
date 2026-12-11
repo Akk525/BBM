@@ -11,12 +11,12 @@ export function AdministrationNav({
         tabs={[
           {
             label: "Members",
-            href: "/admin/teams",
+            href: "/admin/access",
             active: view === "members" || view === "report",
           },
           {
             label: "Verticals & Access",
-            href: "/admin/teams?view=access",
+            href: "/admin/access?view=access",
             active: view === "access",
           },
           { label: "Positions", href: "/admin/positions", active: view === "positions" },
@@ -29,10 +29,10 @@ export function AdministrationNav({
       />
       {view === "members" || view === "report" ? (
         <nav className="admin-member-nav" aria-label="Member views">
-          <Link href="/admin/teams" aria-current={view === "members" ? "page" : undefined}>
+          <Link href="/admin/access" aria-current={view === "members" ? "page" : undefined}>
             Member directory
           </Link>
-          <Link href="/admin/teams/report" aria-current={view === "report" ? "page" : undefined}>
+          <Link href="/admin/access/report" aria-current={view === "report" ? "page" : undefined}>
             Membership report
           </Link>
         </nav>

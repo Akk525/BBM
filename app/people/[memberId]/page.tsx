@@ -168,7 +168,7 @@ export default async function MemberProfilePage({
     <WorkspaceRecord
       title={profile.member.displayName}
       description="Member history"
-      backHref="/members"
+      backHref="/people"
       backLabel="Members"
       action={
         profile.account && !profile.account.archived ? (
@@ -193,7 +193,7 @@ export default async function MemberProfilePage({
             <li className="history-item" key={entry.id}>
               <div className="history-item-main">
                 <strong>
-                  <Link href={`/members/positions/${entry.positionId}`}>{entry.title}</Link>
+                  <Link href={`/people/positions/${entry.positionId}`}>{entry.title}</Link>
                 </strong>
                 <span className="history-dates">{entry.display}</span>
                 {entry.title !== entry.positionTitle ? (

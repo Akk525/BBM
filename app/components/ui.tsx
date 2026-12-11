@@ -174,7 +174,7 @@ export function Stat({ label, value, hint }: { label: string; value: number; hin
 }
 export function ReportLink() {
   return (
-    <Link className="button button-secondary" href="/admin/teams/report">
+    <Link className="button button-secondary" href="/admin/access/report">
       View membership report <ArrowRightIcon aria-hidden="true" />
     </Link>
   );

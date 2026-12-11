@@ -58,7 +58,7 @@ export function MembershipControl({
       });
       if (
         !response.ok ||
-        (response.redirected && new URL(response.url).pathname !== "/admin/teams")
+        (response.redirected && new URL(response.url).pathname !== "/admin/access")
       )
         throw new Error(
           response.status === 403

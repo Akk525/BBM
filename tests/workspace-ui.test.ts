@@ -1,4 +1,4 @@
-import { TeamAccessTable } from "@/app/admin/teams/team-access-table";
+import { TeamAccessTable } from "@/app/admin/access/team-access-table";
 import OrganizationPage from "@/app/crm/[organizationId]/page";
 import CrmPage from "@/app/crm/page";
 import Home from "@/app/page";
@@ -70,7 +70,7 @@ describe("Slice 2 authorized workspace presentation", () => {
     expect(html).not.toContain("Restricted synthetic partner");
     expect(html).not.toContain("Active relationships");
     expect(html).not.toContain("Active members");
-    expect(html).not.toContain('href="/admin/teams"');
+    expect(html).not.toContain('href="/admin/access"');
     expect(html).not.toContain("New relationship");
   });
 

@@ -1,4 +1,4 @@
-import { AdministrationNav } from "@/app/admin/teams/administration-nav";
+import { AdministrationNav } from "@/app/admin/access/administration-nav";
 import { ArchiveMemberForm } from "@/app/components/progression-forms";
 import { Badge, EmptyState, PageHeader, ScrollRegion } from "@/app/components/ui";
 import { requirePagePrincipal } from "@/lib/authz/guards";
@@ -50,7 +50,7 @@ export default async function AccessReviewPage() {
                   {rows.map((row) => (
                     <tr key={row.id}>
                       <th scope="row">
-                        <Link href={`/members/${row.id}`}>
+                        <Link href={`/people/${row.id}`}>
                           <strong>{row.displayName}</strong>
                         </Link>
                       </th>

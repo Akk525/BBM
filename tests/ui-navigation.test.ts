@@ -28,7 +28,7 @@ describe("workspace navigation capabilities", () => {
     const html = render(member);
     expect(html).toContain("Internal instructors and teaching assistants");
     expect(html).toContain("Research");
-    expect(html).not.toContain('href="/admin/teams"');
+    expect(html).not.toContain('href="/admin/access"');
     expect(html).not.toContain('href="/crm"');
     for (const route of ["/work", "/teams", "/projects", "/calendar", "/meetings", "/documents"]) {
       expect(html).toContain(`href="${route}"`);
@@ -37,20 +37,20 @@ describe("workspace navigation capabilities", () => {
   });
   it("shows administration and CRM only for their supplied capabilities", () => {
     const html = render({ ...member, permission: "administrator", admin: true, crm: true });
-    expect(html).toContain('href="/admin/teams"');
-    expect(html).not.toContain('href="/admin/teams/report"');
+    expect(html).toContain('href="/admin/access"');
+    expect(html).not.toContain('href="/admin/access/report"');
     expect(html).toContain('href="/crm"');
     expect(html).toContain("Relationships");
     expect(html).toContain("Administration");
     expect(html).not.toContain("BUM");
     const leadership = render({ ...member, permission: "leadership", crm: true });
     expect(leadership).toContain('href="/crm"');
-    expect(leadership).not.toContain('href="/admin/teams"');
+    expect(leadership).not.toContain('href="/admin/access"');
   });
   it("keeps contextual pipeline and report routes under their parent navigation items", () => {
     for (const [path, parent] of [
       ["/crm/pipeline", "/crm"],
-      ["/admin/teams/report", "/admin/teams"],
+      ["/admin/access/report", "/admin/access"],
     ] as const) {
       navigation.path = path;
       const html = render({ ...member, permission: "administrator", admin: true, crm: true });

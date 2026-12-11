@@ -37,5 +37,5 @@ export const POST = withOriginCheck(async (request) => {
     throw error;
   }
 
-  return Response.redirect(new URL("/admin/teams", request.url), 303);
+  return Response.redirect(new URL("/admin/access", request.url), 303);
 });

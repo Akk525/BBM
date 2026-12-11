@@ -1,4 +1,4 @@
-import { MembershipControl } from "@/app/admin/teams/membership-control";
+import { MembershipControl } from "@/app/admin/access/membership-control";
 import { Avatar, Badge, SectionTabs } from "@/app/components/ui";
 import { WorkspaceDirectory } from "@/app/components/workspace-directory";
 import { TeamForm } from "@/app/components/workspace-forms";
@@ -126,7 +126,7 @@ export default async function TeamPage({
           title="Members"
           action={
             canManage ? (
-              <Link href={`/admin/teams?team=${teamId}`}>Open Administration</Link>
+              <Link href={`/admin/access?team=${teamId}`}>Open Administration</Link>
             ) : undefined
           }
         >

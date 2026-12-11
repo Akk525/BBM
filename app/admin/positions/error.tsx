@@ -5,7 +5,7 @@ export default function ErrorPage({ reset }: { error: Error; reset: () => void }
     <DataError
       title="Positions unavailable"
       reset={reset}
-      backHref="/admin/teams"
+      backHref="/admin/access"
       backLabel="Back to Administration"
     />
   );

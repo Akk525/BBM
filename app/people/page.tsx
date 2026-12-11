@@ -34,7 +34,7 @@ export default async function MembersPage({ searchParams }: { searchParams?: Pro
   const tab = (target: string) => {
     const next = new URLSearchParams();
     if (target === "all") next.set("view", "all");
-    return `/members${next.size ? `?${next}` : ""}`;
+    return `/people${next.size ? `?${next}` : ""}`;
   };
   return (
     <main className="workspace-shell">
@@ -43,7 +43,7 @@ export default async function MembersPage({ searchParams }: { searchParams?: Pro
           title="Members"
           description="Who is in BoilerBlockchain now, and who has been part of it."
           action={
-            <Link className="button button-secondary" href="/members/positions">
+            <Link className="button button-secondary" href="/people/positions">
               Positions
             </Link>
           }
@@ -68,7 +68,7 @@ export default async function MembersPage({ searchParams }: { searchParams?: Pro
           />
         ) : (
           <>
-            <FilterForm action="/members">
+            <FilterForm action="/people">
               {view === "all" ? <input type="hidden" name="view" value="all" /> : null}
               <label>
                 <span className="sr-only">Search by name</span>
@@ -121,7 +121,7 @@ export default async function MembersPage({ searchParams }: { searchParams?: Pro
                       {result.rows.map((row) => (
                         <tr key={row.id}>
                           <th scope="row">
-                            <Link className="person-cell" href={`/members/${row.id}`}>
+                            <Link className="person-cell" href={`/people/${row.id}`}>
                               <Avatar name={row.displayName} />
                               <strong>{row.displayName}</strong>
                             </Link>

@@ -5,7 +5,7 @@ export default function TeamReportError({ reset }: { error: Error; reset: () => 
     <DataError
       title="Vertical membership report unavailable"
       reset={reset}
-      backHref="/admin/teams"
+      backHref="/admin/access"
       backLabel="Back to team access"
     />
   );

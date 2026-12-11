@@ -68,7 +68,7 @@ export async function progressionAction(_: FormResult, form: FormData): Promise<
     if (error instanceof ZodError) return { error: "Check the required fields and dates." };
     return { error: "Could not save this record. Try again." };
   }
-  revalidatePath("/members", "layout");
+  revalidatePath("/people", "layout");
   revalidatePath("/admin", "layout");
   return { success: true };
 }

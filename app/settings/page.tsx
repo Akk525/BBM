@@ -63,7 +63,7 @@ export default async function SettingsPage() {
               </ul>
             )}
             {canManageMembers(principal) ? (
-              <Link className="settings-admin-link" href="/admin/teams">
+              <Link className="settings-admin-link" href="/admin/access">
                 Manage vertical access →
               </Link>
             ) : null}

@@ -5,7 +5,7 @@ export default function ErrorPage({ reset }: { error: Error; reset: () => void }
     <DataError
       title="Position history unavailable"
       reset={reset}
-      backHref="/members/positions"
+      backHref="/people/positions"
       backLabel="Back to Positions"
     />
   );

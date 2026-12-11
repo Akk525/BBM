@@ -1,5 +1,5 @@
-import TeamReportError from "@/app/admin/teams/report/error";
-import TeamReportPage from "@/app/admin/teams/report/page";
+import TeamReportError from "@/app/admin/access/report/error";
+import TeamReportPage from "@/app/admin/access/report/page";
 import { db } from "@/db/client";
 import {
   member,

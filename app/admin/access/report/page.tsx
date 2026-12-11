@@ -28,7 +28,7 @@ export default async function TeamReportPage({
           <div className="error-state" role="alert">
             <h2>These filters could not be applied</h2>
             <p>{error.message}</p>
-            <Link className="button button-secondary" href="/admin/teams/report">
+            <Link className="button button-secondary" href="/admin/access/report">
               Reset filters
             </Link>
           </div>
@@ -45,7 +45,7 @@ export default async function TeamReportPage({
           title="Membership report"
           description="Review vertical memberships by team and role."
           action={
-            <Link className="button button-secondary" href="/admin/teams">
+            <Link className="button button-secondary" href="/admin/access">
               Manage vertical access
             </Link>
           }
@@ -71,7 +71,7 @@ export default async function TeamReportPage({
         <section className="data-panel" aria-label="Report results">
           <FilterForm
             key={`${filters.team ?? ""}:${filters.role ?? ""}`}
-            action="/admin/teams/report"
+            action="/admin/access/report"
           >
             <label>
               Vertical
@@ -96,7 +96,7 @@ export default async function TeamReportPage({
               </select>
             </label>
             {filtered ? (
-              <Link className="clear-filters" href="/admin/teams/report">
+              <Link className="clear-filters" href="/admin/access/report">
                 Reset filters
               </Link>
             ) : null}
@@ -112,7 +112,7 @@ export default async function TeamReportPage({
               action={
                 <Link
                   className="button button-secondary"
-                  href={filtered ? "/admin/teams/report" : "/admin/teams"}
+                  href={filtered ? "/admin/access/report" : "/admin/access"}
                 >
                   {filtered ? "Reset filters" : "Manage vertical access"}
                 </Link>

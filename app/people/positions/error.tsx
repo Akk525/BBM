@@ -3,10 +3,10 @@ import { DataError } from "@/app/components/error-state";
 export default function ErrorPage({ reset }: { error: Error; reset: () => void }) {
   return (
     <DataError
-      title="Members unavailable"
+      title="Positions unavailable"
       reset={reset}
-      backHref="/"
-      backLabel="Back to Overview"
+      backHref="/people"
+      backLabel="Back to Members"
     />
   );
 }

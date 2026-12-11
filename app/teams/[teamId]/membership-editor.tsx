@@ -1,5 +1,5 @@
 "use client";
-import { MembershipControl } from "@/app/admin/teams/membership-control";
+import { MembershipControl } from "@/app/admin/access/membership-control";
 import { useState } from "react";
 
 export function AddTeamMember({
