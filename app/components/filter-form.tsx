@@ -30,7 +30,18 @@ export function FilterForm({
     if (!live) return;
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement;
-      if (event.key !== "/" || target.closest("input, textarea, select, [contenteditable]")) return;
+      if (
+        event.key !== "/" ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        event.defaultPrevented
+      )
+        return;
+      if (
+        target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')
+      )
+        return;
       const search = form.current?.querySelector<HTMLInputElement>('input[type="search"]');
       if (!search) return;
       event.preventDefault();
@@ -39,6 +50,8 @@ export function FilterForm({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [live]);
+
+  useEffect(() => () => window.clearTimeout(timer.current), []);
 
   const onChange = (event: FormEvent<HTMLFormElement>) => {
     if (!live) return;

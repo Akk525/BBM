@@ -15,7 +15,10 @@ export function PeekPanel({
 }: { title: string; subtitle?: string; fullHref: string; closeHref: string; children: ReactNode }) {
   const router = useRouter();
   return (
-    <Dialog.Root open onOpenChange={(open) => !open && router.push(closeHref, { scroll: false })}>
+    <Dialog.Root
+      open
+      onOpenChange={(open) => !open && router.replace(closeHref, { scroll: false })}
+    >
       <Dialog.Portal>
         <Dialog.Overlay className="peek-overlay" />
         <Dialog.Content className="peek-panel">
@@ -26,7 +29,7 @@ export function PeekPanel({
             </div>
             <Link className="button button-secondary" href={fullHref}>
               <EnterFullScreenIcon aria-hidden="true" />
-              Open full page
+              Open record
             </Link>
             <Dialog.Close asChild>
               <button className="icon-button" type="button" aria-label="Close preview">

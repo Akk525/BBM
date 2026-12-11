@@ -25,7 +25,8 @@ export function DataTable({
   const router = useRouter();
   const path = usePathname() ?? "";
   const search = useSearchParams()?.toString() ?? "";
-  const [focus, setFocus] = useState(0);
+  const [focusIndex, setFocus] = useState(0);
+  const focus = Math.min(focusIndex, Math.max(0, rows.length - 1));
   const lastOpened = useRef<string | null>(null);
   const body = useRef<HTMLTableSectionElement>(null);
   const peeked = new URLSearchParams(search).get("peek");
@@ -46,7 +47,7 @@ export function DataTable({
   };
   const onKeyDown = (event: KeyboardEvent<HTMLTableRowElement>, index: number) => {
     const row = rows[index];
-    if (!row) return;
+    if (!row || event.target !== event.currentTarget) return;
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       const next = Math.min(
@@ -55,7 +56,10 @@ export function DataTable({
       );
       setFocus(next);
       body.current?.querySelectorAll<HTMLElement>("tr[data-row-id]")[next]?.focus();
-    } else if (event.key === "Enter" && event.target === event.currentTarget) {
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      router.push(row.href);
+    } else if (event.key === " ") {
       event.preventDefault();
       open(row);
     }
