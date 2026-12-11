@@ -21,8 +21,9 @@ export function FilterForm({
       if (typeof value === "string" && value !== "") params.append(name, value);
     }
     const query = params.toString();
+    const url = `${action}${query ? `?${query}` : ""}`;
     startTransition(() =>
-      router.replace(`${action}${query ? `?${query}` : ""}`, { scroll: false }),
+      live ? router.replace(url, { scroll: false }) : router.push(url, { scroll: false }),
     );
   };
 
