@@ -34,6 +34,17 @@
 .sidebar-collapsed .command-trigger kbd {
   display: none;
 }
+.sidebar-collapsed .app-sidebar .command-trigger {
+  justify-content: center;
+  min-height: 34px;
+  margin: 3px 0;
+  padding-inline: 0;
+  border-radius: 8px;
+}
+.sidebar-collapsed .app-sidebar .sidebar-link > .nav-pinned-dot {
+  display: block;
+  margin: 0;
+}
 .nav-pinned-dot {
   width: 6px;
   height: 6px;
@@ -49,11 +60,15 @@
 }
 .account-menu-trigger {
   width: 100%;
-  border: 0;
-  background: transparent;
+  box-sizing: border-box;
   font: inherit;
+  color: inherit;
   text-align: left;
   cursor: pointer;
+}
+.sidebar-collapsed .app-sidebar .account-menu-name,
+.sidebar-collapsed .app-sidebar .account-menu-trigger > svg {
+  display: none;
 }
 .account-menu-trigger > svg {
   margin-left: auto;

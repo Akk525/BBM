@@ -95,7 +95,14 @@ function Sidebar({
           BoilerBlockchain<small>Workspace</small>
         </span>
       </Link>
-      <button className="command-trigger" type="button" onClick={onSearch}>
+      <button
+        className="command-trigger"
+        type="button"
+        onClick={onSearch}
+        aria-label="Search or jump to"
+        aria-keyshortcuts="Meta+K Control+K"
+        title="Search or jump to (⌘K)"
+      >
         <MagnifyingGlassIcon aria-hidden="true" />
         <span>Search or jump to…</span>
         <kbd>⌘K</kbd>

@@ -140,6 +140,8 @@ describe("navigation built from capabilities", () => {
     expect(html).toContain("Search or jump to");
     expect(html).toContain("Account menu for Synthetic newcomer");
     expect(html).not.toContain('aria-label="Theme"');
+    expect(html).toMatch(/<button[^>]*class="command-trigger"[^>]*aria-label="Search or jump to"/);
+    expect(html).toMatch(/account-menu-trigger[\s\S]*?<span class="account-menu-name">/);
   });
 
   it("does not render an authenticated shell without an active identity", () => {

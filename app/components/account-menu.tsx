@@ -25,7 +25,7 @@ export function AccountMenu({
         aria-label={`Account menu for ${name}`}
       >
         <Avatar name={name} />
-        <span>
+        <span className="account-menu-name">
           {name}
           <small>{permission}</small>
         </span>
