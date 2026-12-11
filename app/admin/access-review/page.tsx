@@ -16,8 +16,8 @@ export default async function AccessReviewPage() {
     <main className="workspace-shell administration">
       <div className="workspace-content">
         <PageHeader
-          title="Administration"
-          description="Manage members, vertical assignments and access across BoilerBlockchain."
+          title="Access review"
+          description="Review active accounts whose members have left or gone inactive."
         />
         <AdministrationNav view="access-review" />
         <div className="admin-section-heading">

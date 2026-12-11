@@ -19,8 +19,8 @@ export default async function AdminPositionsPage() {
     <main className="workspace-shell administration">
       <div className="workspace-content">
         <PageHeader
-          title="Administration"
-          description="Manage members, vertical assignments and access across BoilerBlockchain."
+          title="Positions"
+          description="Maintain the position catalog and who holds each seat."
         />
         <AdministrationNav view="positions" />
         <div className="admin-section-heading">

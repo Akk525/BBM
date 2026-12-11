@@ -1,3 +1,4 @@
+import AccessPage from "@/app/admin/access/page";
 import { POST as updateTeamAccess } from "@/app/api/admin/team-memberships/route";
 import { db } from "@/db/client";
 import { member, person, session, team, teamMembership, walletIdentity } from "@/db/schema";
@@ -5,6 +6,7 @@ import { SESSION_IDLE_TTL_MS } from "@/lib/auth/session";
 import { authorizeCrm } from "@/lib/authz/policy";
 import { TeamAdminError, listTeamAccess, setTeamAccess } from "@/lib/authz/team-admin";
 import { and, eq } from "drizzle-orm";
+import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { resetDb } from "./helpers/db";
 
@@ -193,5 +195,25 @@ describe("administrator team access", () => {
         and(eq(teamMembership.memberId, target.memberId), eq(teamMembership.teamId, operations.id)),
       );
     expect(membership?.role).toBe("lead");
+  });
+});
+
+describe("trimmed Admin", () => {
+  beforeEach(async () => {
+    await resetDb();
+    nextFixture = 1;
+    mocks.cookies.mockReset();
+  });
+
+  it("shows three admin sections and no separate verticals summary", async () => {
+    const admin = await createMember("Admin", "administrator");
+    signedIn(admin.sessionId);
+    const html = renderToStaticMarkup(await AccessPage({ searchParams: Promise.resolve({}) }));
+    expect(html).toContain('href="/admin/access"');
+    expect(html).toContain('href="/admin/positions"');
+    expect(html).toContain('href="/admin/access-review"');
+    expect(html).not.toContain("Verticals &amp; Access");
+    expect(html).not.toContain("Membership report");
+    expect(html).toContain("Only organization administrators can change vertical assignments.");
   });
 });

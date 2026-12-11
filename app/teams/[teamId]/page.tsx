@@ -126,7 +126,7 @@ export default async function TeamPage({
           title="Members"
           action={
             canManage ? (
-              <Link href={`/admin/access?team=${teamId}`}>Open Administration</Link>
+              <Link href={`/admin/access?team=${teamId}`}>Manage access in Admin</Link>
             ) : undefined
           }
         >
