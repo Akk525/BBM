@@ -6,7 +6,7 @@ export default function ErrorPage({ reset }: { error: Error; reset: () => void }
       title="Person profile unavailable"
       reset={reset}
       backHref="/people"
-      backLabel="Back to Members"
+      backLabel="Back to People"
     />
   );
 }

@@ -1,37 +1,50 @@
 import { ArrowLeftIcon } from "@radix-ui/react-icons";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { SectionTabs } from "./ui";
+
+/** Record layout A: header, tabs with counts, main column and a properties rail. */
 export function WorkspaceRecord({
   title,
   description,
   backHref,
   backLabel,
   action,
+  badges,
+  tabs,
   properties,
+  management,
   children,
 }: {
   title: string;
   description?: string;
-  backHref: string;
-  backLabel: string;
+  backHref?: string;
+  backLabel?: string;
   action?: ReactNode;
+  badges?: ReactNode;
+  tabs?: { label: string; href: string; active: boolean; count?: number }[];
   properties: { label: string; value: ReactNode }[];
+  management?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <main className="workspace-shell workspace-record">
+    <main className={`workspace-shell workspace-record${tabs ? " record-page" : ""}`}>
       <div className="workspace-content">
-        <Link className="back-link" href={backHref}>
-          <ArrowLeftIcon aria-hidden="true" />
-          {backLabel}
-        </Link>
+        {backHref && backLabel ? (
+          <Link className="back-link" href={backHref}>
+            <ArrowLeftIcon aria-hidden="true" />
+            {backLabel}
+          </Link>
+        ) : null}
         <div className="page-heading">
           <div>
             <h1>{title}</h1>
+            {badges ? <div className="record-badges">{badges}</div> : null}
             {description ? <p>{description}</p> : null}
           </div>
           {action}
         </div>
+        {tabs ? <SectionTabs label={`${title} sections`} tabs={tabs} /> : null}
         <div className="relationship-layout">
           <div className="relationship-main">{children}</div>
           <aside className="relationship-properties" aria-label="Properties">
@@ -44,24 +57,16 @@ export function WorkspaceRecord({
                 </div>
               ))}
             </dl>
+            {management ? (
+              <section className="record-management" aria-label="Record management">
+                <h3>Record management</h3>
+                {management}
+              </section>
+            ) : null}
           </aside>
         </div>
       </div>
     </main>
   );
 }
-export function RecordSection({
-  title,
-  action,
-  children,
-}: { title: string; action?: ReactNode; children: ReactNode }) {
-  return (
-    <section className="relationship-section">
-      <div className="relationship-section-heading">
-        <h2>{title}</h2>
-        {action}
-      </div>
-      {children}
-    </section>
-  );
-}
+export { RecordSection } from "./record-section";

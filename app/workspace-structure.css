@@ -293,3 +293,70 @@
 .peek-pair {
   display: contents;
 }
+
+.record-page .relationship-section {
+  padding: 0 0 20px;
+  margin-bottom: 20px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.record-page .relationship-section:last-child {
+  border-bottom: 0;
+}
+.record-page .section-tabs {
+  margin-bottom: 20px;
+}
+.record-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.record-management {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.record-management h3 {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+.more-actions {
+  position: relative;
+  display: inline-block;
+}
+.more-actions summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--muted);
+  cursor: pointer;
+  list-style: none;
+}
+.more-actions summary::-webkit-details-marker {
+  display: none;
+}
+.more-actions[open] summary {
+  background: var(--hover);
+}
+.more-actions-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  min-width: 160px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-raised);
+  box-shadow: var(--surface-shadow);
+  z-index: 20;
+}

@@ -59,6 +59,20 @@ const as = (actor: string, page: () => Promise<React.ReactElement>) => {
   auth.actor = actor;
   return page().then((element) => renderToStaticMarkup(element));
 };
+const profileTabs = async (actor: string, memberId: string) => {
+  const html: string[] = [];
+  for (const tab of ["overview", "positions", "history", "lifecycle"]) {
+    html.push(
+      await as(actor, () =>
+        MemberProfilePage({
+          params: Promise.resolve({ memberId }),
+          searchParams: Promise.resolve({ tab }),
+        }),
+      ),
+    );
+  }
+  return html.join("\n");
+};
 const form = (fields: Record<string, string>) => {
   const data = new FormData();
   for (const [key, value] of Object.entries(fields)) data.set(key, value);
@@ -135,34 +149,51 @@ describe("Slice 05 member surfaces", () => {
   });
 
   it("scopes profile sections by persona and never leaks a hidden project", async () => {
-    const params = Promise.resolve({ memberId: target });
-    const plainView = await as(plain, () => MemberProfilePage({ params }));
+    const plainView = await profileTabs(plain, target);
     expect(plainView).toContain("Vertical history");
     expect(plainView).not.toContain(SECRET);
     expect(plainView).not.toContain(secretProject);
     expect(plainView).not.toMatch(/Lifecycle|Expected graduation|Inactive|2027/);
     expect(plainView).not.toContain("Archive account");
     expect(plainView).not.toContain("Add vertical history");
+    expect(plainView).not.toContain(`href="/people/${target}?tab=lifecycle"`);
 
-    const selfView = await as(target, () => MemberProfilePage({ params }));
+    const selfView = await profileTabs(target, target);
     expect(selfView).toContain(SECRET);
     expect(selfView).toContain("Spring 2027");
     expect(selfView).not.toContain("Add lifecycle stage");
 
-    const leaderView = await as(leader, () => MemberProfilePage({ params }));
+    const leaderView = await profileTabs(leader, target);
     expect(leaderView).toContain("Inactive");
     expect(leaderView).not.toContain("Archive account");
 
-    const adminView = await as(admin, () => MemberProfilePage({ params }));
+    const adminView = await profileTabs(admin, target);
     expect(adminView).toContain("Archive account");
     expect(adminView).toContain("Add vertical history");
     expect(adminView).toContain("Add lifecycle stage");
   });
 
+  it("renders one tab at a time and falls back for unknown or inaccessible tabs", async () => {
+    const tab = (actor: string, value: string) =>
+      as(actor, () =>
+        MemberProfilePage({
+          params: Promise.resolve({ memberId: target }),
+          searchParams: Promise.resolve({ tab: value }),
+        }),
+      );
+    const overview = await tab(admin, "overview");
+    expect(overview).toContain("Current verticals");
+    expect(overview).not.toContain("Lifecycle and cohort");
+    expect(overview).not.toContain("Add lifecycle stage");
+    expect(await tab(admin, "lifecycle")).toContain("Add lifecycle stage");
+    const denied = await tab(plain, "lifecycle");
+    expect(denied).toContain("Current verticals");
+    expect(denied).not.toContain("Lifecycle");
+    expect(await tab(plain, "bogus")).toContain("Current verticals");
+  });
+
   it("keeps archived members discoverable in profiles and position history", async () => {
-    const profile = await as(plain, () =>
-      MemberProfilePage({ params: Promise.resolve({ memberId: former }) }),
-    );
+    const profile = await profileTabs(plain, former);
     expect(profile).toContain("Fall 2023 – Fall 2024");
     expect(profile).not.toContain("Archived");
     const history = await as(plain, () =>

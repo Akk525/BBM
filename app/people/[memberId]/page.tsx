@@ -1,3 +1,4 @@
+import { MoreActions } from "@/app/components/more-actions";
 import {
   AppointmentForm,
   ArchiveMemberForm,
@@ -97,11 +98,13 @@ function PeriodItem({
                     context={`${roleLabel(role.role)} role in ${name}`}
                   />
                   {role.source === "manual" ? (
-                    <DeleteInErrorForm
-                      operation="delete_period"
-                      hidden={{ scope, kind: "role", id: role.id }}
-                      context={`the ${role.role} role in ${name}`}
-                    />
+                    <MoreActions label={`More actions for the ${role.role} role in ${name}`}>
+                      <DeleteInErrorForm
+                        operation="delete_period"
+                        hidden={{ scope, kind: "role", id: role.id }}
+                        context={`the ${role.role} role in ${name}`}
+                      />
+                    </MoreActions>
                   ) : null}
                 </span>
               ) : null}
@@ -122,11 +125,13 @@ function PeriodItem({
             context={context}
           />
           {period.source === "manual" ? (
-            <DeleteInErrorForm
-              operation="delete_period"
-              hidden={{ scope, kind: "period", id: period.id }}
-              context={context}
-            />
+            <MoreActions label={`More actions for ${context}`}>
+              <DeleteInErrorForm
+                operation="delete_period"
+                hidden={{ scope, kind: "period", id: period.id }}
+                context={context}
+              />
+            </MoreActions>
           ) : null}
         </div>
       ) : null}
@@ -136,10 +141,35 @@ function PeriodItem({
 
 export default async function MemberProfilePage({
   params,
-}: { params: Promise<{ memberId: string }> }) {
+  searchParams,
+}: {
+  params: Promise<{ memberId: string }>;
+  searchParams?: Promise<{ tab?: string }>;
+}) {
   const p = await requirePagePrincipal();
   const { memberId } = await params;
   const profile = await recordOr404(() => getMemberProfile(p.memberId, memberId));
+  const tabIds = ["overview", "positions", "history", ...(profile.personal ? ["lifecycle"] : [])];
+  const requestedTab = (await searchParams)?.tab ?? "overview";
+  const tab = tabIds.includes(requestedTab) ? requestedTab : "overview";
+  const base = `/people/${profile.member.id}`;
+  const ongoing = (entry: { interval: { end: { state: string } } }) =>
+    entry.interval.end.state === "ongoing";
+  const tabs = [
+    { id: "overview", label: "Overview", count: undefined },
+    { id: "positions", label: "Positions", count: profile.appointments.length },
+    {
+      id: "history",
+      label: "History",
+      count: profile.verticalHistory.length + profile.projectHistory.length,
+    },
+    ...(profile.personal ? [{ id: "lifecycle", label: "Lifecycle", count: undefined }] : []),
+  ].map((entry) => ({
+    label: entry.label,
+    count: entry.count,
+    href: entry.id === "overview" ? base : `${base}?tab=${entry.id}`,
+    active: entry.id === tab,
+  }));
   const choices = profile.canManage
     ? await recordOr404(() => getProgressionChoices(p.memberId))
     : null;
@@ -167,114 +197,176 @@ export default async function MemberProfilePage({
   return (
     <WorkspaceRecord
       title={profile.member.displayName}
-      description="Member history"
-      backHref="/people"
-      backLabel="Members"
-      action={
+      description="Member"
+      tabs={tabs}
+      management={
         profile.account && !profile.account.archived ? (
           <ArchiveMemberForm memberId={profile.member.id} name={profile.member.displayName} />
         ) : undefined
       }
       properties={properties}
     >
-      <RecordSection
-        title="Positions"
-        action={
-          choices ? (
-            <AppointmentForm
-              memberId={profile.member.id}
-              positions={choices.positions.map((entry) => ({ id: entry.id, name: entry.title }))}
-            />
-          ) : undefined
-        }
-      >
-        <HistoryList empty="No positions recorded.">
-          {profile.appointments.map((entry) => (
-            <li className="history-item" key={entry.id}>
-              <div className="history-item-main">
-                <strong>
-                  <Link href={`/people/positions/${entry.positionId}`}>{entry.title}</Link>
-                </strong>
-                <span className="history-dates">{entry.display}</span>
-                {entry.title !== entry.positionTitle ? (
-                  <small>Now titled {entry.positionTitle}</small>
-                ) : null}
-                <Provenance
-                  source={entry.source}
-                  corrected={entry.corrected}
-                  incomplete={entry.datesIncomplete}
-                />
-              </div>
-              {profile.canManage ? (
-                <div className="history-actions">
-                  <CorrectAppointmentForm
-                    id={entry.id}
-                    title={entry.title}
-                    interval={entry.interval}
-                    context={`${entry.title} appointment`}
-                  />
-                  <DeleteInErrorForm
-                    operation="delete_appointment"
-                    hidden={{ id: entry.id }}
-                    context={`the ${entry.title} appointment`}
+      {tab === "overview" ? (
+        <>
+          <RecordSection title="Current positions">
+            {current.length ? (
+              <ul className="history-list">
+                {current.map((entry) => (
+                  <li key={entry.id}>
+                    <Link href={`/people/positions/${entry.positionId}`}>{entry.title}</Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="muted">No current positions.</p>
+            )}
+          </RecordSection>
+          <RecordSection title="Current verticals">
+            {profile.verticalHistory.filter(ongoing).length ? (
+              <ul className="history-list">
+                {profile.verticalHistory.filter(ongoing).map((entry) => (
+                  <li key={entry.id}>
+                    <Link href={`/teams/${entry.teamId}`}>{entry.teamName}</Link>
+                    {entry.roles.find(ongoing) ? (
+                      <span className="history-dates">
+                        {" "}
+                        {roleLabel(entry.roles.find(ongoing)?.role ?? "")}
+                      </span>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="muted">None.</p>
+            )}
+          </RecordSection>
+          <RecordSection title="Current projects">
+            {profile.projectHistory.filter(ongoing).length ? (
+              <ul className="history-list">
+                {profile.projectHistory.filter(ongoing).map((entry) => (
+                  <li key={entry.id}>
+                    <Link href={`/projects/${entry.projectId}`}>{entry.projectName}</Link>
+                    {entry.roles.find(ongoing) ? (
+                      <span className="history-dates">
+                        {" "}
+                        {roleLabel(entry.roles.find(ongoing)?.role ?? "")}
+                      </span>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="muted">None.</p>
+            )}
+          </RecordSection>
+        </>
+      ) : null}
+      {tab === "positions" ? (
+        <RecordSection
+          title="Positions"
+          action={
+            choices ? (
+              <AppointmentForm
+                memberId={profile.member.id}
+                positions={choices.positions.map((entry) => ({ id: entry.id, name: entry.title }))}
+              />
+            ) : undefined
+          }
+        >
+          <HistoryList empty="No positions recorded.">
+            {profile.appointments.map((entry) => (
+              <li className="history-item" key={entry.id}>
+                <div className="history-item-main">
+                  <strong>
+                    <Link href={`/people/positions/${entry.positionId}`}>{entry.title}</Link>
+                  </strong>
+                  <span className="history-dates">{entry.display}</span>
+                  {entry.title !== entry.positionTitle ? (
+                    <small>Now titled {entry.positionTitle}</small>
+                  ) : null}
+                  <Provenance
+                    source={entry.source}
+                    corrected={entry.corrected}
+                    incomplete={entry.datesIncomplete}
                   />
                 </div>
-              ) : null}
-            </li>
-          ))}
-        </HistoryList>
-      </RecordSection>
-      <RecordSection
-        title="Vertical history"
-        action={
-          choices ? (
-            <RecordPeriodForm
-              scope="team"
-              memberId={profile.member.id}
-              choices={choices.teams.map((entry) => ({ id: entry.id, name: entry.name }))}
-            />
-          ) : undefined
-        }
-      >
-        <HistoryList empty="No vertical history recorded.">
-          {profile.verticalHistory.map((period) => (
-            <PeriodItem
-              key={period.id}
-              scope="team"
-              period={period}
-              name={period.teamName}
-              href={`/teams/${period.teamId}`}
-              canManage={profile.canManage}
-            />
-          ))}
-        </HistoryList>
-      </RecordSection>
-      <RecordSection
-        title="Project history"
-        action={
-          choices ? (
-            <RecordPeriodForm
-              scope="project"
-              memberId={profile.member.id}
-              choices={choices.projects.map((entry) => ({ id: entry.id, name: entry.name }))}
-            />
-          ) : undefined
-        }
-      >
-        <HistoryList empty="No project history you can view.">
-          {profile.projectHistory.map((period) => (
-            <PeriodItem
-              key={period.id}
-              scope="project"
-              period={period}
-              name={period.projectName}
-              href={`/projects/${period.projectId}`}
-              canManage={profile.canManage}
-            />
-          ))}
-        </HistoryList>
-      </RecordSection>
-      {profile.personal ? (
+                {profile.canManage ? (
+                  <div className="history-actions">
+                    <CorrectAppointmentForm
+                      id={entry.id}
+                      title={entry.title}
+                      interval={entry.interval}
+                      context={`${entry.title} appointment`}
+                    />
+                    <MoreActions label={`More actions for ${entry.title}`}>
+                      <DeleteInErrorForm
+                        operation="delete_appointment"
+                        hidden={{ id: entry.id }}
+                        context={`the ${entry.title} appointment`}
+                      />
+                    </MoreActions>
+                  </div>
+                ) : null}
+              </li>
+            ))}
+          </HistoryList>
+        </RecordSection>
+      ) : null}
+      {tab === "history" ? (
+        <>
+          <RecordSection
+            title="Vertical history"
+            action={
+              choices ? (
+                <RecordPeriodForm
+                  scope="team"
+                  memberId={profile.member.id}
+                  choices={choices.teams.map((entry) => ({ id: entry.id, name: entry.name }))}
+                />
+              ) : undefined
+            }
+          >
+            <HistoryList empty="No vertical history recorded.">
+              {profile.verticalHistory.map((period) => (
+                <PeriodItem
+                  key={period.id}
+                  scope="team"
+                  period={period}
+                  name={period.teamName}
+                  href={`/teams/${period.teamId}`}
+                  canManage={profile.canManage}
+                />
+              ))}
+            </HistoryList>
+          </RecordSection>
+          <RecordSection
+            title="Project history"
+            action={
+              choices ? (
+                <RecordPeriodForm
+                  scope="project"
+                  memberId={profile.member.id}
+                  choices={choices.projects.map((entry) => ({ id: entry.id, name: entry.name }))}
+                />
+              ) : undefined
+            }
+          >
+            <HistoryList empty="No project history you can view.">
+              {profile.projectHistory.map((period) => (
+                <PeriodItem
+                  key={period.id}
+                  scope="project"
+                  period={period}
+                  name={period.projectName}
+                  href={`/projects/${period.projectId}`}
+                  canManage={profile.canManage}
+                />
+              ))}
+            </HistoryList>
+          </RecordSection>
+        </>
+      ) : null}
+      {tab === "lifecycle" && profile.personal ? (
         <RecordSection
           title="Lifecycle and cohort"
           action={
