@@ -1,5 +1,6 @@
 import { db } from "@/db/client";
 import { member, person, team, teamMembershipPeriod } from "@/db/schema";
+import { formatInstant, fromEpochMicros, parseInstant } from "@/lib/progression/instant";
 import {
   type Boundary,
   type End,
@@ -22,6 +23,12 @@ const boundaries: Boundary[] = [
   { precision: "instant", at: new Date("2026-03-08T07:00:00.000Z") },
   { precision: "instant", at: new Date("2026-03-08T15:30:00.123Z") },
   { precision: "instant", at: new Date("2026-11-01T04:00:00Z") },
+  // Microsecond parity: sub-millisecond, adjacent microseconds, and one microsecond either side
+  // of a local midnight (a day boundary in America/Indiana/Indianapolis).
+  { precision: "instant", at: parseInstant("2026-03-08T15:30:00.123456Z") },
+  { precision: "instant", at: parseInstant("2026-03-08T15:30:00.123457Z") },
+  { precision: "instant", at: parseInstant("2026-03-08T04:59:59.999999Z") },
+  { precision: "instant", at: parseInstant("2026-03-08T05:00:00.000001Z") },
   { precision: "day", date: "2026-03-08" }, // spring forward
   { precision: "day", date: "2026-11-01" }, // fall back
   { precision: "day", date: "2026-03-09" },
@@ -39,7 +46,7 @@ const ends: End[] = [
 
 const columnsOf = (b: Boundary | null) => [
   b?.precision ?? null,
-  b?.precision === "instant" ? b.at.toISOString() : null,
+  b?.precision === "instant" ? formatInstant(b.at) : null,
   b?.precision === "day" ? b.date : null,
   b?.precision === "semester" ? b.year : null,
   b?.precision === "semester" ? b.season : null,
@@ -66,11 +73,15 @@ async function sqlCore(interval: Interval) {
       ${interval.end.state}::period_end_state,
       ${ep}::boundary_precision, ${ea}::timestamptz, ${ed}::date, ${ey}::smallint, ${ese}::academic_season) as consistent)
     select r is null as is_null, isempty(r) as empty,
-      to_char(lower(r) at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as lo,
-      to_char(upper(r) at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as hi,
+      to_char(lower(r) at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as lo,
+      to_char(upper(r) at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as hi,
       consistent from v`);
   return result.rows[0];
 }
+
+/** Exact microsecond rendering of a domain bound, comparable with PostgreSQL `US` output. */
+const exact = (micros: bigint | null) =>
+  micros === null ? null : formatInstant(fromEpochMicros(micros));
 
 describe("Slice 05 temporal semantics", () => {
   it("local midnight follows Indiana DST and date round trips", () => {
@@ -95,8 +106,8 @@ describe("Slice 05 temporal semantics", () => {
         else if (ts === "empty") expect(row.empty, JSON.stringify(interval)).toBe(true);
         else {
           expect(row.empty, JSON.stringify(interval)).toBe(false);
-          expect(row.lo).toBe(ts.lower.toISOString());
-          expect(row.hi).toBe(ts.upper ? ts.upper.toISOString() : null);
+          expect(row.lo).toBe(exact(ts.lower));
+          expect(row.hi).toBe(exact(ts.upper));
         }
         compared++;
       }
@@ -105,11 +116,11 @@ describe("Slice 05 temporal semantics", () => {
 
   it("boundary windows: instants are exact, days and semesters are uncertain windows", () => {
     const day: Boundary = { precision: "day", date: "2026-03-08" };
-    expect(lowerOf(day)?.toISOString()).toBe("2026-03-08T05:00:00.000Z");
-    expect(upperOf(day)?.toISOString()).toBe("2026-03-09T04:00:00.000Z"); // 23-hour day
+    expect(exact(lowerOf(day))).toBe("2026-03-08T05:00:00.000000Z");
+    expect(exact(upperOf(day))).toBe("2026-03-09T04:00:00.000000Z"); // 23-hour day
     const fall: Boundary = { precision: "semester", year: 2025, season: "fall" };
-    expect(lowerOf(fall)?.toISOString()).toBe("2025-08-16T04:00:00.000Z");
-    expect(upperOf(fall)?.toISOString()).toBe("2026-01-01T05:00:00.000Z");
+    expect(exact(lowerOf(fall))).toBe("2025-08-16T04:00:00.000000Z");
+    expect(exact(upperOf(fall))).toBe("2026-01-01T05:00:00.000000Z");
     expect(lowerOf({ precision: "unknown" })).toBeNull();
   });
 

@@ -1,5 +1,5 @@
 {
-  "id": "179b1c08-25b8-4c6f-8b8f-ae75988a02c6",
+  "id": "3f1ae826-ebfe-4bf3-8aed-4c7ec6e945ec",
   "prevId": "0ede6c5c-39ac-4bc8-aa99-e1c3008419d5",
   "version": "7",
   "dialect": "postgresql",
@@ -4346,6 +4346,10 @@
           "name": "position_appointment_instant_source_check",
           "value": "(source = 'live' OR (start_precision <> 'instant' AND end_precision IS DISTINCT FROM 'instant'))"
         },
+        "position_appointment_instant_range_check": {
+          "name": "position_appointment_instant_range_check",
+          "value": "((start_at IS NULL OR (start_at >= '1900-01-01 00:00:00+00' AND start_at < '9000-01-01 00:00:00+00')) AND (end_at IS NULL OR (end_at >= '1900-01-01 00:00:00+00' AND end_at < '9000-01-01 00:00:00+00')))"
+        },
         "position_appointment_rule_1_check": {
           "name": "position_appointment_rule_1_check",
           "value": "(source = 'manual')"
@@ -4447,6 +4451,13 @@
         "end_season": {
           "name": "end_season",
           "type": "academic_season",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "end_source": {
+          "name": "end_source",
+          "type": "history_source",
           "typeSchema": "public",
           "primaryKey": false,
           "notNull": false
@@ -4625,7 +4636,15 @@
         },
         "project_membership_period_instant_source_check": {
           "name": "project_membership_period_instant_source_check",
-          "value": "(source = 'live' OR (start_precision <> 'instant' AND end_precision IS DISTINCT FROM 'instant'))"
+          "value": "((start_precision <> 'instant' OR source = 'live') AND (end_precision IS DISTINCT FROM 'instant' OR COALESCE(end_source, source) = 'live'))"
+        },
+        "project_membership_period_instant_range_check": {
+          "name": "project_membership_period_instant_range_check",
+          "value": "((start_at IS NULL OR (start_at >= '1900-01-01 00:00:00+00' AND start_at < '9000-01-01 00:00:00+00')) AND (end_at IS NULL OR (end_at >= '1900-01-01 00:00:00+00' AND end_at < '9000-01-01 00:00:00+00')))"
+        },
+        "project_membership_period_end_source_check": {
+          "name": "project_membership_period_end_source_check",
+          "value": "(end_source IS NULL OR (end_source = 'live' AND source = 'migration' AND end_state = 'ended' AND end_precision = 'instant'))"
         },
         "project_membership_period_rule_1_check": {
           "name": "project_membership_period_rule_1_check",
@@ -4737,6 +4756,13 @@
         "end_season": {
           "name": "end_season",
           "type": "academic_season",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "end_source": {
+          "name": "end_source",
+          "type": "history_source",
           "typeSchema": "public",
           "primaryKey": false,
           "notNull": false
@@ -4916,7 +4942,15 @@
         },
         "project_role_period_instant_source_check": {
           "name": "project_role_period_instant_source_check",
-          "value": "(source = 'live' OR (start_precision <> 'instant' AND end_precision IS DISTINCT FROM 'instant'))"
+          "value": "((start_precision <> 'instant' OR source = 'live') AND (end_precision IS DISTINCT FROM 'instant' OR COALESCE(end_source, source) = 'live'))"
+        },
+        "project_role_period_instant_range_check": {
+          "name": "project_role_period_instant_range_check",
+          "value": "((start_at IS NULL OR (start_at >= '1900-01-01 00:00:00+00' AND start_at < '9000-01-01 00:00:00+00')) AND (end_at IS NULL OR (end_at >= '1900-01-01 00:00:00+00' AND end_at < '9000-01-01 00:00:00+00')))"
+        },
+        "project_role_period_end_source_check": {
+          "name": "project_role_period_end_source_check",
+          "value": "(end_source IS NULL OR (end_source = 'live' AND source = 'migration' AND end_state = 'ended' AND end_precision = 'instant'))"
         },
         "project_role_period_rule_1_check": {
           "name": "project_role_period_rule_1_check",
@@ -5015,6 +5049,13 @@
         "end_season": {
           "name": "end_season",
           "type": "academic_season",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "end_source": {
+          "name": "end_source",
+          "type": "history_source",
           "typeSchema": "public",
           "primaryKey": false,
           "notNull": false
@@ -5193,7 +5234,15 @@
         },
         "team_membership_period_instant_source_check": {
           "name": "team_membership_period_instant_source_check",
-          "value": "(source = 'live' OR (start_precision <> 'instant' AND end_precision IS DISTINCT FROM 'instant'))"
+          "value": "((start_precision <> 'instant' OR source = 'live') AND (end_precision IS DISTINCT FROM 'instant' OR COALESCE(end_source, source) = 'live'))"
+        },
+        "team_membership_period_instant_range_check": {
+          "name": "team_membership_period_instant_range_check",
+          "value": "((start_at IS NULL OR (start_at >= '1900-01-01 00:00:00+00' AND start_at < '9000-01-01 00:00:00+00')) AND (end_at IS NULL OR (end_at >= '1900-01-01 00:00:00+00' AND end_at < '9000-01-01 00:00:00+00')))"
+        },
+        "team_membership_period_end_source_check": {
+          "name": "team_membership_period_end_source_check",
+          "value": "(end_source IS NULL OR (end_source = 'live' AND source = 'migration' AND end_state = 'ended' AND end_precision = 'instant'))"
         },
         "team_membership_period_rule_1_check": {
           "name": "team_membership_period_rule_1_check",
@@ -5305,6 +5354,13 @@
         "end_season": {
           "name": "end_season",
           "type": "academic_season",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "end_source": {
+          "name": "end_source",
+          "type": "history_source",
           "typeSchema": "public",
           "primaryKey": false,
           "notNull": false
@@ -5484,7 +5540,15 @@
         },
         "team_role_period_instant_source_check": {
           "name": "team_role_period_instant_source_check",
-          "value": "(source = 'live' OR (start_precision <> 'instant' AND end_precision IS DISTINCT FROM 'instant'))"
+          "value": "((start_precision <> 'instant' OR source = 'live') AND (end_precision IS DISTINCT FROM 'instant' OR COALESCE(end_source, source) = 'live'))"
+        },
+        "team_role_period_instant_range_check": {
+          "name": "team_role_period_instant_range_check",
+          "value": "((start_at IS NULL OR (start_at >= '1900-01-01 00:00:00+00' AND start_at < '9000-01-01 00:00:00+00')) AND (end_at IS NULL OR (end_at >= '1900-01-01 00:00:00+00' AND end_at < '9000-01-01 00:00:00+00')))"
+        },
+        "team_role_period_end_source_check": {
+          "name": "team_role_period_end_source_check",
+          "value": "(end_source IS NULL OR (end_source = 'live' AND source = 'migration' AND end_state = 'ended' AND end_precision = 'instant'))"
         },
         "team_role_period_rule_1_check": {
           "name": "team_role_period_rule_1_check",

@@ -1,6 +1,7 @@
 import { db } from "@/db/client";
 import { member } from "@/db/schema";
 import { revokeAllForMemberTx } from "@/lib/auth/session";
+import { lockAdministratorSet } from "@/lib/authz/administrator-set";
 import { type PolicyTransaction, resolvePrincipal } from "@/lib/authz/policy";
 import { canManageAccounts } from "@/lib/authz/progression";
 import { recordWorkspaceActivity } from "@/lib/workspace/audit";
@@ -9,18 +10,20 @@ import { and, eq, isNull, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { ProgressionRuleError } from "./errors";
 
-/** Fixed 64-bit key for the organization's administrator set ("BUM admins"). */
-export const ADMINISTRATOR_SET_LOCK = 0x42554d41444d494en;
+export { ADMINISTRATOR_SET_LOCK, lockAdministratorSet } from "@/lib/authz/administrator-set";
 
 /**
- * Serializes every change that can remove an active administrator: account archival now, and any
- * future promotion or demotion of `member.org_permission`, which MUST call this helper too.
- *
- * It MUST be the first lock taken in its transaction (before any project or member row lock), so it
- * never waits while holding a row lock. Transaction-scoped: released at commit or rollback.
+ * Member rows an archival touches, in ID order, before the exclusive administrator-set lock (see
+ * the protocol in locks.ts): the target FOR NO KEY UPDATE (the archival write) and the actor FOR
+ * KEY SHARE (the audit's foreign key), so nothing waits for a row while holding the advisory lock.
  */
-export async function lockAdministratorSet(tx: PolicyTransaction): Promise<void> {
-  await tx.execute(sql`select pg_advisory_xact_lock(${ADMINISTRATOR_SET_LOCK.toString()}::bigint)`);
+async function lockArchivalRows(tx: PolicyTransaction, actorId: string, memberId: string) {
+  for (const id of [...new Set([actorId, memberId])].sort())
+    await tx
+      .select({ id: member.personId })
+      .from(member)
+      .where(eq(member.personId, id))
+      .for(id === memberId ? "no key update" : "key share");
 }
 
 /**
@@ -30,8 +33,12 @@ export async function lockAdministratorSet(tx: PolicyTransaction): Promise<void>
  */
 export async function archiveMember(actorId: string, memberId: string): Promise<void> {
   z.string().uuid().parse(memberId);
+  z.string().uuid().parse(actorId);
   await db.transaction(async (tx) => {
+    await lockArchivalRows(tx, actorId, memberId);
     await lockAdministratorSet(tx);
+    // Authoritative: read after the exclusive lock, so every earlier revocation is visible and no
+    // authority-dependent write can commit until this transaction ends.
     const actor = await resolvePrincipal(actorId, tx);
     if (!actor || !canManageAccounts(actor)) throw new WorkspaceAccessError();
     const [target] = await tx
@@ -41,8 +48,7 @@ export async function archiveMember(actorId: string, memberId: string): Promise<
         archivedAt: member.archivedAt,
       })
       .from(member)
-      .where(eq(member.personId, memberId))
-      .for("update");
+      .where(eq(member.personId, memberId));
     if (!target) throw new WorkspaceAccessError();
     if (target.archivedAt) throw new ProgressionRuleError("This account is already archived.");
     if (target.orgPermission === "administrator") {

@@ -1,5 +1,6 @@
 import { db } from "@/db/client";
 import { member, projectTask, team, teamMembership, walletIdentity } from "@/db/schema";
+import { shareAdministratorSet } from "@/lib/authz/administrator-set";
 import { OPERATIONS_TEAM_SLUG } from "@/lib/authz/board";
 import { captureTeamMembershipChange } from "@/lib/progression/capture";
 import { recordWorkspaceActivity } from "@/lib/workspace/audit";
@@ -122,7 +123,11 @@ export async function listTeamAccess(actorId: string) {
   };
 }
 
-/** The actor and target are checked again in the same transaction as the membership write. */
+/**
+ * The actor and target are checked in the same transaction as the membership write, and the
+ * actor's administrator authority is confirmed again at commit time under the shared
+ * administrator-set lock (this writer captures organizational history).
+ */
 export async function setTeamAccess(
   actorId: string,
   targetMemberId: string,
@@ -165,6 +170,13 @@ export async function setTeamAccess(
         );
     };
 
+    // Commit-time authority (lib/progression/locks.ts): after the last row-touching statement.
+    const confirmAuthority = async () => {
+      await shareAdministratorSet(tx);
+      const confirmed = await resolvePrincipal(actorId, tx);
+      if (!confirmed || !canManageMembers(confirmed)) throw new TeamAdminError("forbidden", 403);
+    };
+
     if (role === null) {
       await tx
         .delete(teamMembership)
@@ -191,6 +203,7 @@ export async function setTeamAccess(
         await recordWorkspaceActivity(tx, actorId, "task", task.id, "assignee_cleared", {
           assigneeId: { previous: targetMemberId, next: null },
         });
+      await confirmAuthority();
       return;
     }
 
@@ -202,5 +215,6 @@ export async function setTeamAccess(
         set: { role },
       });
     await recordChange();
+    await confirmAuthority();
   });
 }

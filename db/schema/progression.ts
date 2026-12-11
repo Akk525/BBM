@@ -15,6 +15,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { formatInstant, parseInstant } from "../../lib/progression/instant";
 import { member } from "./identity";
 import { project, projectRole, team, teamRole } from "./organization";
 
@@ -39,10 +40,21 @@ const tstzrange = customType<{ data: string; driverData: string }>({
   dataType: () => "tstzrange",
 });
 
+/**
+ * Boundary instants keep PostgreSQL's microseconds (lib/progression/instant.ts): read as exact
+ * text into an `Instant`, written as six-digit UTC text. Plain `timestamp` columns would truncate
+ * to a millisecond `Date`.
+ */
+const instant = customType<{ data: Date; driverData: string }>({
+  dataType: () => "timestamp with time zone",
+  fromDriver: (value) => parseInstant(value),
+  toDriver: (value) => formatInstant(value),
+});
+
 function startColumns() {
   return {
     startPrecision: boundaryPrecision("start_precision").notNull(),
-    startAt: timestamp("start_at", { withTimezone: true }),
+    startAt: instant("start_at"),
     startDate: date("start_date"),
     startYear: smallint("start_year"),
     startSeason: academicSeason("start_season"),
@@ -52,12 +64,21 @@ function endColumns() {
   return {
     endState: periodEndState("end_state").notNull(),
     endPrecision: boundaryPrecision("end_precision"),
-    endAt: timestamp("end_at", { withTimezone: true }),
+    endAt: instant("end_at"),
     endDate: date("end_date"),
     endYear: smallint("end_year"),
     endSeason: academicSeason("end_season"),
   };
 }
+/**
+ * Provenance of a membership or role END when it differs from the row's `source`. NULL: the end
+ * (if any) came from the same source as the row. 'live': a live membership change closed a
+ * migration-derived period. The row's original `source` is never rewritten.
+ */
+function endSourceColumn() {
+  return { endSource: historySource("end_source") };
+}
+
 function provenanceColumns() {
   return {
     source: historySource("source").notNull(),
@@ -84,6 +105,14 @@ export function boundaryShape(prefix: string, precision: string): string {
  OR (${precision} = 'unknown' AND ${a} IS NULL AND ${d} IS NULL AND ${y} IS NULL AND ${s} IS NULL))`;
 }
 
+/** Instants are finite and inside the years the exact text contract renders (instant.ts). */
+const instantRange = (column: string) =>
+  `(${column} IS NULL OR (${column} >= '1900-01-01 00:00:00+00' AND ${column} < '9000-01-01 00:00:00+00'))`;
+
+/** Exact instants come only from live capture: the row's own source, or its live end source. */
+const capturedInstants =
+  "((start_precision <> 'instant' OR source = 'live') AND (end_precision IS DISTINCT FROM 'instant' OR COALESCE(end_source, source) = 'live'))";
+
 function intervalChecks(): SQL[] {
   return [
     sql.raw(boundaryShape("start", "start_precision")),
@@ -99,19 +128,38 @@ function intervalChecks(): SQL[] {
   ];
 }
 
-function checksFor(table: string, extra: SQL[] = []) {
+function checksFor(table: string, extra: SQL[] = [], options: { endSource?: boolean } = {}) {
   const [shape, end, consistent, recorder, instants] = intervalChecks();
   return [
     check(`${table}_start_shape_check`, shape as SQL),
     check(`${table}_end_shape_check`, end as SQL),
     check(`${table}_consistent_check`, consistent as SQL),
     check(`${table}_recorder_check`, recorder as SQL),
-    check(`${table}_instant_source_check`, instants as SQL),
+    check(
+      `${table}_instant_source_check`,
+      options.endSource ? sql.raw(capturedInstants) : (instants as SQL),
+    ),
+    check(
+      `${table}_instant_range_check`,
+      sql.raw(`(${instantRange("start_at")} AND ${instantRange("end_at")})`),
+    ),
+    ...(options.endSource
+      ? [
+          check(
+            `${table}_end_source_check`,
+            sql.raw(
+              "(end_source IS NULL OR (end_source = 'live' AND source = 'migration' AND end_state = 'ended' AND end_precision = 'instant'))",
+            ),
+          ),
+        ]
+      : []),
     ...extra.map((condition, index) => check(`${table}_rule_${index + 1}_check`, condition)),
   ];
 }
 
 const manualEnded = sql.raw("(source <> 'manual' OR end_state = 'ended')");
+/** Membership and role periods: live capture may close a migration-derived period. */
+const membershipChecks = (table: string) => checksFor(table, [manualEnded], { endSource: true });
 
 export const teamMembershipPeriod = pgTable(
   "team_membership_period",
@@ -125,6 +173,7 @@ export const teamMembershipPeriod = pgTable(
       .references(() => team.id),
     ...startColumns(),
     ...endColumns(),
+    ...endSourceColumn(),
     ...spanColumn(),
     ...provenanceColumns(),
   },
@@ -134,7 +183,7 @@ export const teamMembershipPeriod = pgTable(
       .on(table.memberId, table.teamId)
       .where(sql`${table.endState} = 'ongoing'`),
     index("team_membership_period_team_idx").on(table.teamId, table.memberId),
-    ...checksFor("team_membership_period", [manualEnded]),
+    ...membershipChecks("team_membership_period"),
   ],
 );
 
@@ -152,6 +201,7 @@ export const teamRolePeriod = pgTable(
     role: teamRole("role").notNull(),
     ...startColumns(),
     ...endColumns(),
+    ...endSourceColumn(),
     ...spanColumn(),
     ...provenanceColumns(),
   },
@@ -169,7 +219,7 @@ export const teamRolePeriod = pgTable(
       .on(table.membershipPeriodId)
       .where(sql`${table.endState} = 'ongoing'`),
     index("team_role_period_member_idx").on(table.memberId, table.teamId),
-    ...checksFor("team_role_period", [manualEnded]),
+    ...membershipChecks("team_role_period"),
   ],
 );
 
@@ -185,6 +235,7 @@ export const projectMembershipPeriod = pgTable(
       .references(() => project.id),
     ...startColumns(),
     ...endColumns(),
+    ...endSourceColumn(),
     ...spanColumn(),
     ...provenanceColumns(),
   },
@@ -194,7 +245,7 @@ export const projectMembershipPeriod = pgTable(
       .on(table.memberId, table.projectId)
       .where(sql`${table.endState} = 'ongoing'`),
     index("project_membership_period_project_idx").on(table.projectId, table.memberId),
-    ...checksFor("project_membership_period", [manualEnded]),
+    ...membershipChecks("project_membership_period"),
   ],
 );
 
@@ -212,6 +263,7 @@ export const projectRolePeriod = pgTable(
     role: projectRole("role").notNull(),
     ...startColumns(),
     ...endColumns(),
+    ...endSourceColumn(),
     ...spanColumn(),
     ...provenanceColumns(),
   },
@@ -229,7 +281,7 @@ export const projectRolePeriod = pgTable(
       .on(table.membershipPeriodId)
       .where(sql`${table.endState} = 'ongoing'`),
     index("project_role_period_member_idx").on(table.memberId, table.projectId),
-    ...checksFor("project_role_period", [manualEnded]),
+    ...membershipChecks("project_role_period"),
   ],
 );
 

@@ -1,10 +1,15 @@
 import { z } from "zod";
 import { ProgressionRuleError } from "./errors";
+import { epochMicros, formatInstant, toInstant } from "./instant";
 import { SEASONS, type Season, localMidnight, nextDate, seasonLabel, seasonWindow } from "./terms";
 
 /**
  * Temporal semantics (spec section 2). Mirrors the SQL functions in migration 0013; the parity
  * test in tests/progression-temporal.test.ts keeps them identical.
+ *
+ * Precision contract (see instant.ts): every bound and comparison is in epoch microseconds, the
+ * resolution of PostgreSQL `timestamptz`. Instant boundaries hold `Instant`s parsed exactly from
+ * the database; day and semester boundaries are local midnights in America/Indiana/Indianapolis.
  */
 export type Boundary =
   | { precision: "instant"; at: Date }
@@ -13,33 +18,38 @@ export type Boundary =
   | { precision: "unknown" };
 export type End = { state: "ongoing" } | { state: "ended"; boundary: Boundary };
 export type Interval = { start: Boundary; end: End };
-/** A half-open range; `upper: null` means unbounded above (only for ongoing intervals). */
-export type Range = { lower: Date; upper: Date | null };
+/**
+ * A half-open range in epoch microseconds; `upper: null` means unbounded above (only for ongoing
+ * intervals).
+ */
+export type Range = { lower: bigint; upper: bigint | null };
 export type Relation = "definite" | "uncertain" | "undetermined" | "disjoint";
 
-/** Earliest possible moment of a boundary; null when unknown. */
-export function lowerOf(boundary: Boundary): Date | null {
+const micros = (value: Date) => epochMicros(value);
+
+/** Earliest possible moment of a boundary in epoch microseconds; null when unknown. */
+export function lowerOf(boundary: Boundary): bigint | null {
   switch (boundary.precision) {
     case "instant":
-      return boundary.at;
+      return micros(boundary.at);
     case "day":
-      return localMidnight(boundary.date);
+      return micros(localMidnight(boundary.date));
     case "semester":
-      return localMidnight(seasonWindow(boundary.year, boundary.season).start);
+      return micros(localMidnight(seasonWindow(boundary.year, boundary.season).start));
     default:
       return null;
   }
 }
 
-/** Latest possible moment of a boundary (exclusive); null when unknown. */
-export function upperOf(boundary: Boundary): Date | null {
+/** Latest possible moment of a boundary (exclusive) in epoch microseconds; null when unknown. */
+export function upperOf(boundary: Boundary): bigint | null {
   switch (boundary.precision) {
     case "instant":
-      return boundary.at;
+      return micros(boundary.at);
     case "day":
-      return localMidnight(nextDate(boundary.date));
+      return micros(localMidnight(nextDate(boundary.date)));
     case "semester":
-      return localMidnight(seasonWindow(boundary.year, boundary.season).end);
+      return micros(localMidnight(seasonWindow(boundary.year, boundary.season).end));
     default:
       return null;
   }
@@ -51,20 +61,20 @@ export function upperOf(boundary: Boundary): Date | null {
  */
 export function certainCore({ start, end }: Interval): Range | "empty" | null {
   const latestStart = upperOf(start);
-  if (!latestStart) return null;
+  if (latestStart === null) return null;
   if (end.state === "ongoing") return { lower: latestStart, upper: null };
   const earliestEnd = lowerOf(end.boundary);
-  if (!earliestEnd) return null;
+  if (earliestEnd === null) return null;
   return latestStart < earliestEnd ? { lower: latestStart, upper: earliestEnd } : "empty";
 }
 
 /** Every moment that might be inside; null when undetermined. */
 export function outerRange({ start, end }: Interval): Range | null {
   const earliestStart = lowerOf(start);
-  if (!earliestStart) return null;
+  if (earliestStart === null) return null;
   if (end.state === "ongoing") return { lower: earliestStart, upper: null };
   const latestEnd = upperOf(end.boundary);
-  return latestEnd ? { lower: earliestStart, upper: latestEnd } : null;
+  return latestEnd === null ? null : { lower: earliestStart, upper: latestEnd };
 }
 
 export function rangesOverlap(a: Range, b: Range): boolean {
@@ -87,14 +97,14 @@ export function isConsistent({ start, end }: Interval): boolean {
   if (end.state === "ongoing") return true;
   const earliestStart = lowerOf(start);
   const latestEnd = upperOf(end.boundary);
-  return !earliestStart || !latestEnd || earliestStart < latestEnd;
+  return earliestStart === null || latestEnd === null || earliestStart < latestEnd;
 }
 
 /** A is definitely before B (points): every possible moment of A precedes every one of B. */
 export function definitelyBefore(a: Boundary, b: Boundary): boolean {
   const latestA = upperOf(a);
   const earliestB = lowerOf(b);
-  return Boolean(latestA && earliestB && latestA <= earliestB);
+  return latestA !== null && earliestB !== null && latestA <= earliestB;
 }
 
 /** Constrained audit code; contains no free text. */
@@ -102,7 +112,7 @@ export function boundaryCode(value: Boundary | End): string {
   if ("state" in value) return value.state === "ongoing" ? "ongoing" : boundaryCode(value.boundary);
   switch (value.precision) {
     case "instant":
-      return `instant:${value.at.toISOString()}`;
+      return `instant:${formatInstant(value.at)}`;
     case "day":
       return `day:${value.date}`;
     case "semester":
@@ -183,7 +193,8 @@ export function intervalColumns({ start, end }: Interval) {
 
 type BoundaryRow = {
   precision: string | null;
-  at: Date | null;
+  /** Text from Drizzle raw execution or the `instant` column, or an `Instant` from `pg`. */
+  at: Date | string | null;
   date: string | null;
   year: number | null;
   season: string | null;
@@ -191,7 +202,8 @@ type BoundaryRow = {
 export function toBoundary(row: BoundaryRow): Boundary {
   switch (row.precision) {
     case "instant":
-      return { precision: "instant", at: row.at as Date };
+      if (row.at === null) throw new Error("Instant boundary without a value");
+      return { precision: "instant", at: toInstant(row.at) };
     case "day":
       return { precision: "day", date: row.date as string };
     case "semester":
@@ -203,13 +215,13 @@ export function toBoundary(row: BoundaryRow): Boundary {
 
 export type IntervalRow = {
   startPrecision: string;
-  startAt: Date | null;
+  startAt: Date | string | null;
   startDate: string | null;
   startYear: number | null;
   startSeason: string | null;
   endState: string;
   endPrecision: string | null;
-  endAt: Date | null;
+  endAt: Date | string | null;
   endDate: string | null;
   endYear: number | null;
   endSeason: string | null;

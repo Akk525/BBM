@@ -17,6 +17,9 @@ import { sql } from "drizzle-orm";
  *
  * The effective timestamp is computed in SQL after the period rows are locked, at microsecond
  * precision, and one value both closes the predecessor and opens the successor.
+ *
+ * Migration-derived periods (0013 backfill: day or unknown start, `source = 'migration'`) close
+ * like any other ongoing period; their unknown or day-precision start is preserved.
  */
 type Scope =
   | { kind: "team"; teamId: string; previous: TeamRole | null; next: TeamRole | null }
@@ -72,9 +75,12 @@ async function capture(
   if (!effective) throw new Error("Effective timestamp unavailable");
   const t = sql`${effective.t}::timestamptz`;
 
+  // The row's original `source` (including 'migration') is never rewritten. A live closure of a
+  // row from another source records its own provenance in `end_source`; the start is untouched.
   const close = async (table: typeof period, id: string) =>
     tx.execute(sql`
-      update ${table} set end_state = 'ended', end_precision = 'instant', end_at = ${t}
+      update ${table} set end_state = 'ended', end_precision = 'instant', end_at = ${t},
+        end_source = case when source = 'live' then null else 'live'::history_source end
       where id = ${id}`);
 
   if (scope.next === null) {

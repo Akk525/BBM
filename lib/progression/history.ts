@@ -5,11 +5,19 @@ import { WorkspaceAccessError } from "@/lib/workspace/service";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { ProgressionRuleError } from "./errors";
-import { lockMember, lockProject, requireManager, requireTeam, withIntegrity } from "./locks";
+import {
+  lockMember,
+  lockProject,
+  managerTransaction,
+  requireManager,
+  requireTeam,
+  withIntegrity,
+} from "./locks";
 import {
   INTERVAL_SELECT,
   type StoredInterval,
   asInterval,
+  changedIntervalValues,
   insertRow,
   intervalValues,
   updateRow,
@@ -108,19 +116,16 @@ async function loadRoles(
   return result.rows;
 }
 
-/** Screens the actor, then takes the scope's locks in hierarchy order. */
+/** Takes the scope's locks in hierarchy order (authority is confirmed at commit, see locks.ts). */
 async function lockScope(
   tx: PolicyTransaction,
-  actorId: string,
   kind: ScopeKind,
   memberId: string,
   scopeId: string,
 ) {
-  await requireManager(tx, actorId);
   if (kind === "project") await lockProject(tx, scopeId);
   else await requireTeam(tx, scopeId);
   await lockMember(tx, memberId);
-  await requireManager(tx, actorId);
 }
 
 function assertConsistent(interval: Interval) {
@@ -168,8 +173,8 @@ export async function recordMembershipPeriod(actorId: string, input: Record<stri
   const roles = SCOPES[data.scope].roles as readonly string[];
   if (data.role && !roles.includes(data.role))
     throw new ProgressionRuleError("Choose a valid role.");
-  return db.transaction(async (tx) => {
-    await lockScope(tx, actorId, data.scope, data.memberId, data.scopeId);
+  return managerTransaction(actorId, async (tx) => {
+    await lockScope(tx, data.scope, data.memberId, data.scopeId);
     const s = SCOPES[data.scope];
     assertNoDefiniteOverlap(
       interval,
@@ -231,8 +236,8 @@ export async function recordRolePeriod(actorId: string, input: Record<string, un
   assertConsistent(interval);
   await requireManagerUnlocked(actorId);
   const owner = await findPeriod(data.scope, "period", data.periodId);
-  return db.transaction(async (tx) => {
-    await lockScope(tx, actorId, data.scope, owner.memberId, owner.scopeId);
+  return managerTransaction(actorId, async (tx) => {
+    await lockScope(tx, data.scope, owner.memberId, owner.scopeId);
     const parent = (await loadPeriods(tx, data.scope, owner.memberId, owner.scopeId)).find(
       (row) => row.id === data.periodId,
     );
@@ -281,8 +286,8 @@ export async function correctPeriod(actorId: string, input: Record<string, unkno
   const data = correctionInput.parse(input);
   await requireManagerUnlocked(actorId);
   const owner = await findPeriod(data.scope, data.kind, data.id);
-  return db.transaction(async (tx) => {
-    await lockScope(tx, actorId, data.scope, owner.memberId, owner.scopeId);
+  return managerTransaction(actorId, async (tx) => {
+    await lockScope(tx, data.scope, owner.memberId, owner.scopeId);
     const periods = await loadPeriods(tx, data.scope, owner.memberId, owner.scopeId);
     const roles = await loadRoles(tx, data.scope, owner.memberId, owner.scopeId);
     const rows: PeriodRow[] = data.kind === "period" ? periods : roles;
@@ -333,7 +338,7 @@ export async function correctPeriod(actorId: string, input: Record<string, unkno
     const s = SCOPES[data.scope];
     await withIntegrity(() =>
       updateRow(tx, data.kind === "period" ? s.period : s.role, data.id, [
-        ...intervalValues(after),
+        ...changedIntervalValues(before, after),
         ["corrected_by", sql`${actorId}::uuid`],
         ["corrected_at", sql`now()`],
       ]),
@@ -351,8 +356,8 @@ export async function deletePeriodInError(actorId: string, input: Record<string,
   const data = correctionInput.parse(input);
   await requireManagerUnlocked(actorId);
   const owner = await findPeriod(data.scope, data.kind, data.id);
-  await db.transaction(async (tx) => {
-    await lockScope(tx, actorId, data.scope, owner.memberId, owner.scopeId);
+  await managerTransaction(actorId, async (tx) => {
+    await lockScope(tx, data.scope, owner.memberId, owner.scopeId);
     const s = SCOPES[data.scope];
     const periods = await loadPeriods(tx, data.scope, owner.memberId, owner.scopeId);
     const roles = await loadRoles(tx, data.scope, owner.memberId, owner.scopeId);

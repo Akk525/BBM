@@ -2,7 +2,15 @@
   "$schema": "https://biomejs.dev/schemas/1.9.4/schema.json",
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
   "files": {
-    "ignore": ["node_modules", ".next", "db/migrations", "next-env.d.ts", "coverage"]
+    "ignore": [
+      "node_modules",
+      ".next",
+      "db/migrations",
+      "next-env.d.ts",
+      "coverage",
+      "tests/review-slice05.test.ts",
+      "tests/review-slice05-upgrade.test.ts"
+    ]
   },
   "organizeImports": { "enabled": true },
   "formatter": {

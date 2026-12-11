@@ -1,3 +1,13 @@
+-- Corrective 0013 (Slice 05 corrective implementation). A database that applied the provisional,
+-- rejected 0013 already holds these tables and must be rebuilt from a 0012 database: it is never
+-- treated as containing this migration, nor upgraded in place.
+DO $$
+BEGIN
+  IF to_regclass('"public"."team_membership_period"') IS NOT NULL THEN
+    RAISE EXCEPTION 'Slice 05 history tables already exist (provisional 0013). Restore a 0012 database before applying the corrected 0013.';
+  END IF;
+END $$;
+--> statement-breakpoint
 -- Slice 05 handwritten prelude. btree_gist is a trusted extension (PostgreSQL 13+); the database
 -- owner can create it. It is installed in public so replay schemas resolve its operator classes.
 CREATE EXTENSION IF NOT EXISTS btree_gist WITH SCHEMA public;
@@ -139,6 +149,7 @@ CREATE TABLE "position_appointment" (
 	CONSTRAINT "position_appointment_consistent_check" CHECK ("public"."progression_consistent"(start_precision, start_at, start_date, start_year, start_season, end_state, end_precision, end_at, end_date, end_year, end_season)),
 	CONSTRAINT "position_appointment_recorder_check" CHECK ((source <> 'manual' OR recorded_by IS NOT NULL)),
 	CONSTRAINT "position_appointment_instant_source_check" CHECK ((source = 'live' OR (start_precision <> 'instant' AND end_precision IS DISTINCT FROM 'instant'))),
+	CONSTRAINT "position_appointment_instant_range_check" CHECK (((start_at IS NULL OR (start_at >= '1900-01-01 00:00:00+00' AND start_at < '9000-01-01 00:00:00+00')) AND (end_at IS NULL OR (end_at >= '1900-01-01 00:00:00+00' AND end_at < '9000-01-01 00:00:00+00')))),
 	CONSTRAINT "position_appointment_rule_1_check" CHECK ((source = 'manual')),
 	CONSTRAINT "position_appointment_rule_2_check" CHECK ((btrim(title_at_appointment) <> ''))
 );
@@ -158,6 +169,7 @@ CREATE TABLE "project_membership_period" (
 	"end_date" date,
 	"end_year" smallint,
 	"end_season" "academic_season",
+	"end_source" "history_source",
 	"certain_span" "tstzrange" GENERATED ALWAYS AS ("public"."progression_certain_core"(start_precision, start_at, start_date, start_year, start_season, end_state, end_precision, end_at, end_date, end_year, end_season)) STORED,
 	"source" "history_source" NOT NULL,
 	"recorded_by" uuid,
@@ -176,7 +188,9 @@ CREATE TABLE "project_membership_period" (
  OR (end_precision = 'unknown' AND end_at IS NULL AND end_date IS NULL AND end_year IS NULL AND end_season IS NULL))))),
 	CONSTRAINT "project_membership_period_consistent_check" CHECK ("public"."progression_consistent"(start_precision, start_at, start_date, start_year, start_season, end_state, end_precision, end_at, end_date, end_year, end_season)),
 	CONSTRAINT "project_membership_period_recorder_check" CHECK ((source <> 'manual' OR recorded_by IS NOT NULL)),
-	CONSTRAINT "project_membership_period_instant_source_check" CHECK ((source = 'live' OR (start_precision <> 'instant' AND end_precision IS DISTINCT FROM 'instant'))),
+	CONSTRAINT "project_membership_period_instant_source_check" CHECK (((start_precision <> 'instant' OR source = 'live') AND (end_precision IS DISTINCT FROM 'instant' OR COALESCE(end_source, source) = 'live'))),
+	CONSTRAINT "project_membership_period_instant_range_check" CHECK (((start_at IS NULL OR (start_at >= '1900-01-01 00:00:00+00' AND start_at < '9000-01-01 00:00:00+00')) AND (end_at IS NULL OR (end_at >= '1900-01-01 00:00:00+00' AND end_at < '9000-01-01 00:00:00+00')))),
+	CONSTRAINT "project_membership_period_end_source_check" CHECK ((end_source IS NULL OR (end_source = 'live' AND source = 'migration' AND end_state = 'ended' AND end_precision = 'instant'))),
 	CONSTRAINT "project_membership_period_rule_1_check" CHECK ((source <> 'manual' OR end_state = 'ended'))
 );
 --> statement-breakpoint
@@ -197,6 +211,7 @@ CREATE TABLE "project_role_period" (
 	"end_date" date,
 	"end_year" smallint,
 	"end_season" "academic_season",
+	"end_source" "history_source",
 	"certain_span" "tstzrange" GENERATED ALWAYS AS ("public"."progression_certain_core"(start_precision, start_at, start_date, start_year, start_season, end_state, end_precision, end_at, end_date, end_year, end_season)) STORED,
 	"source" "history_source" NOT NULL,
 	"recorded_by" uuid,
@@ -214,7 +229,9 @@ CREATE TABLE "project_role_period" (
  OR (end_precision = 'unknown' AND end_at IS NULL AND end_date IS NULL AND end_year IS NULL AND end_season IS NULL))))),
 	CONSTRAINT "project_role_period_consistent_check" CHECK ("public"."progression_consistent"(start_precision, start_at, start_date, start_year, start_season, end_state, end_precision, end_at, end_date, end_year, end_season)),
 	CONSTRAINT "project_role_period_recorder_check" CHECK ((source <> 'manual' OR recorded_by IS NOT NULL)),
-	CONSTRAINT "project_role_period_instant_source_check" CHECK ((source = 'live' OR (start_precision <> 'instant' AND end_precision IS DISTINCT FROM 'instant'))),
+	CONSTRAINT "project_role_period_instant_source_check" CHECK (((start_precision <> 'instant' OR source = 'live') AND (end_precision IS DISTINCT FROM 'instant' OR COALESCE(end_source, source) = 'live'))),
+	CONSTRAINT "project_role_period_instant_range_check" CHECK (((start_at IS NULL OR (start_at >= '1900-01-01 00:00:00+00' AND start_at < '9000-01-01 00:00:00+00')) AND (end_at IS NULL OR (end_at >= '1900-01-01 00:00:00+00' AND end_at < '9000-01-01 00:00:00+00')))),
+	CONSTRAINT "project_role_period_end_source_check" CHECK ((end_source IS NULL OR (end_source = 'live' AND source = 'migration' AND end_state = 'ended' AND end_precision = 'instant'))),
 	CONSTRAINT "project_role_period_rule_1_check" CHECK ((source <> 'manual' OR end_state = 'ended'))
 );
 --> statement-breakpoint
@@ -233,6 +250,7 @@ CREATE TABLE "team_membership_period" (
 	"end_date" date,
 	"end_year" smallint,
 	"end_season" "academic_season",
+	"end_source" "history_source",
 	"certain_span" "tstzrange" GENERATED ALWAYS AS ("public"."progression_certain_core"(start_precision, start_at, start_date, start_year, start_season, end_state, end_precision, end_at, end_date, end_year, end_season)) STORED,
 	"source" "history_source" NOT NULL,
 	"recorded_by" uuid,
@@ -251,7 +269,9 @@ CREATE TABLE "team_membership_period" (
  OR (end_precision = 'unknown' AND end_at IS NULL AND end_date IS NULL AND end_year IS NULL AND end_season IS NULL))))),
 	CONSTRAINT "team_membership_period_consistent_check" CHECK ("public"."progression_consistent"(start_precision, start_at, start_date, start_year, start_season, end_state, end_precision, end_at, end_date, end_year, end_season)),
 	CONSTRAINT "team_membership_period_recorder_check" CHECK ((source <> 'manual' OR recorded_by IS NOT NULL)),
-	CONSTRAINT "team_membership_period_instant_source_check" CHECK ((source = 'live' OR (start_precision <> 'instant' AND end_precision IS DISTINCT FROM 'instant'))),
+	CONSTRAINT "team_membership_period_instant_source_check" CHECK (((start_precision <> 'instant' OR source = 'live') AND (end_precision IS DISTINCT FROM 'instant' OR COALESCE(end_source, source) = 'live'))),
+	CONSTRAINT "team_membership_period_instant_range_check" CHECK (((start_at IS NULL OR (start_at >= '1900-01-01 00:00:00+00' AND start_at < '9000-01-01 00:00:00+00')) AND (end_at IS NULL OR (end_at >= '1900-01-01 00:00:00+00' AND end_at < '9000-01-01 00:00:00+00')))),
+	CONSTRAINT "team_membership_period_end_source_check" CHECK ((end_source IS NULL OR (end_source = 'live' AND source = 'migration' AND end_state = 'ended' AND end_precision = 'instant'))),
 	CONSTRAINT "team_membership_period_rule_1_check" CHECK ((source <> 'manual' OR end_state = 'ended'))
 );
 --> statement-breakpoint
@@ -272,6 +292,7 @@ CREATE TABLE "team_role_period" (
 	"end_date" date,
 	"end_year" smallint,
 	"end_season" "academic_season",
+	"end_source" "history_source",
 	"certain_span" "tstzrange" GENERATED ALWAYS AS ("public"."progression_certain_core"(start_precision, start_at, start_date, start_year, start_season, end_state, end_precision, end_at, end_date, end_year, end_season)) STORED,
 	"source" "history_source" NOT NULL,
 	"recorded_by" uuid,
@@ -289,7 +310,9 @@ CREATE TABLE "team_role_period" (
  OR (end_precision = 'unknown' AND end_at IS NULL AND end_date IS NULL AND end_year IS NULL AND end_season IS NULL))))),
 	CONSTRAINT "team_role_period_consistent_check" CHECK ("public"."progression_consistent"(start_precision, start_at, start_date, start_year, start_season, end_state, end_precision, end_at, end_date, end_year, end_season)),
 	CONSTRAINT "team_role_period_recorder_check" CHECK ((source <> 'manual' OR recorded_by IS NOT NULL)),
-	CONSTRAINT "team_role_period_instant_source_check" CHECK ((source = 'live' OR (start_precision <> 'instant' AND end_precision IS DISTINCT FROM 'instant'))),
+	CONSTRAINT "team_role_period_instant_source_check" CHECK (((start_precision <> 'instant' OR source = 'live') AND (end_precision IS DISTINCT FROM 'instant' OR COALESCE(end_source, source) = 'live'))),
+	CONSTRAINT "team_role_period_instant_range_check" CHECK (((start_at IS NULL OR (start_at >= '1900-01-01 00:00:00+00' AND start_at < '9000-01-01 00:00:00+00')) AND (end_at IS NULL OR (end_at >= '1900-01-01 00:00:00+00' AND end_at < '9000-01-01 00:00:00+00')))),
+	CONSTRAINT "team_role_period_end_source_check" CHECK ((end_source IS NULL OR (end_source = 'live' AND source = 'migration' AND end_state = 'ended' AND end_precision = 'instant'))),
 	CONSTRAINT "team_role_period_rule_1_check" CHECK ((source <> 'manual' OR end_state = 'ended'))
 );
 --> statement-breakpoint

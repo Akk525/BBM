@@ -1,13 +1,19 @@
 import type { PolicyTransaction } from "@/lib/authz/policy";
 import { type SQL, sql } from "drizzle-orm";
-import type { Boundary, Interval, IntervalRow } from "./temporal";
-import { intervalOf } from "./temporal";
+import { formatInstant } from "./instant";
+import type { Boundary, End, Interval, IntervalRow } from "./temporal";
+import { boundaryCode, intervalOf } from "./temporal";
 
-/** Shared SQL plumbing for interval tables. Table and column names are constants, never input. */
+/**
+ * Shared SQL plumbing for interval tables. Table and column names are constants, never input.
+ * Instants are selected as exact UTC text (microseconds) and parsed by `intervalOf`.
+ */
+const exactInstant = (column: string) =>
+  `to_char(${column} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`;
 export const INTERVAL_SELECT =
-  sql.raw(`start_precision::text as "startPrecision", start_at as "startAt",
+  sql.raw(`start_precision::text as "startPrecision", ${exactInstant("start_at")} as "startAt",
   start_date::text as "startDate", start_year as "startYear", start_season::text as "startSeason",
-  end_state::text as "endState", end_precision::text as "endPrecision", end_at as "endAt",
+  end_state::text as "endState", end_precision::text as "endPrecision", ${exactInstant("end_at")} as "endAt",
   end_date::text as "endDate", end_year as "endYear", end_season::text as "endSeason",
   source::text as source, recorded_by as "recordedBy", recorded_at as "recordedAt",
   corrected_by as "correctedBy", corrected_at as "correctedAt"`);
@@ -26,7 +32,7 @@ function boundaryValues(prefix: "start" | "end", boundary: Boundary | null): [st
     [`${prefix}_precision`, sql`${boundary?.precision ?? null}::boundary_precision`],
     [
       `${prefix}_at`,
-      sql`${boundary?.precision === "instant" ? boundary.at.toISOString() : null}::timestamptz`,
+      sql`${boundary?.precision === "instant" ? formatInstant(boundary.at) : null}::timestamptz`,
     ],
     [`${prefix}_date`, sql`${boundary?.precision === "day" ? boundary.date : null}::date`],
     [`${prefix}_year`, sql`${boundary?.precision === "semester" ? boundary.year : null}::smallint`],
@@ -37,11 +43,27 @@ function boundaryValues(prefix: "start" | "end", boundary: Boundary | null): [st
   ];
 }
 
-export function intervalValues({ start, end }: Interval): [string, SQL][] {
+function endValues(end: End): [string, SQL][] {
   return [
-    ...boundaryValues("start", start),
     ["end_state", sql`${end.state}::period_end_state`],
     ...boundaryValues("end", end.state === "ended" ? end.boundary : null),
+  ];
+}
+
+export function intervalValues({ start, end }: Interval): [string, SQL][] {
+  return [...boundaryValues("start", start), ...endValues(end)];
+}
+
+/**
+ * Columns for a correction: only the side whose constrained code changed is written, so an
+ * unchanged boundary (in particular an exact captured instant) is never rewritten.
+ */
+export function changedIntervalValues(before: Interval, after: Interval): [string, SQL][] {
+  return [
+    ...(boundaryCode(before.start) === boundaryCode(after.start)
+      ? []
+      : boundaryValues("start", after.start)),
+    ...(boundaryCode(before.end) === boundaryCode(after.end) ? [] : endValues(after.end)),
   ];
 }
 

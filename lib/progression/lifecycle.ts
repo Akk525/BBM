@@ -6,7 +6,7 @@ import { WorkspaceAccessError } from "@/lib/workspace/service";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { ProgressionRuleError } from "./errors";
-import { lockMember, requireManager } from "./locks";
+import { lockMember, managerTransaction } from "./locks";
 import {
   type Boundary,
   boundaryCode,
@@ -100,17 +100,11 @@ function effectiveColumns(boundary: Boundary) {
   throw new ProgressionRuleError("Lifecycle changes need a date or a semester.");
 }
 
-async function lockFor(tx: PolicyTransaction, actorId: string, memberId: string) {
-  await requireManager(tx, actorId);
-  await lockMember(tx, memberId);
-  await requireManager(tx, actorId);
-}
-
 export async function recordLifecycleTransition(actorId: string, input: Record<string, unknown>) {
   const data = z.object({ memberId: uuid, stage }).parse(input);
   const effective = parseBoundary(input, "effective", ["day", "semester"]);
-  return db.transaction(async (tx) => {
-    await lockFor(tx, actorId, data.memberId);
+  return managerTransaction(actorId, async (tx) => {
+    await lockMember(tx, data.memberId);
     orderTransitions([
       ...(await loadTransitions(tx, data.memberId)),
       { id: "new", stage: data.stage, effective },
@@ -155,8 +149,8 @@ export async function correctLifecycleTransition(actorId: string, input: Record<
   const data = z.object({ id: uuid, stage }).parse(input);
   const effective = parseBoundary(input, "effective", ["day", "semester"]);
   const memberId = await ownerOf(data.id);
-  await db.transaction(async (tx) => {
-    await lockFor(tx, actorId, memberId);
+  await managerTransaction(actorId, async (tx) => {
+    await lockMember(tx, memberId);
     const existing = await loadTransitions(tx, memberId);
     const before = existing.find((transition) => transition.id === data.id);
     if (!before) throw new WorkspaceAccessError();
@@ -185,8 +179,8 @@ export async function correctLifecycleTransition(actorId: string, input: Record<
 export async function deleteLifecycleTransitionInError(actorId: string, id: string) {
   uuid.parse(id);
   const memberId = await ownerOf(id);
-  await db.transaction(async (tx) => {
-    await lockFor(tx, actorId, memberId);
+  await managerTransaction(actorId, async (tx) => {
+    await lockMember(tx, memberId);
     const existing = await loadTransitions(tx, memberId);
     const target = existing.find((transition) => transition.id === id);
     if (!target) throw new WorkspaceAccessError();
@@ -233,8 +227,8 @@ export async function setMemberProfile(actorId: string, input: Record<string, un
   ] as [number | null, Season | null][])
     if ((y === null) !== (s === null))
       throw new ProgressionRuleError("Choose both a semester and a year, or neither.");
-  await db.transaction(async (tx) => {
-    await lockFor(tx, actorId, data.memberId);
+  await managerTransaction(actorId, async (tx) => {
+    await lockMember(tx, data.memberId);
     const [before] = await tx
       .select()
       .from(memberProfile)

@@ -30,6 +30,7 @@ import { WorkspaceAccessError } from "@/lib/workspace/service";
 import { and, asc, eq, ilike, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { ProgressionFilterError } from "./errors";
+import { epochMicros } from "./instant";
 import { LIFECYCLE_STAGES, type Transition, orderTransitions, transitionOf } from "./lifecycle";
 import { type Interval, formatInterval, intervalOf, relation } from "./temporal";
 
@@ -323,12 +324,14 @@ export async function getMemberProfile(actorId: string, memberId: string) {
 }
 
 function byStart<T extends { interval: Interval }>(a: T, b: T) {
+  // Display order in epoch microseconds (exact in a double until the year 2255), so captured
+  // changes within one millisecond keep their order.
   const key = (value: T) => {
     const s = value.interval.start;
-    if (s.precision === "instant") return s.at.getTime();
-    if (s.precision === "day") return Date.parse(`${s.date}T12:00:00Z`);
+    if (s.precision === "instant") return Number(epochMicros(s.at));
+    if (s.precision === "day") return Date.parse(`${s.date}T12:00:00Z`) * 1000;
     if (s.precision === "semester")
-      return Date.UTC(s.year, s.season === "spring" ? 0 : s.season === "summer" ? 5 : 7, 16);
+      return Date.UTC(s.year, s.season === "spring" ? 0 : s.season === "summer" ? 5 : 7, 16) * 1000;
     return Number.NEGATIVE_INFINITY;
   };
   return key(a) - key(b);

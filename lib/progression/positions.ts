@@ -6,11 +6,12 @@ import { WorkspaceAccessError } from "@/lib/workspace/service";
 import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { ProgressionRuleError } from "./errors";
-import { lockMember, lockPosition, requireManager, requireTeam, withIntegrity } from "./locks";
+import { lockMember, lockPosition, managerTransaction, requireTeam, withIntegrity } from "./locks";
 import {
   INTERVAL_SELECT,
   type StoredInterval,
   asInterval,
+  changedIntervalValues,
   insertRow,
   intervalValues,
   updateRow,
@@ -68,10 +69,11 @@ function maxCertainOccupancy(window: Range | null, others: AppointmentRow[]): nu
         .filter((core) => core.upper === null || core.lower < core.upper)
     : cores;
   const events = clipped.flatMap((core) => [
-    { at: core.lower.getTime(), delta: 1 },
-    ...(core.upper ? [{ at: core.upper.getTime(), delta: -1 }] : []),
+    { at: core.lower, delta: 1 },
+    ...(core.upper === null ? [] : [{ at: core.upper, delta: -1 }]),
   ]);
-  events.sort((a, b) => a.at - b.at || a.delta - b.delta);
+  // Half-open ranges: at equal instants an end (-1) is processed before a start (+1).
+  events.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : a.delta - b.delta));
   let depth = 0;
   let max = 0;
   for (const event of events) {
@@ -115,8 +117,7 @@ const positionInput = z.object({
 
 export async function createPosition(actorId: string, input: Record<string, unknown>) {
   const data = positionInput.parse(input);
-  return db.transaction(async (tx) => {
-    await requireManager(tx, actorId);
+  return managerTransaction(actorId, async (tx) => {
     if (data.teamId) await requireTeam(tx, data.teamId);
     const [created] = await withIntegrity(() =>
       tx
@@ -151,10 +152,8 @@ export async function createPosition(actorId: string, input: Record<string, unkn
 
 export async function updatePosition(actorId: string, input: Record<string, unknown>) {
   const data = z.object({ id: uuid, title, seatLimit }).parse(input);
-  await db.transaction(async (tx) => {
-    await requireManager(tx, actorId);
+  await managerTransaction(actorId, async (tx) => {
     const current = await lockPosition(tx, data.id);
-    await requireManager(tx, actorId);
     if (current.archivedAt) throw new ProgressionRuleError("Archived positions cannot be changed.");
     assertSeats(data.seatLimit, null, await loadAppointments(tx, data.id));
     await withIntegrity(() =>
@@ -180,8 +179,7 @@ export async function updatePosition(actorId: string, input: Record<string, unkn
 
 export async function archivePosition(actorId: string, id: string) {
   uuid.parse(id);
-  await db.transaction(async (tx) => {
-    await requireManager(tx, actorId);
+  await managerTransaction(actorId, async (tx) => {
     const current = await lockPosition(tx, id);
     if (current.archivedAt) return;
     await tx
@@ -219,11 +217,9 @@ export async function recordAppointment(actorId: string, input: Record<string, u
     })
     .parse(input);
   const interval = parseAppointmentInterval(input);
-  return db.transaction(async (tx) => {
-    await requireManager(tx, actorId);
+  return managerTransaction(actorId, async (tx) => {
     const target = await lockPosition(tx, data.positionId);
     await lockMember(tx, data.memberId);
-    await requireManager(tx, actorId);
     if (target.archivedAt)
       throw new ProgressionRuleError("Archived positions cannot receive new appointments.");
     const others = await loadAppointments(tx, data.positionId);
@@ -271,11 +267,9 @@ export async function correctAppointment(actorId: string, input: Record<string, 
   const data = z.object({ id: uuid, title: z.string().trim().min(1).max(120) }).parse(input);
   const interval = parseAppointmentInterval(input);
   const owner = await findAppointment(data.id);
-  await db.transaction(async (tx) => {
-    await requireManager(tx, actorId);
+  await managerTransaction(actorId, async (tx) => {
     const target = await lockPosition(tx, owner.positionId);
     await lockMember(tx, owner.memberId);
-    await requireManager(tx, actorId);
     const all = await loadAppointments(tx, owner.positionId);
     const current = all.find((row) => row.id === data.id);
     if (!current) throw new WorkspaceAccessError();
@@ -289,7 +283,7 @@ export async function correctAppointment(actorId: string, input: Record<string, 
     await withIntegrity(() =>
       updateRow(tx, "position_appointment", data.id, [
         ["title_at_appointment", sql`${data.title}`],
-        ...intervalValues(interval),
+        ...changedIntervalValues(before, interval),
         ["corrected_by", sql`${actorId}::uuid`],
         ["corrected_at", sql`now()`],
       ]),
@@ -313,11 +307,9 @@ export async function correctAppointment(actorId: string, input: Record<string, 
 export async function deleteAppointmentInError(actorId: string, id: string) {
   uuid.parse(id);
   const owner = await findAppointment(id);
-  await db.transaction(async (tx) => {
-    await requireManager(tx, actorId);
+  await managerTransaction(actorId, async (tx) => {
     await lockPosition(tx, owner.positionId);
     await lockMember(tx, owner.memberId);
-    await requireManager(tx, actorId);
     const current = (await loadAppointments(tx, owner.positionId)).find((row) => row.id === id);
     if (!current) throw new WorkspaceAccessError();
     await tx.delete(positionAppointment).where(eq(positionAppointment.id, id));

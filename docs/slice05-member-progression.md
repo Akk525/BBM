@@ -456,3 +456,30 @@ There are no cross-branch dependencies beyond the accepted `14cd018` baseline.
 Implementation commit: **`cc13facaff46d66058bb19c2f6897c0bfb69df80`** (`cc13fac`) on
 `feat/slice-05-member-progression`, parent `791c008` (design), baseline `14cd018`. This SHA is
 recorded by a documentation-only follow-up commit. Not merged, pushed or deployed.
+
+## 13. Corrective review fixes (verified 2026-12-11)
+
+Independent review rejected the provisional `0013` recorded in §12. The corrective changes:
+
+- **Migration `0013` amended before promotion.** It refuses to run on a database holding the
+  provisional tables (restore a 0012 database first). It adds `end_source` to the four period
+  tables, so a migrated period can carry a live-captured instant end, and instant range checks
+  (1900–9000) on every instant column.
+- **Microsecond instants.** `lib/progression/instant.ts` keeps PostgreSQL's microsecond precision
+  across reads, writes and comparisons; `db/client.ts` registers the parser for `timestamptz`.
+- **Administrator-set lock.** `lib/authz/administrator-set.ts` holds the shared/exclusive advisory
+  lock protocol. Writers that capture history, including `setTeamAccess`, reconfirm administrator
+  authority at commit time.
+- **Reviewer probes.** `tests/review-slice05.test.ts` and `tests/review-slice05-upgrade.test.ts`
+  are kept as written by the reviewer and excluded from Biome formatting.
+
+| Command | Result |
+| --- | --- |
+| `pnpm typecheck` | Pass |
+| `pnpm lint` | Pass: "Checked 238 files … No fixes applied" |
+| `pnpm worktree replay` | "Fresh database replay passed: 14 migrations, 39 public tables" |
+| `pnpm worktree generate` | "No schema changes, nothing to migrate" |
+| `pnpm worktree test` | **51 files, 295 tests passed** |
+| `WORKSPACE_EXTENDED_ACCEPTANCE=1 ACC_ITER=100 pnpm worktree test .acceptance.ts` | 2 files, 11 tests passed |
+| `pnpm worktree build` | Pass; only the pre-existing `ox`/viem warning |
+| `pnpm worktree migrate` | **Refused by the guard on the `claude` demo database**, which still holds the provisional `0013`. The disposable test database already carries the corrected schema. The demo database must be rebuilt from 0012 before `pnpm worktree dev` is used. |
