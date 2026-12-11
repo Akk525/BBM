@@ -1,4 +1,5 @@
 "use client";
+import type { ShellIdentity } from "@/lib/workspace/shell-identity";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
   BackpackIcon,
@@ -22,13 +23,7 @@ import { usePathname } from "next/navigation";
 import { type ReactNode, useState } from "react";
 import { ThemeSelector } from "./theme-selector";
 import { Avatar } from "./ui";
-export type ShellIdentity = {
-  name: string;
-  permission: string;
-  admin: boolean;
-  crm: boolean;
-  teams: { name: string; role: string }[];
-};
+export type { ShellIdentity };
 function Navigation({ identity, close }: { identity: ShellIdentity; close?: () => void }) {
   const path = usePathname();
   const link = (href: string, label: string, icon: ReactNode, active: boolean) => (

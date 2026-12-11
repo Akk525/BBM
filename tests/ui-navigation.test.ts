@@ -13,10 +13,12 @@ const member: ShellIdentity = {
   permission: "member",
   admin: false,
   crm: false,
+  board: false,
   teams: [
-    { name: "Education", role: "member" },
-    { name: "Research", role: "lead" },
+    { id: "education", name: "Education", role: "member" },
+    { id: "research", name: "Research", role: "lead" },
   ],
+  projects: [],
 };
 function render(identity: ShellIdentity | null) {
   return renderToStaticMarkup(

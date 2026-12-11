@@ -1,14 +1,14 @@
 import { db } from "@/db/client";
-import { member, team, teamMembership, walletIdentity } from "@/db/schema";
+import { walletIdentity } from "@/db/schema";
 import { getSession } from "@/lib/auth/session";
 import { eq } from "drizzle-orm";
 import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import type { ReactNode } from "react";
 import "./globals.css";
 import "./workspace-design.css";
-import { authorizeCrm, canManageMembers, resolvePrincipal } from "@/lib/authz/policy";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
-import { AppShell, type ShellIdentity } from "./components/app-shell";
+import { loadShellIdentity } from "@/lib/workspace/shell-identity";
+import { AppShell } from "./components/app-shell";
 import { Providers } from "./providers";
 
 const plex = IBM_Plex_Sans({
@@ -36,31 +36,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         .from(walletIdentity)
         .where(eq(walletIdentity.id, session.walletIdentityId))
     : [];
-  let identity: ShellIdentity | null = null;
-  if (session) {
-    const principal = await resolvePrincipal(session.memberId);
-    if (principal) {
-      const [[profile], teams, crm] = await Promise.all([
-        db
-          .select({ name: member.displayName })
-          .from(member)
-          .where(eq(member.personId, principal.memberId)),
-        db
-          .select({ name: team.name, role: teamMembership.role })
-          .from(teamMembership)
-          .innerJoin(team, eq(team.id, teamMembership.teamId))
-          .where(eq(teamMembership.memberId, principal.memberId)),
-        authorizeCrm(principal.memberId, "read"),
-      ]);
-      identity = {
-        name: profile?.name ?? "Member",
-        permission: principal.orgPermission,
-        admin: canManageMembers(principal),
-        crm,
-        teams,
-      };
-    }
-  }
+  const identity = session ? await loadShellIdentity(session.memberId) : null;
   return (
     <html lang="en" className={`${plex.variable} ${plexMono.variable}`} suppressHydrationWarning>
       <head>
