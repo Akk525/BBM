@@ -20,6 +20,16 @@ vi.mock("@/lib/authz/guards", async (original) => ({
       : { response: Response.json({ code: "unauthorized" }, { status: 401 }) },
 }));
 
+function postSearch(q: string, origin = "http://127.0.0.1:3004") {
+  return POST(
+    new Request("http://127.0.0.1:3004/api/search", {
+      method: "POST",
+      headers: { origin, host: "127.0.0.1:3004", "content-type": "application/json" },
+      body: JSON.stringify({ q }),
+    }),
+  );
+}
+
 async function addMember(name: string, permission: "administrator" | "leadership" | "member") {
   const [created] = await db.insert(person).values({ kind: "member" }).returning();
   if (!created) throw new Error("fixture");
@@ -100,33 +110,19 @@ describe("command search", () => {
 
   it("serves search over an authenticated, origin-checked POST", async () => {
     auth.actor = null;
-    const denied = await POST(
-      new Request("http://127.0.0.1:3004/api/search", {
-        method: "POST",
-        headers: {
-          origin: "http://127.0.0.1:3004",
-          host: "127.0.0.1:3004",
-          "content-type": "application/json",
-        },
-        body: JSON.stringify({ q: "zephyr" }),
-      }),
-    );
-    expect(denied.status).toBe(401);
+    expect((await postSearch("zephyr")).status).toBe(401);
     auth.actor = plain;
-    const allowed = await POST(
-      new Request("http://127.0.0.1:3004/api/search", {
-        method: "POST",
-        headers: {
-          origin: "http://127.0.0.1:3004",
-          host: "127.0.0.1:3004",
-          "content-type": "application/json",
-        },
-        body: JSON.stringify({ q: "zephyr" }),
-      }),
-    );
+    const allowed = await postSearch("zephyr");
     expect(allowed.status).toBe(200);
     const body = (await allowed.json()) as { results: { label: string }[] };
     expect(body.results.map((entry) => entry.label)).not.toContain("Zephyr board secret");
+  });
+
+  it("rejects a search POST whose origin does not match the host", async () => {
+    auth.actor = plain;
+    const response = await postSearch("zephyr", "http://evil.example");
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({ code: "origin_mismatch" });
   });
 
   it("filters destinations and wraps keyboard movement", () => {

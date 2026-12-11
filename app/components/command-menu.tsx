@@ -96,6 +96,14 @@ export function CommandMenu({
       detail: entry.detail ? `${KIND[entry.kind]} · ${entry.detail}` : KIND[entry.kind],
     })),
   ];
+  useEffect(() => {
+    setActive((current) => Math.min(current, Math.max(0, options.length - 1)));
+  }, [options.length]);
+
+  useEffect(() => {
+    document.getElementById(`${listId}-${active}`)?.scrollIntoView({ block: "nearest" });
+  }, [active, listId]);
+
   const choose = (option: Option | undefined) => {
     if (!option) return;
     onOpenChange(false);
@@ -111,6 +119,11 @@ export function CommandMenu({
           <div className="command-input">
             <MagnifyingGlassIcon aria-hidden="true" />
             <input
+              role="combobox"
+              aria-expanded="true"
+              aria-controls={listId}
+              aria-autocomplete="list"
+              aria-activedescendant={options[active] ? `${listId}-${active}` : undefined}
               aria-label="Search people, projects, meetings and pages"
               placeholder="Search people, projects, meetings…"
               value={query}
@@ -129,19 +142,27 @@ export function CommandMenu({
             />
             <kbd className="command-kbd">Esc</kbd>
           </div>
-          <ul className="command-list" id={listId} aria-label="Results">
+          {/* biome-ignore lint/a11y/useFocusableInteractive: APG combobox */}
+          {/* biome-ignore lint/a11y/useSemanticElements: APG combobox */}
+          {/* biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: APG combobox */}
+          <ul className="command-list" id={listId} role="listbox" aria-label="Results">
             {options.map((option, index) => (
-              <li key={option.key}>
-                <button
-                  type="button"
-                  className="command-item"
-                  aria-current={index === active ? "true" : undefined}
-                  onMouseMove={() => setActive(index)}
-                  onClick={() => choose(option)}
-                >
-                  <span>{option.label}</span>
-                  <small>{option.detail}</small>
-                </button>
+              // biome-ignore lint/a11y/useKeyWithClickEvents: APG combobox, keyboard on input
+              // biome-ignore lint/a11y/useFocusableInteractive: APG combobox, keyboard on input
+              <li
+                key={option.key}
+                id={`${listId}-${index}`}
+                // biome-ignore lint/a11y/useSemanticElements: APG combobox, keyboard on input
+                // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: APG combobox, keyboard on input
+                role="option"
+                aria-selected={index === active}
+                className="command-item"
+                onMouseDown={(event) => event.preventDefault()}
+                onMouseMove={() => setActive(index)}
+                onClick={() => choose(option)}
+              >
+                <span>{option.label}</span>
+                <small>{option.detail}</small>
               </li>
             ))}
           </ul>

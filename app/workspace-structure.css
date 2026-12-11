@@ -176,7 +176,7 @@
   color: var(--muted);
   font-size: 11px;
 }
-.command-item[aria-current="true"] {
+.command-item[aria-selected="true"] {
   background: var(--accent-soft);
 }
 .command-status {
