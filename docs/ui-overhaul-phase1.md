@@ -44,7 +44,7 @@ The visual language is unchanged: IBM Plex, the existing token values, radii and
 
 ## 2. Commands and actual results
 
-At `aa706a6` (after the browser-review fixes):
+At `aa706a6` (after the browser-review fixes). After the final-review fixes at `7d319d0`, `pnpm typecheck` and `pnpm lint` stayed clean, and the full suite passed 56 files and 318 tests.
 
 | Command | Result |
 |---|---|
@@ -77,6 +77,18 @@ Run on `http://127.0.0.1:3004` against the claude demo database (seeded syntheti
 | Sidebar | Operations lead | Light | Desktop | Pass: Organizations and Deals present, no Admin |
 | `/admin/access` | Operations lead | Light | Desktop | Renders the not-found page; this was before the 404 fix |
 
+After the final whole-branch review (`7d319d0`), re-checked at 390 px in dark theme:
+
+| Check | Result |
+|---|---|
+| Mobile drawer opens | Pass |
+| Drawer close button clears the command trigger | Pass |
+| Drawer footer stays pinned while the nav section scrolls | Pass |
+| Account menu opens inside the drawer, theme items work | Pass |
+| ⌘K from the drawer closes the drawer and focuses the combobox | Pass |
+| Person record shows main content before the Properties rail | Pass |
+| A vertical record (`/teams/[id]`) keeps its original rail-first order | Pass, the person-only rule no longer leaks |
+
 Screenshots:
 
 - `docs/design-review/ui-overhaul-p1-people-members-dark-desktop.jpg`
@@ -100,7 +112,13 @@ Screenshots:
 - **Person header.** The person page passes no header badges. Archive is in the rail's record-management section; the spec allows either the "…" menu or the rail. The back link was dropped because breadcrumbs cover it.
 - **`MoreActions`.** It is a native `<details>`, with Escape and outside-click handling added, not a Radix menu.
 - **Keys.** Enter opens the record and Space opens the peek, per the spec. The plan's code had Enter open the peek.
-- **Sign out.** It stays in Settings, not in the account menu.
+- **Sign out.** It stays in Settings, not in the account menu. The spec's account menu holds settings and theme only, and sign-out already has a confirmed flow in Settings.
+- **Spec §6 component items not scheduled by the Phase 1 plan** (raised by the final review). These carry into the Phase 2 plan:
+  - `DataTable` column sorting.
+  - `PropertiesPanel` inline edit when permitted.
+  - Primary actions in the peek.
+  - `DataTable` currently builds `?peek=` URLs itself. The spec has it emit row activation instead.
+- **Breadcrumbs.** An area's exact path shows a single crumb. For example, `/crm/opportunities` shows "Deals".
 
 ## 6. Verification gaps
 
@@ -111,8 +129,8 @@ Screenshots:
   - `MoreActions` dismissal.
 
   All of these were checked by hand in Chrome as recorded above.
-- The `MoreActions` "…" menu on History and Positions entries was not exercised in the browser, because the seeded entries are auto-recorded and offer no correct-in-error delete.
-- Mobile was checked in 390 px iframes, not a real device or a resized window. The mobile drawer was not opened.
+- The `MoreActions` "…" menu on History, Positions and Lifecycle entries was not exercised in the browser. The seeded demo data has no deletable entries of these kinds.
+- Mobile was checked in 390 px iframes, not on a real device or in a resized window.
 - Non-admin dark-theme screenshots were not captured. Non-admin checks ran in light theme only.
 - The browser review covered the admin, plain member and Operations lead roles. Project lead, vertical lead, board, applicant and alumni roles are covered only by the automated suites.
 - Minor items deferred to the final review are listed in `.superpowers/sdd/progress.md`, which is local and git-ignored. They include:
