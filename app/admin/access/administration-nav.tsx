@@ -32,7 +32,7 @@ export function AdministrationNav({
           <Link href="/admin/access" aria-current={view === "members" ? "page" : undefined}>
             Member directory
           </Link>
-          <Link href="/admin/access/report" aria-current={view === "report" ? "page" : undefined}>
+          <Link href="/people?view=report" aria-current={view === "report" ? "page" : undefined}>
             Membership report
           </Link>
         </nav>

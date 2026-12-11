@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 describe("Phase 1 route map", () => {
   it("serves people and access routes only at their new paths", () => {
-    for (const removed of ["app/members", "app/admin/teams"]) {
+    for (const removed of ["app/members", "app/admin/teams", "app/admin/access/report"]) {
       expect(existsSync(removed), removed).toBe(false);
     }
     for (const added of [

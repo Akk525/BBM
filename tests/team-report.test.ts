@@ -1,5 +1,5 @@
-import TeamReportError from "@/app/admin/access/report/error";
-import TeamReportPage from "@/app/admin/access/report/page";
+import PeopleError from "@/app/people/error";
+import PeoplePage from "@/app/people/page";
 import { db } from "@/db/client";
 import {
   member,
@@ -23,8 +23,13 @@ const mocks = vi.hoisted(() => ({ principal: vi.fn() }));
 vi.mock("@/lib/authz/guards", () => ({ requirePagePrincipal: mocks.principal }));
 vi.mock("next/navigation", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/navigation")>()),
-  useRouter: () => ({ push: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+  usePathname: () => "/people",
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
+
+const report = (params: Record<string, string>) =>
+  PeoplePage({ searchParams: Promise.resolve({ view: "report", ...params }) });
 
 async function addMember(displayName: string, permission: "administrator" | "member" = "member") {
   const [created] = await db.insert(person).values({ kind: "member" }).returning();
@@ -115,13 +120,11 @@ describe("Stage 2 membership report", () => {
       .insert(team)
       .values({ name: "Synthetic new database team", slug: "new-db-team" })
       .returning();
-    const report = await getTeamMembershipReport(admin, { role: "lead" });
-    expect(report.teams).toHaveLength(4);
-    expect(report.teams).toContainEqual({ id: newTeam?.id, name: "Synthetic new database team" });
-    expect(report.teams.some((entry) => entry.id === empty)).toBe(true);
-    const html = renderToStaticMarkup(
-      await TeamReportPage({ searchParams: Promise.resolve({ role: "lead" }) }),
-    );
+    const data = await getTeamMembershipReport(admin, { role: "lead" });
+    expect(data.teams).toHaveLength(4);
+    expect(data.teams).toContainEqual({ id: newTeam?.id, name: "Synthetic new database team" });
+    expect(data.teams.some((entry) => entry.id === empty)).toBe(true);
+    const html = renderToStaticMarkup(await report({ role: "lead" }));
     expect(html).toContain(`value="${newTeam?.id}"`);
     expect(html).toContain("Synthetic new database team");
     expect(html).toContain('aria-label="Assignments: 1"');
@@ -170,26 +173,20 @@ describe("Stage 2 membership report", () => {
   });
 
   it("renders invalid and empty states, preserves selections and does not hide database failures", async () => {
-    const invalid = renderToStaticMarkup(
-      await TeamReportPage({ searchParams: Promise.resolve({ role: "invalid" }) }),
-    );
+    const invalid = renderToStaticMarkup(await report({ role: "invalid" }));
     expect(invalid).toContain('role="alert"');
     expect(invalid).toContain("Reset filters");
-    const html = renderToStaticMarkup(
-      await TeamReportPage({ searchParams: Promise.resolve({ team: empty, role: "lead" }) }),
-    );
+    const html = renderToStaticMarkup(await report({ team: empty, role: "lead" }));
     expect(html).toContain("No memberships match");
     expect(html).toContain(`value="${empty}" selected=""`);
     expect(html).toContain('value="lead" selected=""');
     const failure = vi
       .spyOn(db, "transaction")
       .mockRejectedValueOnce(new Error("Synthetic database unavailable"));
-    await expect(TeamReportPage({ searchParams: Promise.resolve({}) })).rejects.toThrow(
-      "Synthetic database unavailable",
-    );
+    await expect(report({})).rejects.toThrow("Synthetic database unavailable");
     failure.mockRestore();
     const fallback = renderToStaticMarkup(
-      TeamReportError({ error: new Error("private connection detail"), reset: () => {} }),
+      PeopleError({ error: new Error("private connection detail"), reset: () => {} }),
     );
     expect(fallback).toContain("Try again");
     expect(fallback).not.toContain("private connection detail");
@@ -203,10 +200,19 @@ describe("Stage 2 membership report", () => {
       getTeamMembershipReport("00000000-0000-4000-8000-000000000099"),
     ).rejects.toMatchObject({ code: "forbidden" });
     mocks.principal.mockResolvedValue({ memberId: blake, orgPermission: "member" });
-    await expect(TeamReportPage({ searchParams: Promise.resolve({}) })).rejects.toThrow(
-      "NEXT_HTTP_ERROR_FALLBACK;404",
-    );
+    const fallback = renderToStaticMarkup(await report({}));
+    expect(fallback).not.toContain("Distinct members");
+    expect(fallback).toContain("Synthetic Avery");
     await db.update(member).set({ archivedAt: new Date() }).where(eq(member.personId, admin));
     await expect(getTeamMembershipReport(admin)).rejects.toMatchObject({ code: "forbidden" });
+  });
+
+  it("shows the report view only to administrators and keeps counts consistent with rows", async () => {
+    const html = renderToStaticMarkup(await report({ team: research }));
+    expect(html).toContain("Distinct members");
+    expect(html).toMatch(/Assignments<\/dt><dd[^>]*>2</);
+    mocks.principal.mockResolvedValue({ memberId: blake, orgPermission: "member" });
+    const plain = renderToStaticMarkup(await PeoplePage({ searchParams: Promise.resolve({}) }));
+    expect(plain).not.toContain('href="/people?view=report"');
   });
 });

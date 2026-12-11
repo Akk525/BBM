@@ -172,13 +172,6 @@ export function Stat({ label, value, hint }: { label: string; value: number; hin
     </div>
   );
 }
-export function ReportLink() {
-  return (
-    <Link className="button button-secondary" href="/admin/access/report">
-      View membership report <ArrowRightIcon aria-hidden="true" />
-    </Link>
-  );
-}
 export function TableSkeleton() {
   return (
     <div className="workspace-content" aria-busy="true" aria-label="Loading records">

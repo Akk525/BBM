@@ -1,7 +1,7 @@
 import AccessReviewPage from "@/app/admin/access-review/page";
 import AdminPositionsPage from "@/app/admin/positions/page";
 import MemberProfilePage from "@/app/people/[memberId]/page";
-import MembersPage from "@/app/people/page";
+import PeoplePage from "@/app/people/page";
 import PositionHistoryPage from "@/app/people/positions/[positionId]/page";
 import PositionsPage from "@/app/people/positions/page";
 import { progressionAction } from "@/app/progression-actions";
@@ -113,22 +113,22 @@ beforeEach(async () => {
 
 describe("Slice 05 member surfaces", () => {
   it("renders the directory views without archived members in the current view", async () => {
-    const current = await as(plain, () => MembersPage({ searchParams: Promise.resolve({}) }));
+    const current = await as(plain, () => PeoplePage({ searchParams: Promise.resolve({}) }));
     const all = await as(plain, () =>
-      MembersPage({ searchParams: Promise.resolve({ view: "all" }) }),
+      PeoplePage({ searchParams: Promise.resolve({ view: "everyone" }) }),
     );
     expect(current).toContain("Target");
     expect(current).not.toContain("Former president");
     expect(all).toContain("Former president");
     expect(current).not.toContain('name="lifecycle"');
     expect(all).not.toMatch(/inactive|alumni|archived/i);
-    const leaderView = await as(leader, () => MembersPage({ searchParams: Promise.resolve({}) }));
+    const leaderView = await as(leader, () => PeoplePage({ searchParams: Promise.resolve({}) }));
     expect(leaderView).toContain('name="lifecycle"');
   });
 
   it("rejects an unauthorized lifecycle filter without leaking results", async () => {
     const html = await as(plain, () =>
-      MembersPage({ searchParams: Promise.resolve({ lifecycle: "inactive" }) }),
+      PeoplePage({ searchParams: Promise.resolve({ lifecycle: "inactive" }) }),
     );
     expect(html).toContain("This filter is not available");
     expect(html).not.toContain("Target");
