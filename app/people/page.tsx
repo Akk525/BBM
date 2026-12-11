@@ -142,7 +142,7 @@ export default async function PeoplePage({ searchParams }: { searchParams?: Prom
         <div className="workspace-content">
           {header}
           {tabs}
-          <FilterForm key={`${filters.team ?? ""}:${filters.role ?? ""}`} action="/people" live>
+          <FilterForm key="roles" action="/people" live>
             <input type="hidden" name="view" value="report" />
             <label>
               Vertical
@@ -324,7 +324,7 @@ export default async function PeoplePage({ searchParams }: { searchParams?: Prom
       <div className="workspace-content">
         {header}
         {tabs}
-        <FilterForm key={`${view}:${params.q ?? ""}:${params.team ?? ""}`} action="/people" live>
+        <FilterForm key={view} action="/people" live>
           {view !== "members" ? <input type="hidden" name="view" value={view} /> : null}
           <label>
             <span className="sr-only">Search by name</span>

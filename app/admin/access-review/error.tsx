@@ -6,7 +6,7 @@ export default function ErrorPage({ reset }: { error: Error; reset: () => void }
       title="Access review unavailable"
       reset={reset}
       backHref="/admin/access"
-      backLabel="Back to Administration"
+      backLabel="Back to Admin"
     />
   );
 }

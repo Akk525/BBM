@@ -259,7 +259,7 @@ export function TeamAccessTable({
         >
           <div className="record-drawer-header">
             <div>
-              <span className="eyebrow">Administration</span>
+              <span className="eyebrow">Admin</span>
               <Dialog.Title>Vertical access</Dialog.Title>
             </div>
             <Dialog.Close asChild>
