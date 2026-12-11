@@ -25,12 +25,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type ReactNode, useState } from "react";
 import { AccountMenu } from "./account-menu";
+import { CommandMenu } from "./command-menu";
 import {
   type IconName,
   type Navigation as NavigationModel,
   activeHref,
   breadcrumbsFor,
   buildNavigation,
+  commandDestinations,
 } from "./navigation-model";
 
 export type { ShellIdentity };
@@ -150,7 +152,7 @@ export function AppShell({
   const path = usePathname() ?? "/";
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
-  const [, setSearchOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   if (!identity || path === "/login" || path === "/access-request") return children;
   const model = buildNavigation(identity);
   const active = activeHref(model, path);
@@ -170,6 +172,11 @@ export function AppShell({
         <Sidebar identity={identity} model={model} active={active} onSearch={openSearch} />
       </aside>
       <div className="app-body">
+        <CommandMenu
+          open={searchOpen}
+          onOpenChange={setSearchOpen}
+          destinations={commandDestinations(model)}
+        />
         <header className="app-topbar">
           <button
             className="icon-button sidebar-toggle"
