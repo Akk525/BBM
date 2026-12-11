@@ -32,3 +32,6 @@ Thumbs.db
 # Local agent checkouts/settings; shared instructions remain versioned
 /.claude/worktrees/
 /.claude/settings.local.json
+
+# Brainstorming companion mockups
+.superpowers/
