@@ -4,7 +4,7 @@ import { WorkspaceForm } from "@/app/components/workspace-form";
 
 export function RequestActions({ id, name }: { id: string; name: string }) {
   return (
-    <div className="row-controls">
+    <div className="request-actions">
       <FormDialog
         title={`Approve ${name}?`}
         trigger="Approve"

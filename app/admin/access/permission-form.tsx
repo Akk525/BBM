@@ -51,9 +51,9 @@ function PermissionFields({ name, current }: { name: string; current: OrgPermiss
           "Choose a permission to see what changes."
         )}
       </output>
-      <label>
-        <input type="checkbox" name="confirm" required /> I understand this changes what {name} can
-        see and do
+      <label className="confirm-check">
+        <input type="checkbox" name="confirm" required />
+        <span>I understand this changes what {name} can see and do</span>
       </label>
     </>
   );

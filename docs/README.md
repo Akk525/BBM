@@ -1,6 +1,17 @@
 # Documentation guide
 
-## Current Stage 2 submission materials
+## Where the workspace stands
+
+- [Capability status](planning/status.md): implemented, verified, operationally proven or deferred
+- [V1 scope](planning/mvp.md), [domain model](planning/domain-model.md) and [decisions](planning/adr/)
+- [Real-wallet verification](planning/wallet-verification.md) and
+  [board meeting pilot](planning/board-meeting-pilot.md), both not run yet
+- Reports: [Slice 01](slice01-cross-vertical-projects.md), [Slice 02](slice02-project-crm.md),
+  [Slice 03](slice03-project-execution.md), [Slice 04](slice04-board-meetings.md),
+  [Slice 05](slice05-member-progression.md), [UI overhaul Phase 1](ui-overhaul-phase1.md),
+  [Operational readiness](operational-readiness.md)
+
+## CS348 Stage 2 submission materials
 
 1. [Assignment requirements and assessment](cs348-stage2-requirements.md) —
    based on the course text supplied November 11, 2026.

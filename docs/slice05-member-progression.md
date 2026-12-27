@@ -1,7 +1,6 @@
 # Slice 05 · Member progression and institutional history
 
-Status: **implemented on `feat/slice-05-member-progression` and awaiting independent review.**
-It is not merged, pushed or deployed. Baseline: accepted Cycle 01 `14cd018`. Design:
+Status: **reviewed, corrected (`7aab9d4`) and merged to `main`.** Baseline: accepted Cycle 01 `14cd018`. Design:
 [`docs/superpowers/specs/2026-12-06-slice05-member-progression-design.md`](superpowers/specs/2026-12-06-slice05-member-progression-design.md)
 (`791c008`).
 
@@ -219,23 +218,17 @@ Capture rules:
 
 ## 6. Lock hierarchy
 
-Order (safeguard 6): **administrator-set advisory lock → projects (by ID) → position → members (by
-ID) → history rows.**
+Order (safeguard 6, as amended by the corrective review): **projects (by ID) → position → members
+(by ID) → history rows → mutation and audit → administrator-set advisory lock.** The protocol is
+documented in `lib/progression/locks.ts`. This section originally listed the advisory lock first.
 
-- **`lockAdministratorSet`** is `pg_advisory_xact_lock(0x42554d41444d494e)`. Archival takes it
-  first in its transaction. Any future promotion or demotion of `org_permission` must take it too
-  (documented in `lib/progression/archival.ts`).
-- **Archival sequence:**
-  1. Advisory lock.
-  2. Actor re-resolved as an administrator.
-  3. Target member `FOR UPDATE`.
-  4. Last active administrator check.
-  5. Set `archived_at` and delete sessions.
-  6. Audit.
-
-  All of this happens in one transaction.
+- **The administrator-set lock** is `pg_advisory_xact_lock(0x42554d41444d494e)`. A transaction
+  holding it never waits for a row.
+- **Archival and permission changes** lock member rows first, then take the **exclusive** form, then
+  re-resolve the actor, check the last administrator, write and audit.
+- **Other history writes** take the **shared** form last and re-resolve the actor before commit.
 - **Manual history:** an unlocked administrator screen, then the project lock (project scope), then
-  the member lock, then the administrator re-check, then the history rows.
+  the member lock, then the history rows, then the administrator re-check at commit.
 - **Appointments:** position, then member, then appointments.
 - **Live writers keep their Cycle 01 order** (project first, then member). Capture locks only
   history rows after that.
@@ -367,7 +360,8 @@ Afterwards the synthetic browser sessions were deleted and the dev server stoppe
 
 **Out of scope for this slice:**
 
-- **Promotion and demotion of `org_permission`** have no UI in this slice. Any future writer must
+- **Promotion and demotion of `org_permission`** have no UI in this slice. They were added later
+  under [ADR 0005](planning/adr/0005-permission-administration.md). Any future writer must
   call `lockAdministratorSet` first. The simulated demotion test shows the pattern.
 - **Archived accounts are not restored.** Reactivating an account is deferred. Lifecycle
   reactivation is supported and independent of it.

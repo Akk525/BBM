@@ -5,6 +5,11 @@
 > SIWE auth flow (#4), authorization model (#5), provenance & activity model (#7).
 > This document is the scope contract. Anything not listed **In V1** below is out of V1,
 > even if the domain model describes it.
+>
+> **Updated 2026-12-27.** This remains the V1 acceptance bar. Work beyond V1 has since shipped, and
+> [AGENTS.md](../../AGENTS.md) holds the current roadmap order. See [status](status.md) for what is
+> implemented, verified, operationally proven or deferred. The §2 bar has **not** been met yet: no
+> real board meeting has been run. Use the [pilot checklist](board-meeting-pilot.md).
 
 ---
 
@@ -57,7 +62,7 @@ board reader and writer rules.
 | **Decisions** | Meeting-scoped decision register with rationale and typed supersession. |
 | **Provenance (one surface)** | Canonical decision and task origin IDs are protected by meeting authorization. Later meetings can link a review to the same task. |
 | **Activity feed** | Global and per-project append-only `Activity`, shown as a plain reverse-chronological feed. Read access-filtered per viewer. Minimal — but present, because this is the institutional-memory point of the product. |
-| **My Work** | Read-model: open `Task`s where `owner = me`, access-filtered. (Becomes `Task ∪ Issue` once the dev workspace lands.) |
+| **My Work** | Read-model: open `Task`s where `owner = me`, access-filtered. (`Issue` is not on the current roadmap.) |
 | **Personal home** | The **same composition for every member**: My Work, my projects, upcoming meetings I am authorized to read, recent activity in my projects. See §5. |
 | **Audience** | All active members (~20–40) can authenticate and see the directory, their My Work, and projects they are on. **Board meeting management** is granted to administrators, leadership and active Operations leads. Rollout is organic — the board adopts BUM for one real meeting, then usage widens. `staging` is for pre-release checks only. |
 
@@ -67,10 +72,11 @@ Fast-follow and later-phase breakdown is in §7. Not in V1, in short:
 
 - Comments and `@mention`; Inbox read-model; global search; in-app notification surface.
 - Leadership "Needs Attention" deterministic dashboard; role-composed home (both need #5).
-- Development workspace (`Issue`, board, `Label`), `Milestone`s.
+- Development workspace (`Issue`, board, `Label`). Not on the current roadmap.
+- `Milestone`s. *Shipped since, in Slice 03, on projects and canonical tasks.*
 - Research module (`ResearchSource`, `ResearchFinding`).
-- Partnerships / CRM: `Organization`, `ExternalContact`, `Opportunity`. V1 meeting attendees
-  are Members only.
+- Partnerships / CRM: `Organization`, `ExternalContact`, `Opportunity`. *Shipped since, with
+  project links in Slice 02.* Meeting attendees are still Members only.
 - Education module.
 - Communications ingestion (email / Discord / Slack / transcripts / GitHub) — model only,
   no code.
@@ -104,6 +110,9 @@ immediate fast-follow.
 ---
 
 ## 7. Deferred capabilities
+
+> Historical planning order, kept for its reasoning. AGENTS.md replaces it. CRM, milestones and ⌘K
+> name search have shipped. The development workspace is no longer the next module.
 
 ### Fast-follow — next 1–2 phases, no open architectural question
 
@@ -154,7 +163,8 @@ surface appears in the product until an experiment clears that bar, and even the
 
 ## 9. Phases, named by outcome
 
-Milestones are created by the per-phase backlog tickets, not here. Named targets:
+These are the original outcome names. AGENTS.md now sets the order: Phase 2 below is not scheduled,
+and the CRM part of Phase 3 has shipped. "Phase" here is unrelated to the UI overhaul phases.
 
 | Phase | Outcome |
 |-------|---------|

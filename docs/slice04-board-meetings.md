@@ -1,8 +1,8 @@
 # Slice 04: board meetings and decisions
 
-Status: implemented on `feat/slice-04-board-meetings` from baseline `b2c4a09`, awaiting
-integration review. The migration is **provisional** (see §5). Nothing was merged, pushed or
-deployed. Codex's worktree and database were not accessed.
+Status: **accepted and merged** through [Cycle 01](cycle01-acceptance-closure.md). The provisional
+migration described in §5 became the final `0012_slice04_board_meetings`. The rest of this report
+describes the slice as submitted, from baseline `b2c4a09`.
 
 ## 1. Implementation summary
 

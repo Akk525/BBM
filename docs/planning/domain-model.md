@@ -4,6 +4,17 @@
 > This is a conceptual model: a glossary and a set of relationship rules. It contains no
 > schema, framework, or storage decisions — those belong to the stack ADR (#3) and the
 > per-module implementation issues.
+>
+> **Shipped model, 2026-12-27.** Where this concept and the application differ, the schema in
+> `db/schema/` and the [ADRs](adr/) apply:
+>
+> - **Not in the schema:** `Issue`, `Label`, `ResearchSource`, `ResearchFinding`, `Communication`,
+>   `CommunicationThread`, `Comment`, `Link` and `SourceReference`. None is on the current roadmap.
+> - **P2 and P4 changed:** `project_task` is the only work record. Relationships and provenance use
+>   typed tables and foreign keys, not polymorphic links.
+> - **Milestones** group canonical tasks. Tasks are archived, not hard-deleted.
+> - **Added since:** participating verticals, project–CRM links, progress updates, outcomes, board
+>   attendance and carryover reviews, membership history, positions and lifecycle.
 
 BUM is the internal operating system for BoilerBlockchain. Its central principle is
 **one organizational graph, with different views depending on who is looking at it**.
