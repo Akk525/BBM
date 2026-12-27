@@ -127,6 +127,7 @@ const AREAS: { path: string; name: string; record: string; href?: string }[] = [
 ];
 const ADMIN: Record<string, string> = {
   "/admin/access": "Access",
+  "/admin/requests": "Access requests",
   "/admin/positions": "Positions",
   "/admin/access-review": "Access review",
 };

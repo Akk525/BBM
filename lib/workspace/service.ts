@@ -105,8 +105,9 @@ export async function saveTeam(memberId: string, input: unknown, id?: string) {
   const data = teamInput.parse(input);
   if (id) z.string().uuid().parse(id);
   return db.transaction(async (tx) => {
-    const p = await principalFor(memberId, tx);
-    if (p.orgPermission !== "administrator") throw new WorkspaceAccessError();
+    // Locks the actor's member row, so a concurrent demotion or archival waits for this write.
+    const p = await resolvePrincipal(memberId, tx, true);
+    if (p?.orgPermission !== "administrator") throw new WorkspaceAccessError();
     if (id) {
       const [existing] = await tx.select().from(team).where(eq(team.id, id));
       if (!existing || existing.slug !== data.slug) throw new WorkspaceAccessError();
@@ -407,10 +408,8 @@ export async function archiveProject(memberId: string, id: string) {
       .where(eq(project.id, id));
   });
 }
-export async function listTasks(
-  memberId: string,
-  filters: { assigned?: boolean; projectId?: string } = {},
-) {
+/** Project-linked tasks only. Assigned work and cross-vertical lists use `lib/tasks/service`. */
+export async function listTasks(memberId: string, filters: { projectId?: string } = {}) {
   const p = await principalFor(memberId);
   return db
     .select({
@@ -432,7 +431,6 @@ export async function listTasks(
     .where(
       and(
         scopeReadableProjectTasks(p),
-        filters.assigned ? eq(projectTask.assigneeId, memberId) : undefined,
         filters.projectId ? eq(project.id, filters.projectId) : undefined,
       ),
     )
@@ -858,10 +856,8 @@ async function withContentWrite<T>(
 ) {
   if (id) z.string().uuid().parse(id);
   return db.transaction(async (tx) => {
-    const p =
-      kind === "meeting"
-        ? await resolvePrincipal(memberId, tx, true)
-        : await principalFor(memberId, tx);
+    // Locks the actor's member row, so a concurrent demotion or archival waits for this write.
+    const p = await resolvePrincipal(memberId, tx, true);
     if (!p) throw new WorkspaceAccessError();
     const role = await getTeamRole(memberId, teamId, tx);
     if (!canReadTeam(p, role)) throw new WorkspaceAccessError();

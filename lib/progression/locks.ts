@@ -15,7 +15,7 @@ import { ProgressionRuleError } from "./errors";
  *
  * Authority is confirmed at commit time. Every authority-dependent write takes the SHARED form of
  * the administrator-set advisory lock after its last row-touching statement, re-resolves the
- * actor, and touches no further rows. Every revocation (account archival, and any future demotion)
+ * actor, and touches no further rows. Every revocation (account archival and organization permission changes)
  * takes its member-row locks first and the EXCLUSIVE form last. Hence:
  *
  *   - a revocation that commits first is seen by the writer's final check (READ COMMITTED: the

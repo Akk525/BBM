@@ -426,7 +426,6 @@ describe("Slice 04 board meetings and decisions", () => {
     const taskId = await saveTask(chair, action(boardMeeting));
     const surfaces = async (actor: string) => ({
       listTasks: (await listTasks(actor)).map((t) => t.id),
-      assigned: (await listTasks(actor, { assigned: true })).map((t) => t.id),
       project: (await getProject(actor, projectId)).tasks.map((t) => t.id),
       board: (await getTeamBoard(actor, development)).tasks.map((t) => t.id),
       readable: (await listReadableTasks(actor)).map((t) => t.id),
@@ -434,7 +433,6 @@ describe("Slice 04 board meetings and decisions", () => {
     });
     expect(await surfaces(contributor)).toEqual({
       listTasks: [],
-      assigned: [],
       project: [],
       board: [],
       readable: [],

@@ -22,7 +22,7 @@ export default async function TeamAccessPage({
       <div className="workspace-content">
         <PageHeader
           title="Access"
-          description="Grant vertical access and roles. Organization permissions are shown for reference."
+          description="Manage organization permissions, vertical access and roles."
         />
         <AdministrationNav view="access" />
         <TeamAccessTable
@@ -34,11 +34,10 @@ export default async function TeamAccessPage({
         />
         <aside className="admin-access-note" aria-label="Authorization policy">
           <h3>Authorization</h3>
-          <p>Select a member to add a vertical assignment or change a role.</p>
+          <p>Select a member to change their organization permission or vertical assignments.</p>
           <p>
-            Only organization administrators can change vertical assignments. A vertical role is
-            either Member or Lead. Organization permissions are shown here for reference and are not
-            changed here.
+            Only organization administrators can make these changes. A vertical role is either
+            Member or Lead. Positions and lifecycle stages never change a permission.
           </p>
           <p>
             Operations / Partnerships membership grants relationship read access; its Lead role also

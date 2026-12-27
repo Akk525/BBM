@@ -205,15 +205,16 @@ describe("trimmed Admin", () => {
     mocks.cookies.mockReset();
   });
 
-  it("shows three admin sections and no separate verticals summary", async () => {
+  it("shows the admin sections and no separate verticals summary", async () => {
     const admin = await createMember("Admin", "administrator");
     signedIn(admin.sessionId);
     const html = renderToStaticMarkup(await AccessPage({ searchParams: Promise.resolve({}) }));
     expect(html).toContain('href="/admin/access"');
+    expect(html).toContain('href="/admin/requests"');
     expect(html).toContain('href="/admin/positions"');
     expect(html).toContain('href="/admin/access-review"');
     expect(html).not.toContain("Verticals &amp; Access");
     expect(html).not.toContain("Membership report");
-    expect(html).toContain("Only organization administrators can change vertical assignments.");
+    expect(html).toContain("Only organization administrators can make these changes.");
   });
 });

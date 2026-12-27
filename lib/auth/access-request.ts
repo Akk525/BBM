@@ -1,7 +1,9 @@
 import { db } from "@/db/client";
 import { accessRequest, activity, member, person, walletIdentity } from "@/db/schema";
-import { canManageMembers, resolvePrincipal } from "@/lib/authz/policy";
-import { eq } from "drizzle-orm";
+import { shareAdministratorSet } from "@/lib/authz/administrator-set";
+import { type PolicyTransaction, canManageMembers, resolvePrincipal } from "@/lib/authz/policy";
+import { recordWorkspaceActivity } from "@/lib/workspace/audit";
+import { asc, eq } from "drizzle-orm";
 
 export class AccessRequestError extends Error {
   constructor(
@@ -56,11 +58,38 @@ export async function submitAccessRequest(
   });
 }
 
-/** Admin-only transaction hook for the future access-request approval UI. */
+async function requireRequestManager(actorId: string, database?: PolicyTransaction) {
+  const principal = await resolvePrincipal(actorId, database);
+  if (!principal || !canManageMembers(principal)) throw new AccessRequestError("forbidden", 403);
+}
+
+/** Commit-time authority (lib/progression/locks.ts): after the last row-touching statement. */
+async function confirmRequestManager(tx: PolicyTransaction, actorId: string) {
+  await shareAdministratorSet(tx);
+  await requireRequestManager(actorId, tx);
+}
+
+/** Pending requests with applicant details, for administrators only. */
+export async function listPendingAccessRequests(actorId: string) {
+  await requireRequestManager(actorId);
+  return db
+    .select({
+      id: accessRequest.id,
+      address: accessRequest.address,
+      displayName: accessRequest.displayName,
+      contact: accessRequest.contact,
+      message: accessRequest.message,
+      createdAt: accessRequest.createdAt,
+    })
+    .from(accessRequest)
+    .where(eq(accessRequest.status, "pending"))
+    .orderBy(asc(accessRequest.createdAt), asc(accessRequest.id));
+}
+
+/** Admin-only: creates the member with the `member` permission and links the proven wallet. */
 export async function approveAccessRequest(id: string, decidedBy: string, now = new Date()) {
   return db.transaction(async (tx) => {
-    const principal = await resolvePrincipal(decidedBy, tx);
-    if (!principal || !canManageMembers(principal)) throw new AccessRequestError("forbidden", 403);
+    await requireRequestManager(decidedBy, tx);
     const [request] = await tx
       .select()
       .from(accessRequest)
@@ -90,6 +119,12 @@ export async function approveAccessRequest(id: string, decidedBy: string, now = 
       .update(accessRequest)
       .set({ status: "approved", decidedBy, decidedAt: now })
       .where(eq(accessRequest.id, id));
+    // The account verb prefix keeps this in the administrative audit class.
+    await recordWorkspaceActivity(tx, decidedBy, "access_request", id, "account.request_approved", {
+      status: { previous: "pending", next: "approved" },
+      memberId: { previous: null, next: created.id },
+    });
+    await confirmRequestManager(tx, decidedBy);
     return created.id;
   });
 }
@@ -97,8 +132,7 @@ export async function approveAccessRequest(id: string, decidedBy: string, now = 
 /** Admin-only transaction hook; denied requests remain available for audit and resubmission. */
 export async function denyAccessRequest(id: string, decidedBy: string, now = new Date()) {
   return db.transaction(async (tx) => {
-    const principal = await resolvePrincipal(decidedBy, tx);
-    if (!principal || !canManageMembers(principal)) throw new AccessRequestError("forbidden", 403);
+    await requireRequestManager(decidedBy, tx);
     const [request] = await tx
       .select()
       .from(accessRequest)
@@ -110,5 +144,9 @@ export async function denyAccessRequest(id: string, decidedBy: string, now = new
       .update(accessRequest)
       .set({ status: "denied", decidedBy, decidedAt: now })
       .where(eq(accessRequest.id, id));
+    await recordWorkspaceActivity(tx, decidedBy, "access_request", id, "account.request_denied", {
+      status: { previous: "pending", next: "denied" },
+    });
+    await confirmRequestManager(tx, decidedBy);
   });
 }

@@ -41,6 +41,8 @@ async function requireCrmAccess(memberId: string, action: "read" | "write") {
 }
 
 async function requireCrmWrite(tx: PolicyTransaction, memberId: string) {
+  // Locks the actor's member row, so a concurrent demotion or archival waits for this write.
+  if (!(await resolvePrincipal(memberId, tx, true))) throw new CrmAccessError();
   if (!(await authorizeCrm(memberId, "write", tx))) throw new CrmAccessError();
 }
 

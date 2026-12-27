@@ -4,13 +4,9 @@ import { requirePagePrincipal } from "@/lib/authz/guards";
 import { authorizeCrm, canManageMembers } from "@/lib/authz/policy";
 import { listTeamAccess } from "@/lib/authz/team-admin";
 import { listOrganizations, listPipeline } from "@/lib/crm/service";
-import {
-  listDocuments,
-  listEvents,
-  listMeetings,
-  listProjects,
-  listTasks,
-} from "@/lib/workspace/service";
+import { listAssignedTasks } from "@/lib/tasks/service";
+import { taskHref } from "@/lib/workspace/presentation";
+import { listDocuments, listEvents, listMeetings, listProjects } from "@/lib/workspace/service";
 import {
   ArrowRightIcon,
   BackpackIcon,
@@ -68,7 +64,8 @@ export default async function Home() {
       ? db.select({ total: count() }).from(accessRequest).where(eq(accessRequest.status, "pending"))
       : Promise.resolve([{ total: 0 }]),
     listProjects(principal.memberId),
-    listTasks(principal.memberId, { assigned: true }),
+    // The canonical assigned-work reader, shared with My Work: project and vertical-only tasks.
+    listAssignedTasks(principal.memberId),
     listEvents(principal.memberId),
     listMeetings(principal.memberId),
     listDocuments(principal.memberId),
@@ -84,9 +81,9 @@ export default async function Home() {
   const attention = [
     ...overdueTasks.map((task) => ({
       id: `task-${task.id}`,
-      href: `/projects/${task.projectId}#task-${task.id}`,
+      href: taskHref(task),
       title: task.title,
-      context: `${task.projectName} · ${task.assigneeName ?? "Unassigned"}`,
+      context: `${task.projectName ?? task.teamName} · ${task.assigneeName ?? "Unassigned"}`,
       reason: overdueReason(task.dueDate, today, "Task"),
       date: task.dueDate ?? today,
       kind: "task",
@@ -166,9 +163,9 @@ export default async function Home() {
       .map((task) => ({
         id: `task-${task.id}`,
         title: task.title,
-        context: `${task.projectName} · Task due`,
+        context: `${task.projectName ?? task.teamName} · Task due`,
         date: task.dueDate ?? today,
-        href: `/projects/${task.projectId}#task-${task.id}`,
+        href: taskHref(task),
         kind: "task",
       })),
     ...upcoming.map((item) => ({
@@ -347,7 +344,11 @@ export default async function Home() {
               )}
               {(pendingRows[0]?.total ?? 0) > 0 ? (
                 <p className="panel-footnote">
-                  {pendingRows[0]?.total} access requests awaiting administrator review.
+                  <Link href="/admin/requests">
+                    {pendingRows[0]?.total} access{" "}
+                    {pendingRows[0]?.total === 1 ? "request" : "requests"} awaiting administrator
+                    review
+                  </Link>
                 </p>
               ) : null}
             </section>

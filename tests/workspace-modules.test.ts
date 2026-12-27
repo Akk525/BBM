@@ -10,6 +10,7 @@ import {
   workspaceEvent,
 } from "@/db/schema";
 import { archiveDecision, listDecisions, saveDecision } from "@/lib/meetings/service";
+import { listAssignedTasks } from "@/lib/tasks/service";
 import {
   approveTask,
   archiveContent,
@@ -113,7 +114,7 @@ describe("workspace module persistence and authorization", () => {
   it("persists project/task creation, status, editing, assignments and archival", async () => {
     await setProjectMember(lead, projectId, contributor, "contributor");
     const id = await saveTask(lead, task(projectId, contributor));
-    expect((await listTasks(contributor, { assigned: true }))[0]?.description).toBe("Real notes");
+    expect((await listAssignedTasks(contributor))[0]?.description).toBe("Real notes");
     await setTaskStatus(contributor, id, "done");
     expect((await listTasks(lead))[0]?.status).toBe("done");
     await saveTask(lead, { ...task(projectId, contributor), title: "Edited task" }, id);

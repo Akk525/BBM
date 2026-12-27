@@ -12,8 +12,9 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { ArrowDownIcon, ArrowUpIcon, ChevronRightIcon, Cross2Icon } from "@radix-ui/react-icons";
 import { useCallback, useRef, useState } from "react";
 import { MembershipControl } from "./membership-control";
+import { type OrgPermission, PermissionForm } from "./permission-form";
 
-type Member = { id: string; displayName: string; orgPermission: string; wallets?: string[] };
+type Member = { id: string; displayName: string; orgPermission: OrgPermission; wallets?: string[] };
 type Team = { id: string; name: string };
 type Membership = { teamId: string; memberId: string; role: "lead" | "member" };
 
@@ -218,7 +219,7 @@ export function TeamAccessTable({
                           <button
                             className="row-action"
                             type="button"
-                            aria-label={`Edit ${member.displayName}'s vertical access`}
+                            aria-label={`Edit ${member.displayName}'s access`}
                             onClick={(event) => {
                               trigger.current = event.currentTarget;
                               setSelectedId(member.id);
@@ -260,7 +261,7 @@ export function TeamAccessTable({
           <div className="record-drawer-header">
             <div>
               <span className="eyebrow">Admin</span>
-              <Dialog.Title>Vertical access</Dialog.Title>
+              <Dialog.Title>Member access</Dialog.Title>
             </div>
             <Dialog.Close asChild>
               <button
@@ -274,7 +275,7 @@ export function TeamAccessTable({
             </Dialog.Close>
           </div>
           <Dialog.Description className="drawer-description">
-            Manage vertical assignments for {selected?.displayName}.
+            Manage the organization permission and vertical assignments for {selected?.displayName}.
           </Dialog.Description>
           {selected ? (
             <>
@@ -293,6 +294,14 @@ export function TeamAccessTable({
                   ))}
                 </div>
               ) : null}
+              <div className="drawer-section-heading">
+                <h3>Organization permission</h3>
+                <PermissionForm
+                  memberId={selected.id}
+                  name={selected.displayName}
+                  current={selected.orgPermission}
+                />
+              </div>
               <div className="drawer-section-heading">
                 <h3>Vertical assignments</h3>
                 <span>

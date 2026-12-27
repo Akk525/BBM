@@ -1,8 +1,10 @@
 import { PageHeader, ScrollRegion } from "@/app/components/ui";
 import { EventForm } from "@/app/components/workspace-forms";
 import { requirePagePrincipal } from "@/lib/authz/guards";
+import { listReadableTasks } from "@/lib/tasks/service";
 import { date as dateLabel, timestamp } from "@/lib/workspace/presentation";
-import { listEvents, listMeetings, listTasks, listWritableTeams } from "@/lib/workspace/service";
+import { taskHref } from "@/lib/workspace/presentation";
+import { listEvents, listMeetings, listWritableTeams } from "@/lib/workspace/service";
 import { ChevronLeftIcon, ChevronRightIcon } from "@radix-ui/react-icons";
 import Link from "next/link";
 const dayMs = 86400000;
@@ -26,7 +28,7 @@ export default async function CalendarPage({
   const [events, meetings, tasks, teams] = await Promise.all([
     listEvents(p.memberId),
     listMeetings(p.memberId),
-    listTasks(p.memberId),
+    listReadableTasks(p.memberId),
     listWritableTeams(p.memberId),
   ]);
   const items = [
@@ -53,7 +55,7 @@ export default async function CalendarPage({
         title: task.title,
         start: new Date(`${task.dueDate}T00:00:00Z`),
         end: new Date(`${task.dueDate}T00:00:00Z`),
-        href: `/projects/${task.projectId}#task-${task.id}`,
+        href: taskHref(task),
         kind: "Task due",
       })),
   ].sort((a, b) => a.start.getTime() - b.start.getTime());

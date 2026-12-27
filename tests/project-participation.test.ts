@@ -10,7 +10,7 @@ import {
   teamMembership,
 } from "@/db/schema";
 import { setTeamAccess } from "@/lib/authz/team-admin";
-import { getTask, getTeamBoard } from "@/lib/tasks/service";
+import { getTask, getTeamBoard, listAssignedTasks } from "@/lib/tasks/service";
 import { getTeamWorkspace } from "@/lib/teams/service";
 import { requireTestDatabaseUrl } from "@/lib/testing/database-safety";
 import * as audit from "@/lib/workspace/audit";
@@ -128,7 +128,7 @@ describe("Slice 01 cross-vertical projects", () => {
       }),
     );
     await setTaskStatus(contributor, id, "blocked");
-    expect((await listTasks(contributor, { assigned: true }))[0]).toMatchObject({
+    expect((await listAssignedTasks(contributor))[0]).toMatchObject({
       id,
       status: "blocked",
     });
