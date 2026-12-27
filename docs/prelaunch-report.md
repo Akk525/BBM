@@ -3,14 +3,14 @@
 Status: **release candidate for independent review.** Branch `feat/operational-readiness`, 2026-12-28.
 Not merged, pushed or deployed. `main` is unchanged at `ac68199`. No schema change or migration.
 
-- **Candidate code:** `CANDIDATE_SHA`. Every check below ran on this code.
+- **Candidate code:** `c5d0fe77bb6798b3566ee698267d1c69d4275c53`. Every check below ran on this code.
 - The next commit only fills in that SHA here.
 
 | Commit | Scope |
 | --- | --- |
 | `c2a3d8b`, `baa3175` | [Operational readiness](operational-readiness.md) |
 | `3749495` | [Configured public origin](planning/adr/0006-canonical-public-origin.md) |
-| `CANDIDATE_SHA` | The pre-launch work below |
+| `c5d0fe7` | The pre-launch work below |
 
 ## What was built
 
@@ -26,7 +26,7 @@ Rules and reasons are in [ADR 0007](planning/adr/0007-prelaunch-operations.md).
 | Loopback origins | Both work when configured | `middleware.ts`, `scripts/worktree.ts` |
 | Deployment plan | Rewritten for Railway | [`deployment-readiness.md`](planning/deployment-readiness.md) |
 
-Full list: `git diff --stat 3749495 CANDIDATE_SHA`.
+Full list: `git diff --stat 3749495 c5d0fe7`.
 
 ## Decisions to review
 
