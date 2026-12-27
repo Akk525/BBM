@@ -14,7 +14,7 @@ describe("GET /api/auth/nonce", () => {
     const before = Date.now();
     const response = await GET(
       new Request("http://localhost/api/auth/nonce", {
-        headers: { "x-forwarded-for": "203.0.113.9, 10.0.0.1" },
+        headers: { "x-real-ip": "203.0.113.9", "x-forwarded-for": "198.51.100.1, 10.0.0.1" },
       }),
     );
     const body = (await response.json()) as { nonce: string };

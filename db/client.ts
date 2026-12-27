@@ -23,4 +23,11 @@ if (process.env.NODE_ENV === "test") {
 
 const pool = new Pool({ connectionString: env.DATABASE_URL });
 
+// Without a listener, losing an idle connection (a database restart) would end the process. The pool
+// discards the connection and opens another when needed. The error can name the host, so only its
+// code is logged.
+pool.on("error", (error: Error & { code?: string }) => {
+  console.error(`Database connection lost (${error.code ?? "unknown"}).`);
+});
+
 export const db = drizzle(pool, { schema });

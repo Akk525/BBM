@@ -69,7 +69,7 @@ async function signIn(signer = wallet) {
       headers: {
         ...headers,
         "content-type": "application/json",
-        "x-forwarded-for": `203.0.113.${ip}`,
+        "x-real-ip": `203.0.113.${ip}`,
       },
       body: JSON.stringify({ message, signature: await signer.signMessage({ message }) }),
     }),
@@ -84,7 +84,7 @@ async function requestAccess() {
   return createAccessRequestHandler()(
     new Request(`${ORIGIN}/api/auth/access-request`, {
       method: "POST",
-      headers: { ...headers, "x-forwarded-for": `203.0.113.${ip}` },
+      headers: { ...headers, "x-real-ip": `203.0.113.${ip}` },
       body,
     }),
   );

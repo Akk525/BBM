@@ -20,6 +20,8 @@ const appOrigin = z.string().superRefine((value, context) => {
 export const envSchema = z.object({
   /** Canonical public origin. The only source for SIWE, same-origin checks and redirects. */
   APP_ORIGIN: appOrigin,
+  /** Which proxy may name the client address (lib/http/client-ip.ts). Unset trusts no header. */
+  TRUSTED_PROXY: z.enum(["none", "railway"]).default("none"),
   DATABASE_URL: z.string().url(),
   AUTH_STATE_SECRET: z.string().min(32),
   MAINNET_RPC_URL: z.string().url(),

@@ -49,7 +49,8 @@ Added after the first review. [ADR 0006](planning/adr/0006-canonical-public-orig
   The server will not start without a valid one. Nonce, signature, replay, archival, session and
   cookie code is unchanged.
 - **Setup impact:** every environment needs `APP_ORIGIN`. The coursework deployment needs it before it
-  ever receives this branch. Local work must use `localhost`, not `127.0.0.1`.
+  ever receives this branch. Local
+  commands use `localhost` unless `APP_ORIGIN` names `127.0.0.1`; only the configured one is accepted.
 
 | Check | Result |
 | --- | --- |
@@ -63,6 +64,8 @@ Added after the first review. [ADR 0006](planning/adr/0006-canonical-public-orig
 The first extended run had seven failures. Their fixtures used addresses other than the configured
 one. Only those addresses changed, not the assertions. One more fixture passed for the wrong reason,
 because its request was now refused early. It was corrected too and still passes.
+
+The pre-launch work that followed is in the [pre-launch report](prelaunch-report.md).
 
 ## Not verified
 

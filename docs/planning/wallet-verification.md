@@ -17,7 +17,7 @@ cover a wallet extension, browser cookies, or the network check used for smart-c
 - [ ] Two **test-only** wallet accounts with no funds: **A** (applicant) and **B** (unknown wallet).
 - [ ] Browser profile 1 with the wallet extension. Browser profile 2 for the administrator.
 - [ ] From `BUM-claude-slice-04`: `pnpm worktree:db start`, then `pnpm worktree dev`.
-- [ ] Use `http://localhost:3004`, **not** `127.0.0.1`, in both profiles.
+- [ ] Use `http://localhost:3004` in both profiles. `127.0.0.1` is refused unless `APP_ORIGIN` names it.
 - [ ] In profile 2, choose **Continue as local admin**, and keep that session open. Local admin
   sign-in picks any administrator, so signing in again after step 6 may pick a different one.
 
@@ -45,7 +45,7 @@ cover a wallet extension, browser cookies, or the network check used for smart-c
 | 16 | You | Sign in with A | "Your BoilerBlockchain access has been removed." | Not run |
 
 A signature from a throwaway key worked in Chrome on `http://localhost:3004` on 2026-12-27, and the
-Secure session cookie was stored. `http://127.0.0.1:3004` is a different origin and is refused. If another browser returns to sign-in after step 5, check
+Secure session cookie was stored. `http://127.0.0.1:3004` is refused unless configured. If another browser returns to sign-in after step 5, check
 whether it stored the `br_session` cookie.
 
 ## Record

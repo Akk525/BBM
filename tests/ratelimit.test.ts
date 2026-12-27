@@ -66,7 +66,7 @@ describe("nonce endpoint rate limiting", () => {
     const { GET } = await import("@/app/api/auth/nonce/route");
     const request = () =>
       new Request("http://localhost/api/auth/nonce", {
-        headers: { "x-forwarded-for": "203.0.113.13" },
+        headers: { "x-real-ip": "203.0.113.13" },
       });
 
     for (let call = 0; call < IP_RATE_LIMIT; call += 1) {

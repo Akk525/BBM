@@ -37,6 +37,12 @@ const authSecret = local.AUTH_STATE_SECRET;
 if (!authSecret || !/^[a-f0-9]{64}$/.test(authSecret)) {
   throw new Error("Missing or invalid worktree authentication secret.");
 }
+// Either loopback name works, but they are different origins: open exactly the one configured.
+const origins = ["localhost", "127.0.0.1"].map((host) => `http://${host}:${profile.appPort}`);
+const origin = process.env.APP_ORIGIN ?? origins[0];
+if (!origin || !origins.includes(origin)) {
+  throw new Error(`APP_ORIGIN must be ${origins.join(" or ")} in this worktree.`);
+}
 for (const name of Object.keys(process.env)) {
   if (name.startsWith("PG")) delete process.env[name];
 }
@@ -61,7 +67,8 @@ function run(command: string[], database = demo): void {
       ...process.env,
       DATABASE_URL: database,
       TEST_DATABASE_URL: test,
-      APP_ORIGIN: `http://localhost:${profile.appPort}`,
+      APP_ORIGIN: origin,
+      TRUSTED_PROXY: action === "hosted-auth" ? "railway" : "none",
       AUTH_STATE_SECRET: authSecret,
       MAINNET_RPC_URL: "https://ethereum-rpc.publicnode.com",
       NODE_ENV:

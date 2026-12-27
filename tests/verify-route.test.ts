@@ -25,7 +25,7 @@ function request(message: string, signature = `0x${"ab".repeat(65)}`) {
       host: "bum.example.com",
       origin: "https://bum.example.com",
       "user-agent": "Vitest",
-      "x-forwarded-for": "203.0.113.20",
+      "x-real-ip": "203.0.113.20",
     },
     body: JSON.stringify({ message, signature }),
   });

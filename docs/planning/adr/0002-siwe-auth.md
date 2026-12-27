@@ -1,6 +1,7 @@
 # ADR 0002 — SIWE authentication flow and session mechanism
 
-> See [ADR 0006](0006-canonical-public-origin.md) for the configured origin that sign-in checks.
+> See [ADR 0006](0006-canonical-public-origin.md) for the configured origin that sign-in checks,
+> and [ADR 0007](0007-prelaunch-operations.md) for client addresses and the cleanup job.
 
 > Status: **Accepted** — resolves [Wayfinder ticket #4](https://github.com/Akk525/BUM/issues/4).
 > Supersedes: none.

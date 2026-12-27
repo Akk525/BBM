@@ -102,7 +102,7 @@ describe("Slice 05 account archival", () => {
           "content-type": "application/json",
           host: "bum.example.com",
           origin: "https://bum.example.com",
-          "x-forwarded-for": "203.0.113.5",
+          "x-real-ip": "203.0.113.5",
         },
         body: JSON.stringify({
           message: createSiweMessage({

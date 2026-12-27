@@ -35,7 +35,7 @@ function request(displayName = "New Member", contact = "member@example.com", mes
     headers: {
       host: "bum.example.com",
       origin: "https://bum.example.com",
-      "x-forwarded-for": "203.0.113.20",
+      "x-real-ip": "203.0.113.20",
     },
     body,
   });
@@ -144,7 +144,7 @@ describe("access requests", () => {
           host: "bum.example.com",
           origin: "https://bum.example.com",
           "content-type": "application/json",
-          "x-forwarded-for": "203.0.113.20",
+          "x-real-ip": "203.0.113.20",
         },
         body: JSON.stringify({ message: siwe, signature: `0x${"ab".repeat(65)}` }),
       }),

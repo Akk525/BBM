@@ -7,7 +7,8 @@ import type { PolicyTransaction } from "@/lib/authz/policy";
  */
 export async function recordWorkspaceActivity(
   tx: PolicyTransaction,
-  actorId: string,
+  /** Null only for operator commands, which no member performs. */
+  actorId: string | null,
   subjectType:
     | "project"
     | "task"

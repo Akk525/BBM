@@ -86,6 +86,35 @@ export async function listPendingAccessRequests(actorId: string) {
     .orderBy(asc(accessRequest.createdAt), asc(accessRequest.id));
 }
 
+/** The one way a proven wallet becomes an account. Marks the request approved. */
+export async function createAccountFromRequest(
+  tx: PolicyTransaction,
+  request: Pick<typeof accessRequest.$inferSelect, "id" | "address" | "displayName">,
+  permission: typeof member.$inferSelect.orgPermission,
+  decidedBy: string | null,
+  now: Date,
+): Promise<string> {
+  const [existing] = await tx
+    .select({ id: walletIdentity.id })
+    .from(walletIdentity)
+    .where(eq(walletIdentity.address, request.address));
+  if (existing) throw new AccessRequestError("already_member", 409);
+
+  const [created] = await tx.insert(person).values({ kind: "member" }).returning({ id: person.id });
+  if (!created) throw new Error("Failed to create person");
+  await tx.insert(member).values({
+    personId: created.id,
+    displayName: request.displayName,
+    orgPermission: permission,
+  });
+  await tx.insert(walletIdentity).values({ memberId: created.id, address: request.address });
+  await tx
+    .update(accessRequest)
+    .set({ status: "approved", decidedBy, decidedAt: now })
+    .where(eq(accessRequest.id, request.id));
+  return created.id;
+}
+
 /** Admin-only: creates the member with the `member` permission and links the proven wallet. */
 export async function approveAccessRequest(id: string, decidedBy: string, now = new Date()) {
   return db.transaction(async (tx) => {
@@ -98,34 +127,14 @@ export async function approveAccessRequest(id: string, decidedBy: string, now = 
     if (!request) throw new AccessRequestError("not_found", 404);
     if (request.status !== "pending") throw new AccessRequestError("not_pending", 409);
 
-    const [existing] = await tx
-      .select({ id: walletIdentity.id })
-      .from(walletIdentity)
-      .where(eq(walletIdentity.address, request.address));
-    if (existing) throw new AccessRequestError("already_member", 409);
-
-    const [created] = await tx
-      .insert(person)
-      .values({ kind: "member" })
-      .returning({ id: person.id });
-    if (!created) throw new Error("Failed to create person");
-    await tx.insert(member).values({
-      personId: created.id,
-      displayName: request.displayName,
-      orgPermission: "member",
-    });
-    await tx.insert(walletIdentity).values({ memberId: created.id, address: request.address });
-    await tx
-      .update(accessRequest)
-      .set({ status: "approved", decidedBy, decidedAt: now })
-      .where(eq(accessRequest.id, id));
+    const createdId = await createAccountFromRequest(tx, request, "member", decidedBy, now);
     // The account verb prefix keeps this in the administrative audit class.
     await recordWorkspaceActivity(tx, decidedBy, "access_request", id, "account.request_approved", {
       status: { previous: "pending", next: "approved" },
-      memberId: { previous: null, next: created.id },
+      memberId: { previous: null, next: createdId },
     });
     await confirmRequestManager(tx, decidedBy);
-    return created.id;
+    return createdId;
   });
 }
 

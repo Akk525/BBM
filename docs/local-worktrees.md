@@ -42,6 +42,10 @@ Open `http://localhost:3003/login` for Codex or
 each instance when testing authentication. Cookies are shared by hostname across
 ports. Continue as local admin uses synthetic data.
 
+Commands use `localhost`. To use `127.0.0.1` instead, start with
+`APP_ORIGIN=http://127.0.0.1:3004 pnpm worktree dev` (your own port) and open exactly that address. The
+other one is refused.
+
 `pnpm worktree build` followed by `pnpm worktree hosted-auth` checks sign-in on the production build
 through a local HTTPS proxy.
 

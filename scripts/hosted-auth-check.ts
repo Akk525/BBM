@@ -107,7 +107,9 @@ async function main() {
   const proxy = https.createServer(
     { key: readFileSync(key), cert: readFileSync(certificate) },
     (incoming, outgoing) => {
-      const headers = { ...incoming.headers };
+      const { "x-test-client": client, ...headers } = incoming.headers;
+      // The edge names the real client itself and discards whatever the visitor sent.
+      headers["x-real-ip"] = String(client);
       if (mode === "preserve") {
         headers["x-forwarded-proto"] ??= "https";
         headers["x-forwarded-host"] ??= incoming.headers.host;
@@ -144,7 +146,7 @@ async function main() {
           method,
           path,
           // A different synthetic client address each time keeps the per-address limit out of the way.
-          headers: { host: HOST, "x-forwarded-for": `198.51.100.${++client}`, ...options.headers },
+          headers: { host: HOST, "x-test-client": `198.51.100.${++client}`, ...options.headers },
         },
         (response) => {
           let text = "";
@@ -218,6 +220,73 @@ async function main() {
       (await call("POST", "/api/auth/dev-login", { headers: { origin: ORIGIN } })).status,
       404,
     );
+
+    for (const [path, status] of [
+      ["/api/health", "ok"],
+      ["/api/ready", "ready"],
+    ] as const) {
+      const reply = await call("GET", path);
+      check(
+        `${path} without a session`,
+        [reply.status, reply.text],
+        [200, `{"status":"${status}"}`],
+      );
+    }
+
+    const page = await call("GET", "/login");
+    const policy = String(page.headers["content-security-policy"]);
+    const nonce = policy.match(/'nonce-([^']+)'/)?.[1] ?? "none";
+    const scripts = page.text.match(/<script\b[^>]*>/g) ?? [];
+    check(
+      "every script carries this response's nonce, except the hashed theme script",
+      [
+        scripts.length > 3,
+        scripts.filter((tag) => !tag.includes(`nonce="${nonce}"`)).map((tag) => tag.slice(0, 28)),
+      ],
+      [true, ['<script id="workspace-theme"']],
+    );
+    check(
+      "policy is enforced, not report-only",
+      [
+        policy.includes("frame-ancestors 'none'"),
+        "content-security-policy-report-only" in page.headers,
+      ],
+      [true, false],
+    );
+    check(
+      "HTTPS, sniffing, framing and referrer headers",
+      [
+        page.headers["strict-transport-security"],
+        page.headers["x-content-type-options"],
+        page.headers["x-frame-options"],
+        page.headers["referrer-policy"],
+        page.headers["x-powered-by"],
+      ],
+      ["max-age=31536000", "nosniff", "DENY", "same-origin", undefined],
+    );
+
+    const nonceStatuses: number[] = [];
+    for (let attempt = 0; attempt < 11; attempt += 1) {
+      const reply = await call("GET", "/api/auth/nonce", {
+        headers: {
+          "x-test-client": "198.51.100.250",
+          "x-real-ip": `192.0.2.${attempt}`,
+          "x-forwarded-for": `192.0.2.${attempt}`,
+        },
+      });
+      nonceStatuses.push(reply.status);
+      if (reply.status === 200) nonces.push(JSON.parse(reply.text).nonce);
+    }
+    check(
+      "spoofed client addresses share one limit",
+      [nonceStatuses.at(0), nonceStatuses.at(-1)],
+      [200, 429],
+    );
+    const { rows } = await pool.query(
+      "SELECT DISTINCT issued_to_ip FROM auth_nonce WHERE nonce = ANY($1)",
+      [nonces],
+    );
+    check("the stored address is the proxy's", rows, [{ issued_to_ip: "198.51.100.250" }]);
 
     const member = newWallet();
     await addMember(member.address);

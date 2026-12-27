@@ -1,6 +1,6 @@
 # Capability status
 
-Updated 2026-12-27 on `feat/operational-readiness`. The [MVP](mvp.md) is the V1 scope contract,
+Updated 2026-12-28 on `feat/operational-readiness`. The [MVP](mvp.md) is the V1 scope contract,
 [AGENTS.md](../../AGENTS.md) holds the roadmap, and this page records where each capability stands.
 
 - **Implemented:** the code exists.
@@ -27,7 +27,8 @@ Updated 2026-12-27 on `feat/operational-readiness`. The [MVP](mvp.md) is the V1 
 | UI overhaul Phases 2–6 | Deferred | Phase 2 (CRM) is next |
 | Durable, backed-up environment for real records | Deferred | Blocks the pilot. [Plan](deployment-readiness.md) awaits approval |
 | Wallet sign-in behind an HTTPS proxy | Verified | Synthetic signatures against a production build: [ADR 0006](adr/0006-canonical-public-origin.md). No real host or wallet yet |
-| Creating the first administrator outside synthetic data | Deferred | Needs the environment decision |
+| First administrator command | Verified | [ADR 0007](adr/0007-prelaunch-operations.md). Not used on a real system |
+| Security headers, health checks, expired sign-in cleanup | Verified | [Pre-launch report](../prelaunch-report.md) |
 | Account restoration, multiple wallets per member | Deferred | No interface |
 | Hackathons and events participation (roadmap 5) | Deferred | |
 | Sponsorship commitments (6) | Deferred | |
