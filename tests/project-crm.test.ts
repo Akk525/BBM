@@ -41,7 +41,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { resetDb } from "./helpers/db";
 
-const auth = vi.hoisted(() => ({ actor: "", origin: "https://workspace.example.com" }));
+const auth = vi.hoisted(() => ({ actor: "", origin: "https://bum.example.com" }));
 vi.mock("@/lib/auth/session", () => ({
   getSession: async () => (auth.actor ? { memberId: auth.actor } : null),
 }));
@@ -50,7 +50,7 @@ vi.mock("@/lib/authz/guards", () => ({
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/headers", () => ({
-  headers: async () => new Headers({ host: "workspace.example.com", origin: auth.origin }),
+  headers: async () => new Headers({ host: "bum.example.com", origin: auth.origin }),
 }));
 
 async function identity(
@@ -79,7 +79,7 @@ describe("Slice 02 project CRM associations", () => {
     await resetDb();
     admin = await identity("Admin", "administrator");
     auth.actor = admin;
-    auth.origin = "https://workspace.example.com";
+    auth.origin = "https://bum.example.com";
     manager = await identity("Dual manager");
     developer = await identity("Project-only lead");
     reader = await identity("CRM reader");
@@ -413,7 +413,7 @@ describe("Slice 02 project CRM associations", () => {
     };
     auth.origin = "https://attacker.example.com";
     expect(await projectRelationshipAction({}, form())).toHaveProperty("error");
-    auth.origin = "https://workspace.example.com";
+    auth.origin = "https://bum.example.com";
     auth.actor = "";
     expect(await projectRelationshipAction({}, form())).toHaveProperty("error");
     auth.actor = developer;

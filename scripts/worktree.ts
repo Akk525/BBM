@@ -16,9 +16,13 @@ const profile = requireWorktreeProfile();
 const [action, ...args] = process.argv.slice(2);
 if (
   !action ||
-  !["setup", "migrate", "generate", "test", "dev", "build", "replay"].includes(action)
+  !["setup", "migrate", "generate", "test", "dev", "build", "replay", "hosted-auth"].includes(
+    action,
+  )
 ) {
-  throw new Error("Use pnpm worktree setup, migrate, generate, test, dev, build, or replay.");
+  throw new Error(
+    "Use pnpm worktree setup, migrate, generate, test, dev, build, replay, or hosted-auth.",
+  );
 }
 if (args.length && action !== "test" && action !== "generate") {
   throw new Error("Only test and generate accept additional arguments.");
@@ -57,9 +61,15 @@ function run(command: string[], database = demo): void {
       ...process.env,
       DATABASE_URL: database,
       TEST_DATABASE_URL: test,
+      APP_ORIGIN: `http://localhost:${profile.appPort}`,
       AUTH_STATE_SECRET: authSecret,
       MAINNET_RPC_URL: "https://ethereum-rpc.publicnode.com",
-      NODE_ENV: action === "test" ? "test" : action === "build" ? "production" : "development",
+      NODE_ENV:
+        action === "test"
+          ? "test"
+          : action === "build" || action === "hosted-auth"
+            ? "production"
+            : "development",
     },
   });
   if (result.error) throw result.error;
@@ -103,5 +113,10 @@ switch (action) {
   case "build":
     await withDatabase("demo");
     run(["build"]);
+    break;
+  case "hosted-auth":
+    // Needs a current build. Drives it through a local HTTPS reverse proxy.
+    await withDatabase("demo");
+    run(["exec", "tsx", "scripts/hosted-auth-check.ts"]);
     break;
 }

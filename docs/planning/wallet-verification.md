@@ -45,8 +45,7 @@ cover a wallet extension, browser cookies, or the network check used for smart-c
 | 16 | You | Sign in with A | "Your BoilerBlockchain access has been removed." | Not run |
 
 A signature from a throwaway key worked in Chrome on `http://localhost:3004` on 2026-12-27, and the
-Secure session cookie was stored. The same sign-in on `http://127.0.0.1:3004` fails with "The sign-in
-request came from an unexpected domain." If another browser returns to sign-in after step 5, check
+Secure session cookie was stored. `http://127.0.0.1:3004` is a different origin and is refused. If another browser returns to sign-in after step 5, check
 whether it stored the `br_session` cookie.
 
 ## Record
@@ -54,6 +53,8 @@ whether it stored the `br_session` cookie.
 Date, browser and version, wallet and version, commit, and each result. Mark a step passed only when
 it was seen. A hosted HTTPS deployment needs its own run.
 
-**Known blocker for hosting:** the sign-in check compares the signed address with the server's own
-request URL, which Next.js reports as `localhost`. A production build given proxy headers for an HTTPS
-host refused a valid sign-in with `domain_mismatch`. Fix and test this before any hosted pilot.
+Repeat every step at the exact `APP_ORIGIN` address.
+
+**Synthetic hosted check:** `pnpm worktree hosted-auth` signs in to the production build through a local
+HTTPS proxy, using throwaway keys. It passed on 2026-12-27, and so did a headless Chrome run through a
+similar proxy. Neither used a wallet, so they do not complete any step above.

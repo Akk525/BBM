@@ -108,11 +108,11 @@ async function sweep(actor: string) {
     safe("svc.workspaceM1", () => getMeetingWorkspace(actor, w.M1)),
     safe("api.R", async () => {
       const r = await POST(
-        new Request("https://acc.example.com/api/tasks", {
+        new Request("https://bum.example.com/api/tasks", {
           method: "POST",
           headers: {
-            host: "acc.example.com",
-            origin: "https://acc.example.com",
+            host: "bum.example.com",
+            origin: "https://bum.example.com",
             "Content-Type": "application/json",
           },
           body: JSON.stringify({

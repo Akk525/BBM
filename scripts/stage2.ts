@@ -39,6 +39,8 @@ function run(args: string[], kind: "demo" | "test" = "demo") {
       ...process.env,
       DATABASE_URL: urls[kind],
       TEST_DATABASE_URL: urls.test,
+      // Open the app at this address. Set APP_ORIGIN when passing another --port.
+      APP_ORIGIN: process.env.APP_ORIGIN ?? "http://localhost:3000",
       AUTH_STATE_SECRET: randomBytes(32).toString("hex"),
       MAINNET_RPC_URL: "https://ethereum-rpc.publicnode.com",
       NODE_ENV:

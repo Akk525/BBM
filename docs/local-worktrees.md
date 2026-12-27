@@ -37,10 +37,13 @@ again as needed and run `pnpm worktree:db start`. Then use:
 pnpm worktree dev
 ```
 
-Open `http://127.0.0.1:3003/login` for Codex or
-`http://127.0.0.1:3004/login` for Claude, or `http://127.0.0.1:3005/login` for integration. Use a separate browser profile for
+Open `http://localhost:3003/login` for Codex or
+`http://localhost:3004/login` for Claude, or `http://localhost:3005/login` for integration. Use a separate browser profile for
 each instance when testing authentication. Cookies are shared by hostname across
 ports. Continue as local admin uses synthetic data.
+
+`pnpm worktree build` followed by `pnpm worktree hosted-auth` checks sign-in on the production build
+through a local HTTPS proxy.
 
 After schema work, use the guarded operations:
 

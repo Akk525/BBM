@@ -13,6 +13,7 @@ import { mainnet } from "viem/chains";
 import { parseSiweMessage } from "viem/siwe";
 
 const CLOCK_SKEW_MS = 60_000;
+const canonical = new URL(env.APP_ORIGIN);
 const publicClient = createPublicClient({ chain: mainnet, transport: http(env.MAINNET_RPC_URL) });
 
 type FailureCode =
@@ -76,15 +77,19 @@ export function createVerifyHandler(
     } catch {
       return failure("bad_signature");
     }
-    const requestUrl = new URL(request.url);
-    const expectedHost = request.headers.get("host");
     let messageOrigin: string | null = null;
     try {
       if (parsed.uri) messageOrigin = new URL(parsed.uri).origin;
     } catch {
       // Report malformed URI through the domain-mismatch contract.
     }
-    if (!expectedHost || parsed.domain !== expectedHost || messageOrigin !== requestUrl.origin) {
+    // Compare only with the configured origin. Host, X-Forwarded-* and request.url are not proof of
+    // the address the person signed in at.
+    if (
+      parsed.domain !== canonical.host ||
+      messageOrigin !== canonical.origin ||
+      (parsed.scheme && `${parsed.scheme}:` !== canonical.protocol)
+    ) {
       return failure("domain_mismatch");
     }
     if (parsed.version !== "1" || !Number.isSafeInteger(parsed.chainId) || !parsed.address) {

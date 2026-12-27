@@ -5,6 +5,7 @@ import { Pool } from "pg";
 
 // Deliberately do not load .env: it may point at development or club data.
 process.env.DATABASE_URL = requireTestDatabaseUrl(process.env.TEST_DATABASE_URL);
+process.env.APP_ORIGIN = "https://bum.example.com";
 process.env.AUTH_STATE_SECRET = "synthetic-test-secret-not-for-production-0000000000";
 process.env.MAINNET_RPC_URL = "https://rpc.example.invalid";
 

@@ -18,7 +18,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { resetDb } from "./helpers/db";
 import { addPerson } from "./helpers/progression";
 
-const auth = vi.hoisted(() => ({ actor: "", origin: "https://workspace.example.com" }));
+const auth = vi.hoisted(() => ({ actor: "", origin: "https://bum.example.com" }));
 vi.mock("@/lib/auth/session", async (original) => ({
   ...(await original<typeof import("@/lib/auth/session")>()),
   getSession: async () => (auth.actor ? { memberId: auth.actor } : null),
@@ -35,7 +35,7 @@ vi.mock("@/lib/authz/guards", async () => {
 });
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/headers", () => ({
-  headers: async () => new Headers({ host: "workspace.example.com", origin: auth.origin }),
+  headers: async () => new Headers({ host: "bum.example.com", origin: auth.origin }),
 }));
 vi.mock("next/navigation", async (original) => ({
   ...(await original<typeof import("next/navigation")>()),
@@ -81,7 +81,7 @@ const form = (fields: Record<string, string>) => {
 
 beforeEach(async () => {
   await resetDb();
-  auth.origin = "https://workspace.example.com";
+  auth.origin = "https://bum.example.com";
   admin = await addPerson("Admin", "administrator");
   leader = await addPerson("Leader", "leadership");
   plain = await addPerson("Plain");
@@ -249,7 +249,7 @@ describe("Slice 05 member surfaces", () => {
     expect(
       (await progressionAction({}, form({ operation: "archive_position", id: positionId }))).error,
     ).toBeDefined();
-    auth.origin = "https://workspace.example.com";
+    auth.origin = "https://bum.example.com";
     const ok = await progressionAction(
       {},
       form({

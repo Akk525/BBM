@@ -4,8 +4,8 @@ Status: **not run.** This is the acceptance record for the [MVP](mvp.md) bar. Fi
 real board meetings. Rehearsals with synthetic data do not count.
 
 **Blocked until** a durable, backed-up environment with a real first administrator is approved. Local
-databases are synthetic, and the hosted coursework copy must not hold board records. Wallet sign-in
-must also be [fixed for hosted addresses](wallet-verification.md#record) first.
+databases are synthetic, and the hosted coursework copy must not hold board records. See the
+[deployment plan](deployment-readiness.md).
 
 Roles: **Manager** runs the workspace (administrator, leadership or Operations lead). **Publisher**
 creates and publishes action items (administrator or leadership). **Assignee** and **Observer** are

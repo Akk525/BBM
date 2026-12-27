@@ -242,7 +242,7 @@ access during compilation.
 
 ## Reproducible demonstration and before/after evidence
 
-Open `http://127.0.0.1:3000/login` and click **Continue as local admin**. No real
+Open `http://localhost:3000/login` and click **Continue as local admin**. No real
 wallet, club identity, or blockchain transaction is needed for this synthetic
 development demonstration. Open `/admin/teams`, then **Membership report**.
 

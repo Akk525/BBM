@@ -1,28 +1,27 @@
+import { env } from "@/lib/env";
+
 export class OriginMismatchError extends Error {
   constructor() {
-    super("Request Origin does not match Host");
+    super("Request Origin does not match APP_ORIGIN");
     this.name = "OriginMismatchError";
   }
 }
 
+/**
+ * Same-origin (CSRF) check for every mutation. The browser-set Origin must equal the configured
+ * public origin. Host and X-Forwarded-* are never consulted: a proxy or client controls them.
+ */
 export function assertSameOriginHeaders(headers: Pick<Headers, "get">): void {
-  const origin = headers.get("origin");
-  const host = headers.get("host");
-
-  if (!origin || !host) throw new OriginMismatchError();
-
-  let originHost: string;
-  try {
-    originHost = new URL(origin).host;
-  } catch {
-    throw new OriginMismatchError();
-  }
-
-  if (originHost !== host) throw new OriginMismatchError();
+  if (headers.get("origin") !== env.APP_ORIGIN) throw new OriginMismatchError();
 }
 
 export function assertSameOrigin(request: Request): void {
   assertSameOriginHeaders(request.headers);
+}
+
+/** An absolute URL on the public origin. `request.url` names the server's own address instead. */
+export function appUrl(path: `/${string}`): URL {
+  return new URL(path, env.APP_ORIGIN);
 }
 
 export function withOriginCheck(

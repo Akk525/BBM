@@ -7,20 +7,20 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, expect, it, vi } from "vitest";
 import { type World, world } from "./fixture";
 
-const request = vi.hoisted(() => ({ memberId: "", origin: "https://workspace.example.com" }));
+const request = vi.hoisted(() => ({ memberId: "", origin: "https://bum.example.com" }));
 vi.mock("@/lib/auth/session", () => ({ getSession: async () => ({ memberId: request.memberId }) }));
 vi.mock("@/lib/authz/guards", () => ({
   requirePagePrincipal: async () => ({ memberId: request.memberId, orgPermission: "member" }),
 }));
 vi.mock("next/headers", () => ({
-  headers: async () => new Headers({ host: "workspace.example.com", origin: request.origin }),
+  headers: async () => new Headers({ host: "bum.example.com", origin: request.origin }),
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 let fixture: World;
 beforeEach(async () => {
   fixture = await world();
-  request.origin = "https://workspace.example.com";
+  request.origin = "https://bum.example.com";
 });
 
 it("rejects forged milestone submissions through the server action for a contributor and an administrator", async () => {

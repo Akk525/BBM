@@ -44,7 +44,7 @@ vi.mock("@/lib/authz/guards", () => ({
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/headers", () => ({
-  headers: async () => new Headers({ host: "workspace.example.com", origin: auth.origin }),
+  headers: async () => new Headers({ host: "bum.example.com", origin: auth.origin }),
 }));
 
 async function identity(
@@ -142,7 +142,7 @@ describe("Slice 03 project execution", () => {
     await setProjectMember(admin, projectId, contributor, "contributor");
     await setProjectMember(admin, projectId, spectator, "viewer");
     auth.actor = admin;
-    auth.origin = "https://workspace.example.com";
+    auth.origin = "https://bum.example.com";
   });
 
   it("orders milestones by stable rank, ignores archived rows when moving, and rejects stale writes", async () => {
@@ -626,7 +626,7 @@ describe("Slice 03 project execution", () => {
     auth.actor = contributor;
     auth.origin = "https://unrelated.example.com";
     expect(await projectExecutionAction({}, form)).toHaveProperty("error");
-    auth.origin = "https://workspace.example.com";
+    auth.origin = "https://bum.example.com";
     expect(await projectExecutionAction({}, form)).toEqual({ success: true });
     const params = Promise.resolve({ projectId });
     auth.actor = spectator;

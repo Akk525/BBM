@@ -1,6 +1,6 @@
 import { getSession } from "@/lib/auth/session";
 import { TeamAdminError, setTeamAccess } from "@/lib/authz/team-admin";
-import { withOriginCheck } from "@/lib/http/origin";
+import { appUrl, withOriginCheck } from "@/lib/http/origin";
 import { z } from "zod";
 
 export const runtime = "nodejs";
@@ -37,5 +37,5 @@ export const POST = withOriginCheck(async (request) => {
     throw error;
   }
 
-  return Response.redirect(new URL("/admin/access", request.url), 303);
+  return Response.redirect(appUrl("/admin/access"), 303);
 });

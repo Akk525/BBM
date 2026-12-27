@@ -6,6 +6,7 @@
 - [V1 scope](planning/mvp.md), [domain model](planning/domain-model.md) and [decisions](planning/adr/)
 - [Real-wallet verification](planning/wallet-verification.md) and
   [board meeting pilot](planning/board-meeting-pilot.md), both not run yet
+- [Deployment readiness](planning/deployment-readiness.md): hosting plan, for review
 - Reports: [Slice 01](slice01-cross-vertical-projects.md), [Slice 02](slice02-project-crm.md),
   [Slice 03](slice03-project-execution.md), [Slice 04](slice04-board-meetings.md),
   [Slice 05](slice05-member-progression.md), [UI overhaul Phase 1](ui-overhaul-phase1.md),

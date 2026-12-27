@@ -20,11 +20,11 @@ vi.mock("@/lib/authz/guards", async (original) => ({
       : { response: Response.json({ code: "unauthorized" }, { status: 401 }) },
 }));
 
-function postSearch(q: string, origin = "http://127.0.0.1:3004") {
+function postSearch(q: string, origin = "https://bum.example.com") {
   return POST(
-    new Request("http://127.0.0.1:3004/api/search", {
+    new Request("https://bum.example.com/api/search", {
       method: "POST",
-      headers: { origin, host: "127.0.0.1:3004", "content-type": "application/json" },
+      headers: { origin, host: "bum.example.com", "content-type": "application/json" },
       body: JSON.stringify({ q }),
     }),
   );

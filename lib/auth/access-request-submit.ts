@@ -1,7 +1,7 @@
 import { AccessRequestError, submitAccessRequest } from "@/lib/auth/access-request";
 import { AUTH_STATE_COOKIE_NAME, decodeAuthState } from "@/lib/auth/state-cookie";
 import { getClientIp } from "@/lib/http/client-ip";
-import { withOriginCheck } from "@/lib/http/origin";
+import { appUrl, withOriginCheck } from "@/lib/http/origin";
 import { check } from "@/lib/ratelimit";
 import { cookies } from "next/headers";
 import { z } from "zod";
@@ -49,6 +49,6 @@ export function createAccessRequestHandler(
       }
       throw error;
     }
-    return Response.redirect(new URL("/access-request?submitted=1", request.url), 303);
+    return Response.redirect(appUrl("/access-request?submitted=1"), 303);
   });
 }

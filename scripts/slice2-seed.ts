@@ -16,6 +16,7 @@ try {
   if (marker.rowCount !== 1) throw new Error("Synthetic demo database marker missing.");
   Object.assign(process.env, {
     DATABASE_URL: connectionString,
+    APP_ORIGIN: "http://localhost:3000",
     AUTH_STATE_SECRET: "synthetic-ui-fixtures-only-not-for-production-0000",
     MAINNET_RPC_URL: "https://rpc.example.invalid",
     NODE_ENV: "development",

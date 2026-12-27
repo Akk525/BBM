@@ -1,5 +1,7 @@
 # ADR 0002 — SIWE authentication flow and session mechanism
 
+> See [ADR 0006](0006-canonical-public-origin.md) for the configured origin that sign-in checks.
+
 > Status: **Accepted** — resolves [Wayfinder ticket #4](https://github.com/Akk525/BUM/issues/4).
 > Supersedes: none.
 > Related: [domain model](../domain-model.md) (#2), [stack ADR](0001-stack.md) (#3),
