@@ -102,8 +102,8 @@ export async function createOrganizationAction(formData: FormData) {
     website: value(formData, "website"),
   });
   const id = await createOrganization(memberId, input);
-  revalidatePath("/crm");
-  redirect(`/crm/${id}`);
+  revalidatePath("/organizations");
+  redirect(`/organizations/${id}`);
 }
 
 export async function createContactAction(formData: FormData) {
@@ -124,7 +124,7 @@ export async function createContactAction(formData: FormData) {
       notes: value(formData, "notes"),
     });
   await createContact(memberId, input.organizationId, input);
-  revalidatePath(`/crm/${input.organizationId}`);
+  revalidatePath(`/organizations/${input.organizationId}`);
 }
 
 export async function createOpportunityAction(formData: FormData) {
@@ -147,8 +147,8 @@ export async function createOpportunityAction(formData: FormData) {
       nextFollowUp: value(formData, "nextFollowUp"),
     });
   await createOpportunity(memberId, input.organizationId, input);
-  revalidatePath(`/crm/${input.organizationId}`);
-  revalidatePath("/crm/pipeline");
+  revalidatePath(`/organizations/${input.organizationId}`);
+  revalidatePath("/deals");
 }
 
 export async function updateOpportunityStageAction(formData: FormData) {
@@ -163,9 +163,9 @@ export async function updateOpportunityStageAction(formData: FormData) {
       stage: value(formData, "stage"),
     });
   const organizationId = await updateOpportunityStage(memberId, input.opportunityId, input.stage);
-  revalidatePath(`/crm/${organizationId}`);
-  revalidatePath(`/crm/opportunities/${input.opportunityId}`);
-  revalidatePath("/crm/pipeline");
+  revalidatePath(`/organizations/${organizationId}`);
+  revalidatePath(`/deals/${input.opportunityId}`);
+  revalidatePath("/deals");
 }
 
 export async function updateOrganizationAction(formData: FormData) {
@@ -179,17 +179,17 @@ export async function updateOrganizationAction(formData: FormData) {
       website: value(formData, "website"),
     });
   await updateOrganization(memberId, input.organizationId, input);
-  revalidatePath("/crm");
-  revalidatePath(`/crm/${input.organizationId}`);
+  revalidatePath("/organizations");
+  revalidatePath(`/organizations/${input.organizationId}`);
 }
 
 export async function archiveOrganizationAction(formData: FormData) {
   const memberId = await actionMemberId();
   const organizationId = uuid.parse(value(formData, "organizationId"));
   await archiveOrganization(memberId, organizationId);
-  revalidatePath("/crm");
-  revalidatePath("/crm/pipeline");
-  redirect("/crm?view=archived");
+  revalidatePath("/organizations");
+  revalidatePath("/deals");
+  redirect("/organizations?view=archived");
 }
 
 export async function updateContactAction(formData: FormData) {
@@ -210,14 +210,14 @@ export async function updateContactAction(formData: FormData) {
       notes: value(formData, "notes"),
     });
   const organizationId = await updateContact(memberId, input.contactId, input);
-  revalidatePath(`/crm/${organizationId}`);
+  revalidatePath(`/organizations/${organizationId}`);
 }
 
 export async function archiveContactAction(formData: FormData) {
   const memberId = await actionMemberId();
   const contactId = uuid.parse(value(formData, "contactId"));
   const organizationId = await archiveContact(memberId, contactId);
-  revalidatePath(`/crm/${organizationId}`);
+  revalidatePath(`/organizations/${organizationId}`);
 }
 
 export async function updateOpportunityAction(formData: FormData) {
@@ -244,16 +244,16 @@ export async function updateOpportunityAction(formData: FormData) {
       nextFollowUp: value(formData, "nextFollowUp"),
     });
   const organizationId = await updateOpportunity(memberId, input.opportunityId, input);
-  revalidatePath(`/crm/${organizationId}`);
-  revalidatePath(`/crm/opportunities/${input.opportunityId}`);
-  revalidatePath("/crm/pipeline");
+  revalidatePath(`/organizations/${organizationId}`);
+  revalidatePath(`/deals/${input.opportunityId}`);
+  revalidatePath("/deals");
 }
 
 export async function archiveOpportunityAction(formData: FormData) {
   const memberId = await actionMemberId();
   const opportunityId = uuid.parse(value(formData, "opportunityId"));
   const organizationId = await archiveOpportunity(memberId, opportunityId);
-  revalidatePath(`/crm/${organizationId}`);
-  revalidatePath("/crm/pipeline");
-  redirect(`/crm/${organizationId}`);
+  revalidatePath(`/organizations/${organizationId}`);
+  revalidatePath("/deals");
+  redirect(`/organizations/${organizationId}`);
 }

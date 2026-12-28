@@ -35,9 +35,9 @@ export default async function CrmPage({
         <SectionTabs
           label="Relationship views"
           tabs={[
-            { label: "Organizations", href: "/crm", active: !archived },
-            { label: "Pipeline", href: "/crm/pipeline", active: false },
-            { label: "Archived", href: "/crm?view=archived", active: archived },
+            { label: "Organizations", href: "/organizations", active: !archived },
+            { label: "Pipeline", href: "/deals", active: false },
+            { label: "Archived", href: "/organizations?view=archived", active: archived },
           ]}
         />
         <OrganizationDirectory

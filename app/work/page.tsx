@@ -129,7 +129,7 @@ export default async function WorkPage({
             columns={["Opportunity", "Organization", "Stage", "Due date"]}
             rows={followups.map((record) => ({
               id: record.id,
-              href: `/crm/opportunities/${record.id}`,
+              href: `/deals/${record.id}`,
               search: `${record.title} ${record.organizationName}`,
               cells: [
                 record.title,

@@ -1,7 +1,6 @@
 import { ConfirmSubmit } from "@/app/components/confirm-submit";
 import { FormDialog } from "@/app/components/form-dialog";
 import { PendingSubmit } from "@/app/components/pending-submit";
-import type { externalContact, opportunity, organization } from "@/db/schema";
 import {
   archiveContactAction,
   archiveOrganizationAction,
@@ -10,7 +9,8 @@ import {
   updateContactAction,
   updateOpportunityStageAction,
   updateOrganizationAction,
-} from "./actions";
+} from "@/app/crm-actions";
+import type { externalContact, opportunity, organization } from "@/db/schema";
 
 const STAGES = [
   "prospect",

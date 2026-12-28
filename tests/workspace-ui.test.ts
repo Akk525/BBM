@@ -1,6 +1,6 @@
 import { TeamAccessTable } from "@/app/admin/access/team-access-table";
-import OrganizationPage from "@/app/crm/[organizationId]/page";
-import CrmPage from "@/app/crm/page";
+import OrganizationPage from "@/app/organizations/[organizationId]/page";
+import CrmPage from "@/app/organizations/page";
 import Home from "@/app/page";
 import { db } from "@/db/client";
 import { member, person, team } from "@/db/schema";
@@ -246,10 +246,10 @@ describe("Slice 2 authorized workspace presentation", () => {
     const html = renderToStaticMarkup(
       await OrganizationPage({
         ...props,
-        searchParams: Promise.resolve({ returnTo: "/crm?q=synthetic" }),
+        searchParams: Promise.resolve({ returnTo: "/organizations?q=synthetic" }),
       }),
     );
-    expect(html).toContain('href="/crm?q=synthetic"');
+    expect(html).toContain('href="/organizations?q=synthetic"');
     expect(html).toContain("Edit relationship");
     const invalid = renderToStaticMarkup(
       await OrganizationPage({

@@ -62,7 +62,7 @@ describe("navigation built from capabilities", () => {
     const html = render(newcomer);
     expect(html).not.toContain("My projects");
     expect(html).toContain("All verticals");
-    expect(html).not.toContain('href="/crm');
+    expect(html).not.toContain('href="/organizations');
     expect(html).not.toContain('href="/admin');
   });
 
@@ -71,8 +71,8 @@ describe("navigation built from capabilities", () => {
       "/",
       "/work",
       "/people",
-      "/crm",
-      "/crm/pipeline",
+      "/organizations",
+      "/deals",
       "/projects",
       "/meetings",
       "/projects/p-portal",
@@ -97,17 +97,17 @@ describe("navigation built from capabilities", () => {
   it("marks exactly one destination active, preferring the most specific", () => {
     const nav = buildNavigation(administrator);
     expect(activeHref(nav, "/")).toBe("/");
-    expect(activeHref(nav, "/crm/pipeline")).toBe("/crm/pipeline");
-    expect(activeHref(nav, "/crm/opportunities/x")).toBe("/crm/pipeline");
-    expect(activeHref(nav, "/crm/org-1")).toBe("/crm");
+    expect(activeHref(nav, "/deals")).toBe("/deals");
+    expect(activeHref(nav, "/deals/x")).toBe("/deals");
+    expect(activeHref(nav, "/organizations/org-1")).toBe("/organizations");
     expect(activeHref(nav, "/projects/p-portal")).toBe("/projects/p-portal");
     expect(activeHref(nav, "/projects/other")).toBe("/projects");
     expect(activeHref(nav, "/people/positions/x")).toBe("/people");
     expect(activeHref(nav, "/admin/positions")).toBe("/admin/access");
-    navigation.path = "/crm/pipeline";
+    navigation.path = "/deals";
     const active = render(administrator).match(/<a[^>]*aria-current="page"[^>]*>/g) ?? [];
     expect(active).toHaveLength(1);
-    expect(active[0]).toContain('href="/crm/pipeline"');
+    expect(active[0]).toContain('href="/deals"');
   });
 
   it("uses a distinct icon for every primary destination", () => {
@@ -123,9 +123,9 @@ describe("navigation built from capabilities", () => {
       { name: "People", href: "/people" },
       { name: "Person" },
     ]);
-    expect(breadcrumbsFor("/crm/pipeline")).toEqual([{ name: "Deals" }]);
-    expect(breadcrumbsFor("/crm/opportunities/x")).toEqual([
-      { name: "Deals", href: "/crm/pipeline" },
+    expect(breadcrumbsFor("/deals")).toEqual([{ name: "Deals" }]);
+    expect(breadcrumbsFor("/deals/x")).toEqual([
+      { name: "Deals", href: "/deals" },
       { name: "Deal" },
     ]);
     expect(breadcrumbsFor("/admin/positions")).toEqual([
@@ -143,7 +143,6 @@ describe("navigation built from capabilities", () => {
       { name: "Positions", href: "/people/positions" },
       { name: "Position" },
     ]);
-    expect(breadcrumbsFor("/crm/opportunities")).toEqual([{ name: "Deals" }]);
     expect(breadcrumbsFor("/nowhere")).toEqual([{ name: "Home" }]);
   });
 

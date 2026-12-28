@@ -103,7 +103,7 @@ describe("command search", () => {
     expect(await searchWorkspace(operator, " z ")).toEqual([]);
     for (const entry of await searchWorkspace(operator, "zephyr")) {
       expect(entry.href).toMatch(
-        /^\/(people|projects|meetings|crm|crm\/opportunities)\/[0-9a-f-]{36}$/,
+        /^\/(people|projects|meetings|organizations|deals)\/[0-9a-f-]{36}$/,
       );
     }
   });

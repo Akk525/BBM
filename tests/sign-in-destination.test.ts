@@ -15,8 +15,8 @@ describe("where sign-in may send someone", () => {
     ["/calendar?month=2026-12", "/calendar?month=2026-12"],
     ["/teams/1?tab=board&task=2", "/teams/1?tab=board&task=2"],
     // An address inside a value is only text.
-    ["/crm?q=https://evil.example/x", "/crm?q=https://evil.example/x"],
-    ["/crm?q=//evil.example", "/crm?q=//evil.example"],
+    ["/organizations?q=https://evil.example/x", "/organizations?q=https://evil.example/x"],
+    ["/organizations?q=//evil.example", "/organizations?q=//evil.example"],
     // A path that begins with two slashes stays on our host when the address is absolute.
     ["/.//evil.example/x", "//evil.example/x"],
     ["/x/../..//evil.example", "//evil.example"],

@@ -72,7 +72,7 @@ export async function searchWorkspace(actorId: string, rawQuery: string): Promis
           kind: "organization",
           id: row.id,
           label: row.name,
-          href: `/crm/${row.id}`,
+          href: `/organizations/${row.id}`,
         }),
       ),
     ...deals
@@ -83,7 +83,7 @@ export async function searchWorkspace(actorId: string, rawQuery: string): Promis
           kind: "deal",
           id: row.id,
           label: row.title,
-          href: `/crm/opportunities/${row.id}`,
+          href: `/deals/${row.id}`,
           detail: row.organizationName,
         }),
       ),

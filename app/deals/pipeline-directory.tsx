@@ -76,12 +76,12 @@ export function PipelineDirectory({
                 {visible.map((item) => (
                   <tr key={item.id}>
                     <th scope="row">
-                      <Link className="record-name" href={`/crm/opportunities/${item.id}`}>
+                      <Link className="record-name" href={`/deals/${item.id}`}>
                         {item.title}
                       </Link>
                     </th>
                     <td data-label="Organization">
-                      <Link className="subtle-link" href={`/crm/${item.organizationId}`}>
+                      <Link className="subtle-link" href={`/organizations/${item.organizationId}`}>
                         {item.organizationName}
                       </Link>
                     </td>
@@ -120,11 +120,7 @@ export function PipelineDirectory({
             title="No opportunities match these filters"
             description="Try another stage, owner, follow-up window or search."
             action={
-              <Link
-                className="button button-secondary"
-                href="/crm/pipeline"
-                onClick={() => setSearch("")}
-              >
+              <Link className="button button-secondary" href="/deals" onClick={() => setSearch("")}>
                 Reset filters
               </Link>
             }

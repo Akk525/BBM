@@ -54,11 +54,11 @@ export function OrganizationDirectory({
       if (value) next.set(key, value);
       else next.delete(key);
     }
-    window.history.replaceState(null, "", `/crm${next.size ? `?${next}` : ""}`);
+    window.history.replaceState(null, "", `/organizations${next.size ? `?${next}` : ""}`);
   };
   const recordHref = (id: string) => {
-    const returnTo = `/crm${params?.size ? `?${params}` : ""}`;
-    return `/crm/${id}?returnTo=${encodeURIComponent(returnTo)}`;
+    const returnTo = `/organizations${params?.size ? `?${params}` : ""}`;
+    return `/organizations/${id}?returnTo=${encodeURIComponent(returnTo)}`;
   };
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const inspectionTrigger = useRef<HTMLButtonElement | null>(null);

@@ -1,6 +1,6 @@
 import { FormDialog } from "@/app/components/form-dialog";
 import { PendingSubmit } from "@/app/components/pending-submit";
-import { createOrganizationAction } from "./actions";
+import { createOrganizationAction } from "@/app/crm-actions";
 
 export function CreateOrganization() {
   return (

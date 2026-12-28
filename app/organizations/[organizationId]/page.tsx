@@ -1,3 +1,11 @@
+import {
+  AddContact,
+  AddOpportunity,
+  ArchiveRelationship,
+  ChangeStage,
+  EditContact,
+  EditRelationship,
+} from "@/app/components/crm-forms";
 import { CrmRelatedProjects } from "@/app/components/project-relationships";
 import { Avatar, Badge, SectionTabs } from "@/app/components/ui";
 import { requirePagePrincipal } from "@/lib/authz/guards";
@@ -13,14 +21,6 @@ import { ArrowLeftIcon, ArrowTopRightIcon, CalendarIcon, CubeIcon } from "@radix
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import {
-  AddContact,
-  AddOpportunity,
-  ArchiveRelationship,
-  ChangeStage,
-  EditContact,
-  EditRelationship,
-} from "../relationship-forms";
 
 function dateLabel(value: Date | string) {
   return new Date(typeof value === "string" ? `${value}T00:00:00Z` : value).toLocaleDateString(
@@ -81,17 +81,17 @@ export default async function OrganizationPage({
   const rawTab = query?.tab;
   const tab =
     rawTab && ["opportunities", "contacts", "activity"].includes(rawTab) ? rawTab : "overview";
-  const path = `/crm/${organization.id}`;
+  const path = `/organizations/${organization.id}`;
   const returnHref =
-    query?.returnTo === "/crm" || query?.returnTo?.startsWith("/crm?")
+    query?.returnTo === "/organizations" || query?.returnTo?.startsWith("/organizations?")
       ? query.returnTo
       : organization.archivedAt
-        ? "/crm?view=archived"
-        : "/crm";
+        ? "/organizations?view=archived"
+        : "/organizations";
   const tabHref = (view = "overview") => {
     const tabQuery = new URLSearchParams();
     if (view !== "overview") tabQuery.set("tab", view);
-    if (returnHref !== "/crm") tabQuery.set("returnTo", returnHref);
+    if (returnHref !== "/organizations") tabQuery.set("returnTo", returnHref);
     return `${path}${tabQuery.size ? `?${tabQuery}` : ""}`;
   };
   const ownerName = (id: string | null) =>
@@ -209,10 +209,7 @@ export default async function OrganizationPage({
                     <ul className="relationship-records">
                       {followUps.map((item) => (
                         <li key={item.id}>
-                          <Link
-                            className="relationship-followup"
-                            href={`/crm/opportunities/${item.id}`}
-                          >
+                          <Link className="relationship-followup" href={`/deals/${item.id}`}>
                             <span className="record-icon">
                               <CalendarIcon aria-hidden="true" />
                             </span>
@@ -267,10 +264,7 @@ export default async function OrganizationPage({
                   <ul className="relationship-records">
                     {activeOpportunities.map((item) => (
                       <li className="relationship-opportunity" key={item.id}>
-                        <Link
-                          className="relationship-opportunity-link"
-                          href={`/crm/opportunities/${item.id}`}
-                        >
+                        <Link className="relationship-opportunity-link" href={`/deals/${item.id}`}>
                           <span className="record-icon">
                             <CubeIcon aria-hidden="true" />
                           </span>
@@ -308,10 +302,7 @@ export default async function OrganizationPage({
                     <ul className="relationship-records">
                       {archivedOpportunities.map((item) => (
                         <li key={item.id}>
-                          <Link
-                            className="relationship-followup"
-                            href={`/crm/opportunities/${item.id}`}
-                          >
+                          <Link className="relationship-followup" href={`/deals/${item.id}`}>
                             <span>
                               <strong>{item.title}</strong>
                               <small>Archived opportunity</small>

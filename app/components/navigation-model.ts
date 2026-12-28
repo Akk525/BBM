@@ -45,8 +45,8 @@ export function buildNavigation(identity: ShellIdentity): Navigation {
         item("/people", "People", "people"),
         ...(identity.crm
           ? [
-              item("/crm", "Organizations", "organizations"),
-              item("/crm/pipeline", "Deals", "deals", ["/crm/pipeline", "/crm/opportunities"]),
+              item("/organizations", "Organizations", "organizations"),
+              item("/deals", "Deals", "deals"),
             ]
           : []),
         item("/projects", "Projects", "projects"),
@@ -121,9 +121,8 @@ const AREAS: { path: string; name: string; record: string; href?: string }[] = [
   { path: "/calendar", name: "Calendar", record: "Event" },
   { path: "/meetings", name: "Meetings", record: "Meeting" },
   { path: "/documents", name: "Documents", record: "Document" },
-  { path: "/crm/pipeline", name: "Deals", record: "Deal" },
-  { path: "/crm/opportunities", name: "Deals", record: "Deal", href: "/crm/pipeline" },
-  { path: "/crm", name: "Organizations", record: "Organization" },
+  { path: "/deals", name: "Deals", record: "Deal" },
+  { path: "/organizations", name: "Organizations", record: "Organization" },
 ];
 const ADMIN: Record<string, string> = {
   "/admin/access": "Access",

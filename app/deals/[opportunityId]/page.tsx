@@ -2,6 +2,7 @@ import { ConfirmSubmit } from "@/app/components/confirm-submit";
 import { FormDialog } from "@/app/components/form-dialog";
 import { PendingSubmit } from "@/app/components/pending-submit";
 import { CrmRelatedProjects } from "@/app/components/project-relationships";
+import { archiveOpportunityAction, updateOpportunityAction } from "@/app/crm-actions";
 import { requirePagePrincipal } from "@/lib/authz/guards";
 import { authorizeCrm } from "@/lib/authz/policy";
 import {
@@ -14,7 +15,6 @@ import { getCrmRelatedProjects } from "@/lib/workspace/project-crm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { archiveOpportunityAction, updateOpportunityAction } from "../../actions";
 
 const STAGES = [
   "prospect",
@@ -68,7 +68,7 @@ export default async function OpportunityPage({
   return (
     <main className="workspace-shell">
       <div className="workspace-content">
-        <Link className="back-link" href={`/crm/${organization.id}`}>
+        <Link className="back-link" href={`/organizations/${organization.id}`}>
           ← {organization.name}
         </Link>
         <div className="workspace-heading">

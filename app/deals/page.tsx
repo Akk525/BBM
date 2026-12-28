@@ -46,17 +46,13 @@ export default async function PipelinePage({
         <SectionTabs
           label="Relationship views"
           tabs={[
-            { label: "Organizations", href: "/crm", active: false },
-            { label: "Pipeline", href: "/crm/pipeline", active: true, count: items.length },
-            { label: "Archived", href: "/crm?view=archived", active: false },
+            { label: "Organizations", href: "/organizations", active: false },
+            { label: "Pipeline", href: "/deals", active: true, count: items.length },
+            { label: "Archived", href: "/organizations?view=archived", active: false },
           ]}
         />
         <PipelineDirectory items={items} today={new Date().toISOString().slice(0, 10)}>
-          <FilterForm
-            compact
-            key={`${stage ?? ""}:${ownerId ?? ""}:${due ?? ""}`}
-            action="/crm/pipeline"
-          >
+          <FilterForm compact key={`${stage ?? ""}:${ownerId ?? ""}:${due ?? ""}`} action="/deals">
             <label>
               Stage
               <select name="stage" defaultValue={stage ?? ""}>

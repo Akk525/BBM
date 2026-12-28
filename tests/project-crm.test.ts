@@ -1,5 +1,5 @@
-import OrganizationPage from "@/app/crm/[organizationId]/page";
-import OpportunityPage from "@/app/crm/opportunities/[opportunityId]/page";
+import OpportunityPage from "@/app/deals/[opportunityId]/page";
+import OrganizationPage from "@/app/organizations/[organizationId]/page";
 import { projectRelationshipAction } from "@/app/project-relationship-actions";
 import ProjectPage from "@/app/projects/[projectId]/page";
 import { db } from "@/db/client";
@@ -377,8 +377,8 @@ describe("Slice 02 project CRM associations", () => {
     expect(restricted).not.toContain("Link organization");
     auth.actor = reader;
     const readonly = renderToStaticMarkup(await render());
-    expect(readonly).toContain(`/crm/${organizationId}`);
-    expect(readonly).toContain(`/crm/opportunities/${opportunityId}`);
+    expect(readonly).toContain(`/organizations/${organizationId}`);
+    expect(readonly).toContain(`/deals/${opportunityId}`);
     expect(readonly).toContain("Sponsor");
     expect(readonly).not.toContain("Link organization");
     auth.actor = manager;

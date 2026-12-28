@@ -74,7 +74,7 @@ export function ProjectRelationships({
           {data.organizations.map((row) => (
             <li key={`${row.id}-${row.relationshipType}`}>
               <div>
-                <Link href={`/crm/${row.id}`}>
+                <Link href={`/organizations/${row.id}`}>
                   <strong>{row.name}</strong>
                 </Link>
                 <small>
@@ -143,7 +143,7 @@ export function ProjectRelationships({
           {data.opportunities.map((row) => (
             <li key={row.id}>
               <div>
-                <Link href={`/crm/opportunities/${row.id}`}>
+                <Link href={`/deals/${row.id}`}>
                   <strong>{row.title}</strong>
                 </Link>
                 <small>
@@ -199,9 +199,8 @@ export function CrmRelatedProjects({
                 <strong>{row.name}</strong>
               </Link>
               <small>
-                Via{" "}
-                <Link href={`/crm/opportunities/${row.opportunityId}`}>{row.opportunityTitle}</Link>{" "}
-                · {label(row.status)}
+                Via <Link href={`/deals/${row.opportunityId}`}>{row.opportunityTitle}</Link> ·{" "}
+                {label(row.status)}
               </small>
             </div>
           </li>

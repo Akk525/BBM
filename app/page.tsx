@@ -90,7 +90,7 @@ export default async function Home() {
     })),
     ...overdue.map((item) => ({
       id: `relationship-${item.id}`,
-      href: `/crm/opportunities/${item.id}`,
+      href: `/deals/${item.id}`,
       title: item.title,
       context: `${item.organizationName} · ${item.ownerName ?? "Unassigned"}`,
       reason: overdueReason(item.nextFollowUp, today),
@@ -106,7 +106,7 @@ export default async function Home() {
       title: record.name,
       context: "Relationship added",
       date: record.createdAt,
-      href: `/crm/${record.id}`,
+      href: `/organizations/${record.id}`,
     })),
     ...projects.map((record) => ({
       id: `project-${record.id}`,
@@ -173,7 +173,7 @@ export default async function Home() {
       title: item.title,
       context: `${item.organizationName} · ${item.ownerName ?? "Unassigned"} · Follow-up`,
       date: item.nextFollowUp ?? today,
-      href: `/crm/opportunities/${item.id}`,
+      href: `/deals/${item.id}`,
       kind: "relationship",
     })),
   ]
@@ -207,7 +207,7 @@ export default async function Home() {
           label: "Active relationships",
           value: organizations.length,
           hint: "Organizations in the directory",
-          href: "/crm",
+          href: "/organizations",
           Icon: CubeIcon,
         }
       : {
@@ -262,17 +262,14 @@ export default async function Home() {
           {hasCrmAccess ? (
             <>
               <Link
-                href="/crm/pipeline?due=overdue"
+                href="/deals?due=overdue"
                 aria-label={`Overdue follow-ups: ${overdue.length}`}
                 data-urgent={overdue.length > 0 || undefined}
               >
                 <span className="context-dot" aria-hidden="true" />
                 {overdue.length} overdue follow-ups
               </Link>
-              <Link
-                href="/crm/pipeline?due=next7"
-                aria-label={`Upcoming follow-ups: ${upcoming.length}`}
-              >
+              <Link href="/deals?due=next7" aria-label={`Upcoming follow-ups: ${upcoming.length}`}>
                 {upcoming.length} upcoming follow-ups <ArrowRightIcon aria-hidden="true" />
               </Link>
             </>
@@ -300,11 +297,7 @@ export default async function Home() {
             <section className="overview-panel" aria-labelledby="attention-heading">
               <div className="panel-heading">
                 <h2 id="attention-heading">Needs attention</h2>
-                <Link
-                  href={
-                    overdueTasks.length || !hasCrmAccess ? "/work" : "/crm/pipeline?due=overdue"
-                  }
-                >
+                <Link href={overdueTasks.length || !hasCrmAccess ? "/work" : "/deals?due=overdue"}>
                   {overdueTasks.length || !hasCrmAccess ? "My work" : "Follow-ups"}{" "}
                   <ArrowRightIcon aria-hidden="true" />
                 </Link>
@@ -362,7 +355,7 @@ export default async function Home() {
                   href={
                     schedule.some((item) => item.kind !== "relationship") || !hasCrmAccess
                       ? "/calendar"
-                      : "/crm/pipeline?due=next7"
+                      : "/deals?due=next7"
                   }
                 >
                   {schedule.some((item) => item.kind !== "relationship") || !hasCrmAccess
