@@ -102,6 +102,25 @@ export async function getOrganizationDetail(memberId: string, organizationId: st
   return { organization: record, contacts, opportunities };
 }
 
+/** Active contacts of active organizations, for CRM readers only. */
+export async function listContacts(memberId: string) {
+  await requireCrmAccess(memberId, "read");
+  return db
+    .select({
+      personId: externalContact.personId,
+      displayName: externalContact.displayName,
+      title: externalContact.title,
+      email: externalContact.email,
+      notes: externalContact.notes,
+      organizationId: organization.id,
+      organizationName: organization.name,
+    })
+    .from(externalContact)
+    .innerJoin(organization, eq(organization.id, externalContact.organizationId))
+    .where(and(isNull(externalContact.archivedAt), isNull(organization.archivedAt)))
+    .orderBy(asc(externalContact.displayName), asc(externalContact.personId));
+}
+
 export async function listCrmOwners(memberId: string) {
   await requireCrmAccess(memberId, "read");
   const [members, operationsMemberships] = await Promise.all([

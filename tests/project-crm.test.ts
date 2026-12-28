@@ -385,7 +385,10 @@ describe("Slice 02 project CRM associations", () => {
     expect(renderToStaticMarkup(await render())).toContain("Link organization");
     auth.actor = operator;
     const crm = renderToStaticMarkup(
-      await OrganizationPage({ params: Promise.resolve({ organizationId }) }),
+      await OrganizationPage({
+        params: Promise.resolve({ organizationId }),
+        searchParams: Promise.resolve({ tab: "projects" }),
+      }),
     );
     const opp = renderToStaticMarkup(
       await OpportunityPage({ params: Promise.resolve({ opportunityId }) }),
@@ -396,7 +399,12 @@ describe("Slice 02 project CRM associations", () => {
     }
     auth.actor = reader;
     expect(
-      renderToStaticMarkup(await OrganizationPage({ params: Promise.resolve({ organizationId }) })),
+      renderToStaticMarkup(
+        await OrganizationPage({
+          params: Promise.resolve({ organizationId }),
+          searchParams: Promise.resolve({ tab: "projects" }),
+        }),
+      ),
     ).toContain(`/projects/${projectId}`);
   });
   it("guards the real server action against CSRF, missing sessions and stale cached authority", async () => {

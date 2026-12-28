@@ -22,7 +22,8 @@ const mocks = vi.hoisted(() => ({ principal: vi.fn() }));
 vi.mock("@/lib/authz/guards", () => ({ requirePagePrincipal: mocks.principal }));
 vi.mock("next/navigation", async (original) => ({
   ...(await original<typeof import("next/navigation")>()),
-  useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
+  usePathname: () => "/",
+  useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
 async function addMember(displayName: string, permission: "administrator" | "member" = "member") {
@@ -240,25 +241,17 @@ describe("Slice 2 authorized workspace presentation", () => {
     expect(opportunities).not.toContain("Add deal");
   });
 
-  it("preserves directory context and rejects external return links on record pages", async () => {
+  it("falls back to the overview for unknown tabs and closes editing on archived records", async () => {
     mocks.principal.mockResolvedValue({ memberId: admin, orgPermission: "administrator" });
     const props = { params: Promise.resolve({ organizationId }) };
     const html = renderToStaticMarkup(
       await OrganizationPage({
         ...props,
-        searchParams: Promise.resolve({ returnTo: "/organizations?q=synthetic" }),
+        searchParams: Promise.resolve({ tab: "unsupported" }),
       }),
     );
-    expect(html).toContain('href="/organizations?q=synthetic"');
+    expect(html).toContain("Follow-ups");
     expect(html).toContain("Edit organization");
-    const invalid = renderToStaticMarkup(
-      await OrganizationPage({
-        ...props,
-        searchParams: Promise.resolve({ tab: "unsupported", returnTo: "https://outside.example" }),
-      }),
-    );
-    expect(invalid).not.toContain("outside.example");
-    expect(invalid).toContain('id="about-heading"');
     await archiveOrganization(admin, organizationId);
     const archived = renderToStaticMarkup(await OrganizationPage(props));
     expect(archived).toContain("Archived");
