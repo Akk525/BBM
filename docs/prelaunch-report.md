@@ -4,7 +4,7 @@ Status: **corrected release candidate, awaiting final independent acceptance.** 
 `feat/operational-readiness`, 2026-12-28. Not merged, pushed or deployed. `main` is unchanged at `ac68199`.
 No schema change or migration.
 
-- **Candidate code:** `CANDIDATE_SHA`. Every check below ran on this code.
+- **Candidate code:** `1a6ec774613bfb66df0c260264a6fd6698c324bb`. Every check below ran on this code.
 - The next commit only fills in that SHA here.
 
 | Commit | Scope |
