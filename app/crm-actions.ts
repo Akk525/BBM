@@ -5,6 +5,7 @@ import { getSession } from "@/lib/auth/session";
 import { DEAL_KINDS, DEAL_STAGES } from "@/lib/crm/presentation";
 import {
   CrmAccessError,
+  CrmInvalidContactError,
   CrmInvalidOwnerError,
   CrmNotFoundError,
   archiveContact,
@@ -13,6 +14,8 @@ import {
   createContact,
   createOpportunity,
   createOrganization,
+  recordFollowUp,
+  setMainContact,
   updateContact,
   updateOpportunity,
   updateOpportunityStage,
@@ -66,18 +69,21 @@ const contactInput = z.object({
   email: optional.pipe(z.string().email(EMAIL).max(254, EMAIL).nullable()),
   notes: longText("notes"),
 });
+const followUpDate = optional.pipe(
+  z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, FOLLOW_UP)
+    .refine(realDate, FOLLOW_UP)
+    .nullable(),
+);
 const dealInput = z.object({
   title: required("title"),
   description: longText("description"),
   notes: longText("notes"),
   kind: z.enum(DEAL_KINDS, { message: "Choose a type." }),
-  nextFollowUp: optional.pipe(
-    z
-      .string()
-      .regex(/^\d{4}-\d{2}-\d{2}$/, FOLLOW_UP)
-      .refine(realDate, FOLLOW_UP)
-      .nullable(),
-  ),
+  nextFollowUp: followUpDate,
+  // Absent on forms that do not show it, so saving those never empties it.
+  nextStep: z.string().trim().max(200, "Keep the next step to 200 characters or fewer.").optional(),
 });
 const stage = z.enum(DEAL_STAGES, { message: "Choose a stage." });
 const dealUpdate = dealInput.extend({
@@ -95,6 +101,8 @@ function explain(error: unknown): string {
     return "You don't have permission to change organizations and deals.";
   if (error instanceof CrmInvalidOwnerError)
     return "Choose an owner who has access to organizations and deals.";
+  if (error instanceof CrmInvalidContactError)
+    return "Choose an active contact at this organization.";
   if (error instanceof CrmNotFoundError) return UNAVAILABLE;
   return "Could not save this record. Try again.";
 }
@@ -191,6 +199,24 @@ export async function updateOpportunityAction(_: FormResult, form: FormData) {
 export async function updateOpportunityStageAction(_: FormResult, form: FormData) {
   return perform(form, (member, fields) =>
     updateOpportunityStage(member, recordId.parse(fields.opportunityId), stage.parse(fields.stage)),
+  );
+}
+export async function followUpAction(_: FormResult, form: FormData) {
+  return perform(form, (member, fields) =>
+    recordFollowUp(
+      member,
+      recordId.parse(fields.opportunityId),
+      followUpDate.parse(fields.nextFollowUp),
+    ),
+  );
+}
+export async function setMainContactAction(_: FormResult, form: FormData) {
+  return perform(form, (member, fields) =>
+    setMainContact(
+      member,
+      recordId.parse(fields.organizationId),
+      optional.pipe(recordId.nullable()).parse(fields.contactId ?? ""),
+    ),
   );
 }
 export async function archiveOpportunityAction(_: FormResult, form: FormData) {

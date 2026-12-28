@@ -36,6 +36,12 @@ export class CrmInvalidOwnerError extends Error {
   }
 }
 
+export class CrmInvalidContactError extends Error {
+  constructor() {
+    super("The main contact must be an active contact of this organization");
+  }
+}
+
 async function requireCrmAccess(memberId: string, action: "read" | "write") {
   if (!(await authorizeCrm(memberId, action))) throw new CrmAccessError();
 }
@@ -54,7 +60,7 @@ async function recordActivity(
   organizationId: string,
   subjectType: ActivitySubject,
   subjectId: string,
-  verb: "created" | "updated" | "archived",
+  verb: "created" | "updated" | "archived" | "followed_up",
   fields: string[] = [],
 ) {
   await tx.insert(activity).values({
@@ -177,6 +183,7 @@ export async function listPipeline(memberId: string, filters: PipelineFilters = 
       ownerId: opportunity.ownerId,
       ownerName: member.displayName,
       nextFollowUp: opportunity.nextFollowUp,
+      nextStep: opportunity.nextStep,
       organizationId: organization.id,
       organizationName: organization.name,
     })
@@ -300,6 +307,7 @@ export async function createOpportunity(
     notes?: string;
     kind: typeof opportunity.$inferInsert.kind;
     nextFollowUp: string | null;
+    nextStep?: string;
   },
 ) {
   return db.transaction(async (tx) => {
@@ -421,6 +429,10 @@ export async function archiveContact(memberId: string, contactId: string) {
       .update(externalContact)
       .set({ archivedAt: new Date() })
       .where(eq(externalContact.personId, contactId));
+    await tx
+      .update(organization)
+      .set({ mainContactId: null })
+      .where(eq(organization.mainContactId, contactId));
     await recordActivity(
       tx,
       memberId,
@@ -444,6 +456,7 @@ export async function updateOpportunity(
     stage: typeof opportunity.$inferSelect.stage;
     ownerId: string | null;
     nextFollowUp: string | null;
+    nextStep?: string;
   },
 ) {
   return db.transaction(async (tx) => {
@@ -548,5 +561,78 @@ export async function updateOpportunityStage(
       ["stage"],
     );
     return updated.organizationId;
+  });
+}
+
+/** "I followed up": sets when to do it again, or clears it. Counts even if the date is the same. */
+export async function recordFollowUp(
+  memberId: string,
+  opportunityId: string,
+  nextFollowUp: string | null,
+) {
+  return db.transaction(async (tx) => {
+    await requireCrmWrite(tx, memberId);
+    const [before] = await tx
+      .select({ organizationId: opportunity.organizationId })
+      .from(opportunity)
+      .where(and(eq(opportunity.id, opportunityId), isNull(opportunity.archivedAt)))
+      .for("update");
+    if (!before) throw new CrmNotFoundError();
+    const [parent] = await tx
+      .select({ id: organization.id })
+      .from(organization)
+      .where(and(eq(organization.id, before.organizationId), isNull(organization.archivedAt)));
+    if (!parent) throw new CrmNotFoundError();
+    await tx.update(opportunity).set({ nextFollowUp }).where(eq(opportunity.id, opportunityId));
+    await recordActivity(
+      tx,
+      memberId,
+      before.organizationId,
+      "opportunity",
+      opportunityId,
+      "followed_up",
+      ["nextFollowUp"],
+    );
+    return before.organizationId;
+  });
+}
+
+export async function setMainContact(
+  memberId: string,
+  organizationId: string,
+  contactId: string | null,
+) {
+  return db.transaction(async (tx) => {
+    await requireCrmWrite(tx, memberId);
+    // Contact first, then organization: the same order archiveContact takes them in.
+    if (contactId) {
+      const [contact] = await tx
+        .select({ id: externalContact.personId })
+        .from(externalContact)
+        .where(
+          and(
+            eq(externalContact.personId, contactId),
+            eq(externalContact.organizationId, organizationId),
+            isNull(externalContact.archivedAt),
+          ),
+        )
+        .for("update");
+      if (!contact) throw new CrmInvalidContactError();
+    }
+    const [before] = await tx
+      .select({ mainContactId: organization.mainContactId })
+      .from(organization)
+      .where(and(eq(organization.id, organizationId), isNull(organization.archivedAt)))
+      .for("update");
+    if (!before) throw new CrmNotFoundError();
+    if (before.mainContactId === contactId) return organizationId;
+    await tx
+      .update(organization)
+      .set({ mainContactId: contactId })
+      .where(eq(organization.id, organizationId));
+    await recordActivity(tx, memberId, organizationId, "organization", organizationId, "updated", [
+      "mainContactId",
+    ]);
+    return organizationId;
   });
 }

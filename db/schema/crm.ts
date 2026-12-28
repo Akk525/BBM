@@ -1,4 +1,14 @@
-import { date, index, jsonb, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import {
+  type AnyPgColumn,
+  date,
+  index,
+  jsonb,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
 import { member, person } from "./identity";
 
 export const opportunityKind = pgEnum("opportunity_kind", [
@@ -26,6 +36,10 @@ export const organization = pgTable("organization", {
   description: text("description").notNull().default(""),
   website: text("website"),
   relationshipOwnerId: uuid("relationship_owner_id").references(() => member.personId),
+  /** Optional. The service keeps it to an active contact of this organization. */
+  mainContactId: uuid("main_contact_id").references((): AnyPgColumn => externalContact.personId, {
+    onDelete: "set null",
+  }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   archivedAt: timestamp("archived_at", { withTimezone: true }),
 });
@@ -62,6 +76,8 @@ export const opportunity = pgTable(
     stage: opportunityStage("stage").notNull().default("prospect"),
     ownerId: uuid("owner_id").references(() => member.personId),
     nextFollowUp: date("next_follow_up"),
+    /** What happens next, in the owner's words. Shown to CRM readers only. */
+    nextStep: text("next_step").notNull().default(""),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     archivedAt: timestamp("archived_at", { withTimezone: true }),
   },

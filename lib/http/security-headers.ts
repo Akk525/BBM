@@ -1,7 +1,7 @@
 /** Runs in middleware, outside the Node runtime: keep this file free of Node imports. */
 
 /** SHA-256 of THEME_INIT_SCRIPT, the one inline script we write. A test fails if they differ. */
-export const THEME_SCRIPT_HASH = "sha256-A75/5/I1xbWulZYf03Hf7JOXUxbwqxxooGcsZliAGHc=";
+export const THEME_SCRIPT_HASH = "sha256-ewDFOYcsr15l/aGg76xVaXvq9XPafDNPapWrocArIWw=";
 
 /**
  * Coinbase Wallet's relay, used when a phone wallet connects. Its other mode opens a window, which

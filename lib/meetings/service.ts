@@ -497,6 +497,49 @@ export async function saveBoardMeeting(actorId: string, input: unknown, id?: str
   });
 }
 
+const NOTES_LIMIT = 12000;
+/**
+ * Adds one line to the meeting's notes. The row is locked first, so two people writing at the same
+ * time both keep their line. The record names the field, never the text.
+ */
+export async function addMeetingNote(actorId: string, meetingId: string, input: string) {
+  z.string().uuid().parse(meetingId);
+  const line = z.string().trim().min(1, "Write a note first.").max(NOTES_LIMIT).parse(input);
+  await db.transaction(async (tx) => {
+    const authorized = await authorizeMeetingMutation(tx, actorId, meetingId);
+    if (!authorized) throw new WorkspaceAccessError();
+    const previous = authorized.meeting.notes;
+    const notes = previous ? `${previous}\n${line}` : line;
+    if (notes.length > NOTES_LIMIT)
+      throw new MeetingRuleError("The notes are full. Shorten them in Edit meeting first.");
+    await tx
+      .update(workspaceMeeting)
+      .set({ notes, updatedAt: new Date() })
+      .where(eq(workspaceMeeting.id, meetingId));
+    await recordWorkspaceActivity(tx, actorId, "meeting", meetingId, "updated", {}, ["notes"]);
+  });
+}
+
+/** Marks a scheduled board meeting as held. Vertical meetings have no status to change. */
+export async function finishMeeting(actorId: string, meetingId: string) {
+  z.string().uuid().parse(meetingId);
+  await db.transaction(async (tx) => {
+    const authorized = await authorizeMeetingMutation(tx, actorId, meetingId);
+    if (!authorized) throw new WorkspaceAccessError();
+    const { kind, status } = authorized.meeting;
+    if (kind !== "board" || status === "held") return;
+    if (status !== "scheduled")
+      throw new MeetingRuleError("This meeting was cancelled. Change its status in Edit meeting.");
+    await tx
+      .update(workspaceMeeting)
+      .set({ status: "held", updatedAt: new Date() })
+      .where(eq(workspaceMeeting.id, meetingId));
+    await recordWorkspaceActivity(tx, actorId, "meeting", meetingId, "updated", {
+      status: { previous: status, next: "held" },
+    });
+  });
+}
+
 /** Board meetings use board authority; vertical meetings keep the existing team-content path. */
 export async function archiveMeeting(actorId: string, id: string) {
   z.string().uuid().parse(id);

@@ -5,6 +5,8 @@ import { assertSameOriginHeaders } from "@/lib/http/origin";
 import { MeetingReviewDateError } from "@/lib/meetings/review-integrity";
 import {
   MeetingRuleError,
+  addMeetingNote,
+  finishMeeting,
   publishBoardTask,
   saveBoardMeeting,
   setMeetingAttendance,
@@ -65,6 +67,13 @@ export async function saveBoardMeetingAction(_: FormResult, form: FormData) {
       ),
     (record) => `/meetings/${record}`,
   );
+}
+export async function meetingNoteAction(_: FormResult, form: FormData) {
+  const { meetingId = "", note = "" } = data(form);
+  return perform((member) => addMeetingNote(member, meetingId, note));
+}
+export async function finishMeetingAction(_: FormResult, form: FormData) {
+  return perform((member) => finishMeeting(member, data(form).meetingId ?? ""));
 }
 export async function attendanceAction(_: FormResult, form: FormData) {
   return perform((member) => setMeetingAttendance(member, data(form)));

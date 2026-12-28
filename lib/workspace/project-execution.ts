@@ -409,3 +409,33 @@ export async function getProjectExecution(actorId: string, projectId: string) {
 }
 
 export type ProjectExecution = Awaited<ReturnType<typeof getProjectExecution>>;
+
+/** Milestones, in order, of every active project the reader can open. For progress blocks in lists. */
+export async function listMilestoneProgress(actorId: string) {
+  const principal = await resolvePrincipal(actorId);
+  if (!principal) throw new WorkspaceAccessError();
+  const rows = await db
+    .select({
+      projectId: projectMilestone.projectId,
+      title: projectMilestone.title,
+      status: projectMilestone.status,
+      targetDate: projectMilestone.targetDate,
+    })
+    .from(projectMilestone)
+    .innerJoin(project, eq(project.id, projectMilestone.projectId))
+    .where(
+      and(
+        isNull(projectMilestone.archivedAt),
+        isNull(project.archivedAt),
+        scopeReadableProjects(principal),
+      ),
+    )
+    .orderBy(...milestoneOrder);
+  const byProject = new Map<string, typeof rows>();
+  for (const row of rows) {
+    const list = byProject.get(row.projectId);
+    if (list) list.push(row);
+    else byProject.set(row.projectId, [row]);
+  }
+  return byProject;
+}

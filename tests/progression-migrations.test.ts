@@ -195,9 +195,11 @@ describe("Slice 05 migration 0013", () => {
     const snapshot = (id: string) =>
       JSON.parse(readFileSync(`db/migrations/meta/${id}_snapshot.json`, "utf8"));
     expect(snapshot("0013").prevId).toBe(snapshot("0012").id);
-    expect(journal.entries.map((entry) => entry.tag).slice(-2)).toEqual([
+    expect(snapshot("0014").prevId).toBe(snapshot("0013").id);
+    expect(journal.entries.map((entry) => entry.tag).slice(12)).toEqual([
       "0012_slice04_board_meetings",
       "0013_member_progression",
+      "0014_deal_next_step_and_main_contact",
     ]);
     const hash = (file: string) =>
       createHash("sha256")

@@ -80,9 +80,9 @@ async function replay(upgrade?: "0010" | "0011") {
       }
     }
     if (upgrade === "0011") {
-      expect((await client.query(slice03Records)).rows).toEqual(before);
+      expect(without0014((await client.query(slice03Records)).rows)).toEqual(before);
     } else {
-      if (upgrade) expect((await client.query(records)).rows).toEqual(before);
+      if (upgrade) expect(without0014((await client.query(records)).rows)).toEqual(before);
       expect((await client.query("select * from project_organization")).rows).toEqual([]);
       expect((await client.query("select * from project_opportunity")).rows).toEqual([]);
     }
@@ -120,6 +120,12 @@ async function replay(upgrade?: "0010" | "0011") {
     await pool.end();
   }
 }
+/** Migration 0014 adds two optional columns. Everything older must still match exactly. */
+const without0014 = (rows: { row: string }[]) =>
+  rows.map(({ row }) => ({
+    row: row.replace(/,"main_contact_id":null(?=})/, "").replace(/,"next_step":""(?=})/, ""),
+  }));
+
 describe("Slice 02 migration replay", () => {
   it("replays every migration on a fresh disposable schema", async () => replay(), 15000);
   it(

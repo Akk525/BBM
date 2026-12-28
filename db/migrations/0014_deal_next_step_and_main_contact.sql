@@ -1,0 +1,3 @@
+ALTER TABLE "opportunity" ADD COLUMN "next_step" text DEFAULT '' NOT NULL;--> statement-breakpoint
+ALTER TABLE "organization" ADD COLUMN "main_contact_id" uuid;--> statement-breakpoint
+ALTER TABLE "organization" ADD CONSTRAINT "organization_main_contact_id_external_contact_person_id_fk" FOREIGN KEY ("main_contact_id") REFERENCES "public"."external_contact"("person_id") ON DELETE set null ON UPDATE no action;

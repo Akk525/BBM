@@ -3,6 +3,7 @@ export type ThemePreference = "light" | "dark" | "system";
 export const THEME_STORAGE_KEY = "boilerblockchain-theme";
 const LEGACY_THEME_STORAGE_KEY = "bum-theme";
 const THEME_EVENT = "boilerblockchain:theme-change";
+export const MOTION_STORAGE_KEY = "boilerblockchain-motion";
 
 export function parseThemePreference(value: unknown): ThemePreference {
   return value === "light" || value === "dark" ? value : "system";
@@ -16,6 +17,9 @@ export const THEME_INIT_SCRIPT = `(() => {
     if (stored === 'light' || stored === 'dark') preference = stored;
   } catch {}
   const root = document.documentElement;
+  try {
+    if (localStorage.getItem('${MOTION_STORAGE_KEY}') === 'calm') root.dataset.motion = 'calm';
+  } catch {}
   root.dataset.themePreference = preference;
   if (preference === 'system') delete root.dataset.theme;
   else root.dataset.theme = preference;
@@ -35,6 +39,22 @@ export function setThemePreference(preference: ThemePreference) {
     // The preference still works for this visit when browser storage is disabled.
   }
   window.dispatchEvent(new Event(THEME_EVENT));
+}
+
+/** "Playful animations" for this device. The device's own reduced-motion setting always wins. */
+export function setPlayful(playful: boolean) {
+  if (playful) delete document.documentElement.dataset.motion;
+  else document.documentElement.dataset.motion = "calm";
+  try {
+    if (playful) localStorage.removeItem(MOTION_STORAGE_KEY);
+    else localStorage.setItem(MOTION_STORAGE_KEY, "calm");
+  } catch {
+    // The choice still works for this visit when browser storage is disabled.
+  }
+  window.dispatchEvent(new Event(THEME_EVENT));
+}
+export function getPlayfulSnapshot(): boolean {
+  return document.documentElement.dataset.motion !== "calm";
 }
 
 export function getThemeSnapshot(): ThemePreference {

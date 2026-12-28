@@ -35,6 +35,9 @@ async function snapshotTables(client: import("pg").PoolClient, schema: string, t
   return out;
 }
 
+/** Migration 0014 adds two optional columns. Everything older must still match exactly. */
+const without0014 = (rows: { row: string }[]) => rows.map(({ row }) => ({ row: row.replace('"main_contact_id": null, ', "").replace('"next_step": "", ', "") }));
+
 describe("Independent Slice 05 populated upgrade", () => {
   it("preserves all existing columns and honestly backfills 0012 to 0013", async () => {
     const pool = new Pool({
@@ -128,7 +131,7 @@ describe("Independent Slice 05 populated upgrade", () => {
           throw error;
         }
       }
-      for(const [t,before] of Object.entries(exact)) expect(await allRows(t),t).toEqual(before);
+      for(const [t,before] of Object.entries(exact)) expect(without0014(await allRows(t)),t).toEqual(before);
       const team = await client.query("select p.start_date::text, r.role, r.start_precision from team_membership_period p join team_role_period r on r.membership_period_id=p.id");
       expect(team.rows).toEqual([{start_date:"2024-09-02",role:"lead",start_precision:"unknown"}]);
       const proj = await client.query("select p.start_date::text, r.role, r.start_precision from project_membership_period p join project_role_period r on r.membership_period_id=p.id");
