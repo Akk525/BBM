@@ -7,3 +7,7 @@ export function withParams(search: string, changes: Record<string, string | null
   const text = params.toString();
   return text ? `?${text}` : "";
 }
+
+/** A repeated query parameter arrives as a list; pages treat it as absent. */
+export const single = (value: string | string[] | undefined) =>
+  typeof value === "string" ? value : undefined;

@@ -2,23 +2,35 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { Cross2Icon, EnterFullScreenIcon } from "@radix-ui/react-icons";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
+import { withParams } from "./url-params";
 
 /** A URL-addressable side panel: the page renders it when `?peek=` names a visible row. */
 export function PeekPanel({
   title,
   subtitle,
   fullHref,
-  closeHref,
+  fullLabel = "Open record",
+  actions,
   children,
-}: { title: string; subtitle?: string; fullHref: string; closeHref: string; children: ReactNode }) {
+}: {
+  title: string;
+  subtitle?: string;
+  fullHref: string;
+  fullLabel?: string;
+  /** Common edits, shown only to people allowed to make them. */
+  actions?: ReactNode;
+  children: ReactNode;
+}) {
   const router = useRouter();
+  const path = usePathname() ?? "";
+  const search = useSearchParams()?.toString() ?? "";
+  // Closing keeps the view, filters and sort that were in the address.
+  const close = () =>
+    router.replace(`${path}${withParams(search, { peek: null })}`, { scroll: false });
   return (
-    <Dialog.Root
-      open
-      onOpenChange={(open) => !open && router.replace(closeHref, { scroll: false })}
-    >
+    <Dialog.Root open onOpenChange={(open) => !open && close()}>
       <Dialog.Portal>
         <Dialog.Overlay className="peek-overlay" />
         <Dialog.Content className="peek-panel">
@@ -29,7 +41,7 @@ export function PeekPanel({
             </div>
             <Link className="button button-secondary" href={fullHref}>
               <EnterFullScreenIcon aria-hidden="true" />
-              Open record
+              {fullLabel}
             </Link>
             <Dialog.Close asChild>
               <button className="icon-button" type="button" aria-label="Close preview">
@@ -38,6 +50,7 @@ export function PeekPanel({
             </Dialog.Close>
           </header>
           <div className="peek-body">{children}</div>
+          {actions ? <footer className="peek-actions">{actions}</footer> : null}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

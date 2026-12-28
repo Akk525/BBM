@@ -78,6 +78,11 @@ const memberRow = (row: MemberRow, scope?: string): TableRow => ({
     <Verticals key="v" row={row} />,
     <Positions key="p" row={row} />,
   ],
+  sort: [
+    row.displayName,
+    row.verticals.map((entry) => entry.name).join(", "),
+    row.appointments.map((entry) => entry.title).join(", "),
+  ],
 });
 
 export default async function PeoplePage({ searchParams }: { searchParams?: Promise<Params> }) {
@@ -204,6 +209,7 @@ export default async function PeoplePage({ searchParams }: { searchParams?: Prom
                     {row.joinedAt.toISOString().slice(0, 10)}
                   </span>,
                 ],
+                sort: [row.memberName, row.teamName, row.role, row.joinedAt.toISOString()],
               }))}
             />
           ) : (
@@ -234,7 +240,6 @@ export default async function PeoplePage({ searchParams }: { searchParams?: Prom
               title={peeked[0].memberName}
               subtitle="Vertical assignments"
               fullHref={`/people/${peeked[0].memberId}`}
-              closeHref={href({ view: "report", team: params.team, role: params.role })}
             >
               <dl>
                 {peeked.map((row) => (
@@ -399,11 +404,7 @@ export default async function PeoplePage({ searchParams }: { searchParams?: Prom
             : ""}
         </p>
         {peeked ? (
-          <PeekPanel
-            title={peeked.displayName}
-            fullHref={`/people/${peeked.id}`}
-            closeHref={href({ view: view === "members" ? undefined : view, ...keep })}
-          >
+          <PeekPanel title={peeked.displayName} fullHref={`/people/${peeked.id}`}>
             <dl>
               <dt>Verticals</dt>
               <dd>

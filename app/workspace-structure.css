@@ -458,3 +458,22 @@
   flex-basis: 100%;
   margin: 0;
 }
+
+.peek-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: auto;
+  padding: 12px 18px;
+  border-top: 1px solid var(--line);
+}
+
+/* Descriptions and notes keep the line breaks people typed. */
+.long-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.peek-body dd.long-text {
+  display: block;
+}

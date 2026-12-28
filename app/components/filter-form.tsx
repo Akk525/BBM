@@ -20,6 +20,9 @@ export function FilterForm({
     for (const [name, value] of new FormData(form.current)) {
       if (typeof value === "string" && value !== "") params.append(name, value);
     }
+    // Sorting belongs to the table, so filtering must not undo it.
+    const sort = new URLSearchParams(window.location.search).get("sort");
+    if (sort && !params.has("sort")) params.set("sort", sort);
     const query = params.toString();
     const url = `${action}${query ? `?${query}` : ""}`;
     startTransition(() =>
