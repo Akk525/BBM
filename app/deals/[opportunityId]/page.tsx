@@ -1,8 +1,5 @@
-import { ConfirmSubmit } from "@/app/components/confirm-submit";
-import { FormDialog } from "@/app/components/form-dialog";
-import { PendingSubmit } from "@/app/components/pending-submit";
+import { ArchiveForm, EditDealForm } from "@/app/components/crm-forms";
 import { CrmRelatedProjects } from "@/app/components/project-relationships";
-import { archiveOpportunityAction, updateOpportunityAction } from "@/app/crm-actions";
 import { requirePagePrincipal } from "@/lib/authz/guards";
 import { authorizeCrm } from "@/lib/authz/policy";
 import {
@@ -15,25 +12,6 @@ import { getCrmRelatedProjects } from "@/lib/workspace/project-crm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-
-const STAGES = [
-  "prospect",
-  "contacted",
-  "meeting",
-  "pitching",
-  "negotiating",
-  "active",
-  "dormant",
-  "closed",
-] as const;
-const KINDS = [
-  "sponsorship",
-  "collaboration",
-  "workshop",
-  "grant",
-  "technical_partnership",
-  "event",
-] as const;
 
 export default async function OpportunityPage({
   params,
@@ -108,89 +86,10 @@ export default async function OpportunityPage({
               </div>
             </dl>
             {editable ? (
-              <FormDialog
-                title="Edit deal"
-                description="Update ownership, stage and the next follow-up."
-                trigger="Edit deal"
-              >
-                <form className="crm-form" action={updateOpportunityAction}>
-                  <input type="hidden" name="opportunityId" value={opportunity.id} />
-                  <label>
-                    Title{" "}
-                    <input name="title" defaultValue={opportunity.title} maxLength={160} required />
-                  </label>
-                  <label>
-                    Kind
-                    <select name="kind" defaultValue={opportunity.kind}>
-                      {KINDS.map((kind) => (
-                        <option key={kind} value={kind}>
-                          {kind.replaceAll("_", " ")}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    Stage
-                    <select name="stage" defaultValue={opportunity.stage}>
-                      {STAGES.map((stage) => (
-                        <option key={stage} value={stage}>
-                          {stage.replaceAll("_", " ")}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    Owner
-                    <select name="ownerId" defaultValue={opportunity.ownerId ?? ""}>
-                      <option value="">Unassigned</option>
-                      {owners.map((owner) => (
-                        <option key={owner.id} value={owner.id}>
-                          {owner.displayName}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    Next follow-up{" "}
-                    <input
-                      name="nextFollowUp"
-                      type="date"
-                      defaultValue={opportunity.nextFollowUp ?? ""}
-                    />
-                  </label>
-                  <label>
-                    Description{" "}
-                    <textarea
-                      name="description"
-                      rows={3}
-                      maxLength={4000}
-                      defaultValue={opportunity.description}
-                    />
-                  </label>
-                  <label>
-                    Notes{" "}
-                    <textarea
-                      name="notes"
-                      rows={5}
-                      maxLength={4000}
-                      defaultValue={opportunity.notes}
-                    />
-                  </label>
-                  <PendingSubmit className="primary-button">Save deal</PendingSubmit>
-                </form>
-              </FormDialog>
-            ) : null}
-            {editable ? (
-              <details className="archive-control">
-                <summary>Archive deal</summary>
-                <p>It will leave the active list and remain in the organization history.</p>
-                <form action={archiveOpportunityAction}>
-                  <input type="hidden" name="opportunityId" value={opportunity.id} />
-                  <ConfirmSubmit description="This record will leave active views and remain available in history.">
-                    Archive deal
-                  </ConfirmSubmit>
-                </form>
-              </details>
+              <div className="row-actions">
+                <EditDealForm record={opportunity} owners={owners} />
+                <ArchiveForm kind="deal" id={opportunity.id} name={opportunity.title} />
+              </div>
             ) : null}
           </section>
           <section className="crm-panel">

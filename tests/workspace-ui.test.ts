@@ -236,7 +236,7 @@ describe("Slice 2 authorized workspace presentation", () => {
     expect(contacts).not.toContain("Add contact");
     const opportunities = await renderRecord("deals");
     expect(opportunities).toContain("Persisted opportunity");
-    expect(opportunities).not.toContain("Change stage");
+    expect(opportunities).not.toContain("Save stage");
     expect(opportunities).not.toContain("Add deal");
   });
 

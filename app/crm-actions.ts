@@ -1,7 +1,12 @@
 "use server";
 
+import type { FormResult } from "@/app/components/workspace-form";
 import { getSession } from "@/lib/auth/session";
+import { DEAL_KINDS, DEAL_STAGES } from "@/lib/crm/presentation";
 import {
+  CrmAccessError,
+  CrmInvalidOwnerError,
+  CrmNotFoundError,
   archiveContact,
   archiveOpportunity,
   archiveOrganization,
@@ -19,241 +24,179 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-const uuid = z.string().uuid();
-const name = z.string().trim().min(1).max(160);
-const description = z.string().trim().max(4000);
-const notes = z.string().trim().max(4000);
-const opportunityKinds = z.enum([
-  "sponsorship",
-  "collaboration",
-  "workshop",
-  "grant",
-  "technical_partnership",
-  "event",
-]);
-const opportunityStages = z.enum([
-  "prospect",
-  "contacted",
-  "meeting",
-  "pitching",
-  "negotiating",
-  "active",
-  "dormant",
-  "closed",
-]);
-const optionalText = z
+const UNAVAILABLE = "This record is no longer available. It may have been archived.";
+const recordId = z.string().uuid(UNAVAILABLE);
+const required = (field: string) =>
+  z
+    .string()
+    .trim()
+    .min(1, `Enter a ${field}.`)
+    .max(160, `Keep the ${field} to 160 characters or fewer.`);
+const longText = (field: string) =>
+  z.string().trim().max(4000, `Keep the ${field} to 4,000 characters or fewer.`);
+const optional = z
   .string()
   .trim()
-  .max(160)
   .transform((value) => value || null);
-const optionalEmail = z
-  .string()
-  .trim()
-  .transform((value) => value || null)
-  .pipe(z.string().email().max(254).nullable());
-const optionalWebsite = z
-  .string()
-  .trim()
-  .transform((value) => value || null)
-  .pipe(
+
+const EMAIL = "Enter a valid email address, or leave it empty.";
+const WEBSITE = "Enter a full web address starting with https://, or leave it empty.";
+const FOLLOW_UP = "Enter a valid follow-up date, or leave it empty.";
+const realDate = (value: string) => {
+  const parsed = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+};
+
+const organizationInput = z.object({
+  name: required("name"),
+  description: longText("description"),
+  website: optional.pipe(
     z
       .string()
-      .url()
-      .refine((value) => /^https?:\/\//.test(value), "Use an HTTP or HTTPS URL")
+      .url(WEBSITE)
+      .refine((value) => /^https?:\/\//.test(value), WEBSITE)
       .nullable(),
-  );
-const optionalDate = z
-  .string()
-  .trim()
-  .transform((value) => value || null)
-  .pipe(
+  ),
+});
+const contactInput = z.object({
+  displayName: required("name"),
+  title: optional.pipe(
+    z.string().max(160, "Keep the title to 160 characters or fewer.").nullable(),
+  ),
+  email: optional.pipe(z.string().email(EMAIL).max(254, EMAIL).nullable()),
+  notes: longText("notes"),
+});
+const dealInput = z.object({
+  title: required("title"),
+  description: longText("description"),
+  notes: longText("notes"),
+  kind: z.enum(DEAL_KINDS, { message: "Choose a type." }),
+  nextFollowUp: optional.pipe(
     z
       .string()
-      .regex(/^\d{4}-\d{2}-\d{2}$/)
-      .refine((date) => {
-        const parsed = new Date(`${date}T00:00:00Z`);
-        return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date;
-      })
+      .regex(/^\d{4}-\d{2}-\d{2}$/, FOLLOW_UP)
+      .refine(realDate, FOLLOW_UP)
       .nullable(),
+  ),
+});
+const stage = z.enum(DEAL_STAGES, { message: "Choose a stage." });
+const dealUpdate = dealInput.extend({
+  stage,
+  ownerId: optional.pipe(z.string().uuid("Choose an owner from the list.").nullable()),
+});
+
+class SignedOutError extends Error {}
+
+function explain(error: unknown): string {
+  if (error instanceof z.ZodError) return error.issues[0]?.message ?? "Check the form values.";
+  if (error instanceof SignedOutError)
+    return "You are signed out. Sign in again in another tab, then save.";
+  if (error instanceof CrmAccessError)
+    return "You don't have permission to change organizations and deals.";
+  if (error instanceof CrmInvalidOwnerError)
+    return "Choose an owner who has access to organizations and deals.";
+  if (error instanceof CrmNotFoundError) return UNAVAILABLE;
+  return "Could not save this record. Try again.";
+}
+
+/** Thin adapter: permission checks and audit live in the service. */
+async function perform(
+  form: FormData,
+  write: (memberId: string, fields: Record<string, string>) => Promise<string>,
+  destination?: (id: string) => string,
+): Promise<FormResult> {
+  let id: string;
+  try {
+    assertSameOriginHeaders(await headers());
+    const session = await getSession();
+    if (!session) throw new SignedOutError();
+    const fields: Record<string, string> = {
+      name: "",
+      displayName: "",
+      title: "",
+      description: "",
+      website: "",
+      email: "",
+      notes: "",
+      nextFollowUp: "",
+      ownerId: "",
+    };
+    for (const [key, value] of form) if (typeof value === "string") fields[key] = value;
+    id = await write(session.memberId, fields);
+  } catch (error) {
+    return { error: explain(error) };
+  }
+  // Organizations and deals also appear on Home, My Work and linked projects.
+  revalidatePath("/", "layout");
+  if (destination) redirect(destination(id));
+  return { success: true };
+}
+
+export async function createOrganizationAction(_: FormResult, form: FormData) {
+  return perform(
+    form,
+    (member, fields) => createOrganization(member, organizationInput.parse(fields)),
+    (id) => `/organizations/${id}`,
   );
-const optionalOwnerId = z
-  .string()
-  .trim()
-  .transform((value) => value || null)
-  .pipe(uuid.nullable());
-
-function value(formData: FormData, key: string): string {
-  const raw = formData.get(key);
-  return typeof raw === "string" ? raw : "";
 }
-
-async function actionMemberId(): Promise<string> {
-  assertSameOriginHeaders(await headers());
-  const session = await getSession();
-  if (!session) redirect("/login");
-  return session.memberId;
-}
-
-export async function createOrganizationAction(formData: FormData) {
-  const memberId = await actionMemberId();
-  const input = z.object({ name, description, website: optionalWebsite }).parse({
-    name: value(formData, "name"),
-    description: value(formData, "description"),
-    website: value(formData, "website"),
+export async function updateOrganizationAction(_: FormResult, form: FormData) {
+  return perform(form, async (member, fields) => {
+    const id = recordId.parse(fields.organizationId);
+    await updateOrganization(member, id, organizationInput.parse(fields));
+    return id;
   });
-  const id = await createOrganization(memberId, input);
-  revalidatePath("/organizations");
-  redirect(`/organizations/${id}`);
+}
+export async function archiveOrganizationAction(_: FormResult, form: FormData) {
+  return perform(
+    form,
+    async (member, fields) => {
+      const id = recordId.parse(fields.organizationId);
+      await archiveOrganization(member, id);
+      return id;
+    },
+    () => "/organizations?view=archived",
+  );
 }
 
-export async function createContactAction(formData: FormData) {
-  const memberId = await actionMemberId();
-  const input = z
-    .object({
-      organizationId: uuid,
-      displayName: name,
-      email: optionalEmail,
-      title: optionalText,
-      notes,
-    })
-    .parse({
-      organizationId: value(formData, "organizationId"),
-      displayName: value(formData, "displayName"),
-      email: value(formData, "email"),
-      title: value(formData, "title"),
-      notes: value(formData, "notes"),
-    });
-  await createContact(memberId, input.organizationId, input);
-  revalidatePath(`/organizations/${input.organizationId}`);
+export async function createContactAction(_: FormResult, form: FormData) {
+  return perform(form, (member, fields) =>
+    createContact(member, recordId.parse(fields.organizationId), contactInput.parse(fields)),
+  );
+}
+export async function updateContactAction(_: FormResult, form: FormData) {
+  return perform(form, (member, fields) =>
+    updateContact(member, recordId.parse(fields.contactId), contactInput.parse(fields)),
+  );
+}
+export async function archiveContactAction(_: FormResult, form: FormData) {
+  return perform(form, (member, fields) =>
+    archiveContact(member, recordId.parse(fields.contactId)),
+  );
 }
 
-export async function createOpportunityAction(formData: FormData) {
-  const memberId = await actionMemberId();
-  const input = z
-    .object({
-      organizationId: uuid,
-      title: name,
-      description,
-      kind: opportunityKinds,
-      notes,
-      nextFollowUp: optionalDate,
-    })
-    .parse({
-      organizationId: value(formData, "organizationId"),
-      title: value(formData, "title"),
-      description: value(formData, "description"),
-      kind: value(formData, "kind"),
-      notes: value(formData, "notes"),
-      nextFollowUp: value(formData, "nextFollowUp"),
-    });
-  await createOpportunity(memberId, input.organizationId, input);
-  revalidatePath(`/organizations/${input.organizationId}`);
-  revalidatePath("/deals");
+export async function createOpportunityAction(_: FormResult, form: FormData) {
+  return perform(form, (member, fields) =>
+    createOpportunity(
+      member,
+      z.string().uuid("Choose an organization.").parse(fields.organizationId),
+      dealInput.parse(fields),
+    ),
+  );
 }
-
-export async function updateOpportunityStageAction(formData: FormData) {
-  const memberId = await actionMemberId();
-  const input = z
-    .object({
-      opportunityId: uuid,
-      stage: opportunityStages,
-    })
-    .parse({
-      opportunityId: value(formData, "opportunityId"),
-      stage: value(formData, "stage"),
-    });
-  const organizationId = await updateOpportunityStage(memberId, input.opportunityId, input.stage);
-  revalidatePath(`/organizations/${organizationId}`);
-  revalidatePath(`/deals/${input.opportunityId}`);
-  revalidatePath("/deals");
+export async function updateOpportunityAction(_: FormResult, form: FormData) {
+  return perform(form, (member, fields) =>
+    updateOpportunity(member, recordId.parse(fields.opportunityId), dealUpdate.parse(fields)),
+  );
 }
-
-export async function updateOrganizationAction(formData: FormData) {
-  const memberId = await actionMemberId();
-  const input = z
-    .object({ organizationId: uuid, name, description, website: optionalWebsite })
-    .parse({
-      organizationId: value(formData, "organizationId"),
-      name: value(formData, "name"),
-      description: value(formData, "description"),
-      website: value(formData, "website"),
-    });
-  await updateOrganization(memberId, input.organizationId, input);
-  revalidatePath("/organizations");
-  revalidatePath(`/organizations/${input.organizationId}`);
+export async function updateOpportunityStageAction(_: FormResult, form: FormData) {
+  return perform(form, (member, fields) =>
+    updateOpportunityStage(member, recordId.parse(fields.opportunityId), stage.parse(fields.stage)),
+  );
 }
-
-export async function archiveOrganizationAction(formData: FormData) {
-  const memberId = await actionMemberId();
-  const organizationId = uuid.parse(value(formData, "organizationId"));
-  await archiveOrganization(memberId, organizationId);
-  revalidatePath("/organizations");
-  revalidatePath("/deals");
-  redirect("/organizations?view=archived");
-}
-
-export async function updateContactAction(formData: FormData) {
-  const memberId = await actionMemberId();
-  const input = z
-    .object({
-      contactId: uuid,
-      displayName: name,
-      email: optionalEmail,
-      title: optionalText,
-      notes,
-    })
-    .parse({
-      contactId: value(formData, "contactId"),
-      displayName: value(formData, "displayName"),
-      email: value(formData, "email"),
-      title: value(formData, "title"),
-      notes: value(formData, "notes"),
-    });
-  const organizationId = await updateContact(memberId, input.contactId, input);
-  revalidatePath(`/organizations/${organizationId}`);
-}
-
-export async function archiveContactAction(formData: FormData) {
-  const memberId = await actionMemberId();
-  const contactId = uuid.parse(value(formData, "contactId"));
-  const organizationId = await archiveContact(memberId, contactId);
-  revalidatePath(`/organizations/${organizationId}`);
-}
-
-export async function updateOpportunityAction(formData: FormData) {
-  const memberId = await actionMemberId();
-  const input = z
-    .object({
-      opportunityId: uuid,
-      title: name,
-      description,
-      notes,
-      kind: opportunityKinds,
-      stage: opportunityStages,
-      ownerId: optionalOwnerId,
-      nextFollowUp: optionalDate,
-    })
-    .parse({
-      opportunityId: value(formData, "opportunityId"),
-      title: value(formData, "title"),
-      description: value(formData, "description"),
-      notes: value(formData, "notes"),
-      kind: value(formData, "kind"),
-      stage: value(formData, "stage"),
-      ownerId: value(formData, "ownerId"),
-      nextFollowUp: value(formData, "nextFollowUp"),
-    });
-  const organizationId = await updateOpportunity(memberId, input.opportunityId, input);
-  revalidatePath(`/organizations/${organizationId}`);
-  revalidatePath(`/deals/${input.opportunityId}`);
-  revalidatePath("/deals");
-}
-
-export async function archiveOpportunityAction(formData: FormData) {
-  const memberId = await actionMemberId();
-  const opportunityId = uuid.parse(value(formData, "opportunityId"));
-  const organizationId = await archiveOpportunity(memberId, opportunityId);
-  revalidatePath(`/organizations/${organizationId}`);
-  revalidatePath("/deals");
-  redirect(`/organizations/${organizationId}`);
+export async function archiveOpportunityAction(_: FormResult, form: FormData) {
+  return perform(
+    form,
+    (member, fields) => archiveOpportunity(member, recordId.parse(fields.opportunityId)),
+    (organizationId) => `/organizations/${organizationId}?tab=deals`,
+  );
 }

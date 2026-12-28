@@ -1,9 +1,9 @@
+import { OrganizationForm } from "@/app/components/crm-forms";
 import { PageHeader, SectionTabs } from "@/app/components/ui";
 import { requirePagePrincipal } from "@/lib/authz/guards";
 import { authorizeCrm } from "@/lib/authz/policy";
 import { listCrmOwners, listOrganizations } from "@/lib/crm/service";
 import { notFound } from "next/navigation";
-import { CreateOrganization } from "./create-organization";
 import { OrganizationDirectory } from "./organization-directory";
 
 export default async function CrmPage({
@@ -23,7 +23,7 @@ export default async function CrmPage({
         <PageHeader
           title="Organizations"
           description="Partners, their contacts and the deals in progress."
-          action={canWrite && !archived ? <CreateOrganization /> : undefined}
+          action={canWrite && !archived ? <OrganizationForm /> : undefined}
         />
         <SectionTabs
           label="Organization views"

@@ -1,10 +1,9 @@
 import {
-  AddContact,
-  AddOpportunity,
-  ArchiveRelationship,
-  ChangeStage,
-  EditContact,
-  EditRelationship,
+  ArchiveForm,
+  ContactForm,
+  NewDealForm,
+  OrganizationForm,
+  StageForm,
 } from "@/app/components/crm-forms";
 import { CrmRelatedProjects } from "@/app/components/project-relationships";
 import { Avatar, Badge, SectionTabs } from "@/app/components/ui";
@@ -149,7 +148,7 @@ export default async function OrganizationPage({
             </div>
             <p>{organization.description || "No description provided."}</p>
           </div>
-          {editable ? <EditRelationship record={organization} /> : null}
+          {editable ? <OrganizationForm record={organization} /> : null}
         </div>
         <SectionTabs
           label="Organization sections"
@@ -259,7 +258,7 @@ export default async function OrganizationPage({
               <section className="relationship-section" aria-labelledby="opportunities-heading">
                 <div className="relationship-section-heading">
                   <h2 id="opportunities-heading">Deals</h2>
-                  {editable ? <AddOpportunity organizationId={organization.id} /> : null}
+                  {editable ? <NewDealForm organizationId={organization.id} /> : null}
                 </div>
                 {activeOpportunities.length ? (
                   <ul className="relationship-records">
@@ -283,7 +282,7 @@ export default async function OrganizationPage({
                         </Link>
                         {editable ? (
                           <div className="record-inline-action">
-                            <ChangeStage record={item} />
+                            <StageForm record={item} />
                           </div>
                         ) : null}
                       </li>
@@ -321,7 +320,7 @@ export default async function OrganizationPage({
               <section className="relationship-section" aria-labelledby="contacts-heading">
                 <div className="relationship-section-heading">
                   <h2 id="contacts-heading">Contacts</h2>
-                  {editable ? <AddContact organizationId={organization.id} /> : null}
+                  {editable ? <ContactForm organizationId={organization.id} /> : null}
                 </div>
                 {activeContacts.length ? (
                   <ul className="relationship-records">
@@ -336,7 +335,16 @@ export default async function OrganizationPage({
                           ) : null}
                           {contact.notes ? <p>{contact.notes}</p> : null}
                         </div>
-                        {editable ? <EditContact record={contact} /> : null}
+                        {editable ? (
+                          <div className="row-actions">
+                            <ContactForm record={contact} />
+                            <ArchiveForm
+                              kind="contact"
+                              id={contact.personId}
+                              name={contact.displayName}
+                            />
+                          </div>
+                        ) : null}
                       </li>
                     ))}
                   </ul>
@@ -422,7 +430,9 @@ export default async function OrganizationPage({
                 <dd>Authorized CRM members</dd>
               </div>
             </dl>
-            {editable ? <ArchiveRelationship id={organization.id} /> : null}
+            {editable ? (
+              <ArchiveForm kind="organization" id={organization.id} name={organization.name} />
+            ) : null}
           </aside>
         </div>
       </div>
