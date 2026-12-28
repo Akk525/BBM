@@ -1,6 +1,6 @@
 # Hosted QA procedures
 
-Status: **E, F and G passed on 2026-12-28. A to D not complete.** For `boilerblockchain-qa` at `59b50ce`, <https://workspace-qa.up.railway.app>.
+Status: **C, E, F and G passed on 2026-12-28. A, B and D are partly done.** See [Results](#results). For `boilerblockchain-qa` at `59b50ce`, <https://workspace-qa.up.railway.app>.
 For A to D, expected results were read from the code, not yet seen on the hosted site.
 
 - Synthetic names and test wallets only. Start new records with `QA3`.
@@ -55,11 +55,11 @@ Now change B's access as A in **Admin → Access**, and reload B's page after ea
 | 15 | You | In profile 2, switch the wallet from B to C without signing out | "Wallet changed" blocks changes |
 | 16 | You | Switch back to B, quit and reopen the browser | Still signed in |
 | 17 | You | Sign out as B, then press Back | No data shown |
-| 18 | You | Sign in as C and request access. A **denies** it. Request again, and A approves | C has no access until approved |
+| 18 | You | Sign in as C (Jeff) and request access. A **denies** it. Request again, and A approves | C has no access until approved |
 | 19 | A | People → C → Archive account, while C is signed in | On reload C is signed out. Signing in says access has been removed |
-| 20 | A | Set B to Administrator, and B signs in | Two administrators |
+| 20 | A | Approve Dan, set Dan to Administrator, and Dan signs in | Two administrators |
 
-Leave A and B as administrators. Never remove A's permission: first administrator setup works only once.
+Leave A and Dan as administrators. Never remove A's permission: first administrator setup works only once.
 
 ## B. Complete board meeting
 
@@ -207,10 +207,10 @@ applies to `59b50ce` once it is replaced, so do both halves in one sitting.
 
 | Part | Date and time | Tester | Browser or device | Result and evidence |
 | --- | --- | --- | --- | --- |
-| A | | | | Not run |
-| B | | | | Not run |
-| C | | | | Not run |
-| D | | | | Not run |
+| A | 2026-12-28 | Project lead on David's (B) screen, Claude on the server side | B's own browser | **Steps 7 to 9 passed:** member, Viewer and Contributor. Restricted items, board meetings, CRM and administration refused in each. Steps 10 to 20 not run. Steps 1 to 6: only B's request, approval and sign-in were seen in the records |
+| B | 2026-12-28 | Claude | Chrome, as administrator | **Passed except steps 9 and 11**, which need David to change the task's status. Attendance and assignment gave David no access to the meeting. No meeting text in the audit |
+| C | 2026-12-28 | Claude | Chrome, as administrator | **Passed.** Only published and ordinary tasks were offered for milestones. The linked deal is absent from everything David can read. Steps 5 and 9 were checked on the server, not on David's screen |
+| D | 2026-12-28 | Claude | Chrome on a Mac | **Narrow screens passed; phone not run.** Seven pages at 390, 600, 760 and 900 px had no sideways overflow. At 390 px the menu, three meeting dialogs, focus return, and text contrast in light and dark also passed |
 | E | 2026-12-28 09:42 UTC | Claude | Command line | **Passed.** Ready was 503 for 5.1 s and recovered by itself. Health stayed 200. The application did not restart. Preflight approved, records unchanged |
 | F | 2026-12-28 09:38 UTC | Claude | Command line | **Passed.** Backup 0.1 s, backup to restored 2.5 s, about 20 s including the audit restriction and preflight. Business records, 40 tables, 219 constraints and all privileges matched. Three sign-in tables differed because an administrator signed in after the backup. Copy and backup file removed |
 | G | 2026-12-28 09:46 UTC | Claude | Command line, then Chrome | **Passed.** Rollback 23 s, return 44 s, no failed check out of 266 on each address. Records and settings unchanged. One decision and one action item saved afterwards. Used `0364b9bd` and `d159d806` |
