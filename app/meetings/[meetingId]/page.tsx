@@ -332,7 +332,7 @@ export default async function MeetingPage({
                   <strong>
                     {decision.record.title}{" "}
                     {decision.record.archivedAt ? <Badge>Archived</Badge> : null}
-                    {decision.superseded ? <Badge tone="warning">Superseded</Badge> : null}
+                    {decision.superseded ? <Badge tone="warning">Replaced</Badge> : null}
                   </strong>
                   <small>
                     {decision.decidedOn
@@ -354,7 +354,7 @@ export default async function MeetingPage({
                       className="meeting-lineage"
                       href={`/meetings/${decision.previousMeetingId}#decision-${decision.record.supersedesDecisionId}`}
                     >
-                      Supersedes an earlier decision
+                      Replaces an earlier decision
                     </a>
                   ) : null}
                   {decision.supersededById && decision.supersedingMeetingId ? (
@@ -362,7 +362,7 @@ export default async function MeetingPage({
                       className="meeting-lineage"
                       href={`/meetings/${decision.supersedingMeetingId}#decision-${decision.supersededById}`}
                     >
-                      Superseded by a later decision
+                      Replaced by a later decision
                     </a>
                   ) : null}
                 </div>

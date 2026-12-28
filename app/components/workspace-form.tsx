@@ -10,19 +10,31 @@ export type FormResult = { error?: string; success?: boolean };
  */
 const UNCONFIRMED =
   "Could not confirm this save. Check your connection and whether the record already appears, then try again.";
+/** Taking something away always looks the same, wherever it is offered. */
+const TAKES_AWAY = /^(Archive|Delete|Deny|Remove|Revoke)\b/;
 export function WorkspaceForm({
   action,
   children,
   label = "Save",
   submitLabel,
   className = "crm-form",
+  tone,
 }: {
   action: (state: FormResult, data: FormData) => Promise<FormResult>;
   children: ReactNode;
   label?: string;
   submitLabel?: string;
   className?: string;
+  /** Leave out to follow the house rule: quiet in a row, a warning for removals, else primary. */
+  tone?: "primary" | "secondary" | "danger";
 }) {
+  const kind =
+    tone ??
+    (/inline-workspace-form|stage-quick-edit/.test(className)
+      ? "secondary"
+      : TAKES_AWAY.test(label)
+        ? "danger"
+        : "primary");
   const form = useRef<HTMLFormElement>(null);
   const failed = useRef(false);
   const [result, submit, pending] = useActionState(
@@ -64,7 +76,7 @@ export function WorkspaceForm({
       ) : null}
       <button
         type="submit"
-        className="button button-primary"
+        className={`button button-${kind}`}
         disabled={pending}
         aria-label={pending ? undefined : submitLabel}
       >

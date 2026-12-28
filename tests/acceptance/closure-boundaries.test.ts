@@ -60,9 +60,9 @@ it("shows board filter controls only to board readers", async () => {
       }),
     );
   request.memberId = fixture.pc;
-  expect(await markup("meetings")).not.toMatch(/All meeting types|Board meetings<\/option>/);
+  expect(await markup("meetings")).not.toMatch(/All types|Board meetings<\/option>/);
   expect(await markup("actions")).not.toContain("All visibility");
   request.memberId = fixture.opm;
-  expect(await markup("meetings")).toContain("All meeting types");
+  expect(await markup("meetings")).toContain("All types");
   expect(await markup("actions")).toContain("All visibility");
 });

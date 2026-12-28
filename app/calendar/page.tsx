@@ -160,7 +160,7 @@ export default async function CalendarPage({
                 )}
               </ul>
             ) : (
-              <ScrollRegion label="Calendar dates. Scroll horizontally to see the full week, or choose Agenda for a list.">
+              <ScrollRegion label="Calendar dates. Choose a day for its agenda.">
                 <div className={`calendar-grid ${view === "week" ? "calendar-week" : ""}`}>
                   <div className="calendar-weekdays">
                     {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
@@ -180,6 +180,12 @@ export default async function CalendarPage({
                             href={`${href(date, "agenda")}&day=1`}
                             aria-label={`Agenda for ${key}`}
                           >
+                            <span className="calendar-day-name" aria-hidden="true">
+                              {date.toLocaleDateString("en-US", {
+                                weekday: "short",
+                                timeZone: "UTC",
+                              })}
+                            </span>
                             {date.getUTCDate()}
                           </Link>
                           <ul>

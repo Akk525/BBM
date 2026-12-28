@@ -9,7 +9,7 @@ import {
   ScrollRegion,
 } from "@/app/components/ui";
 import * as Dialog from "@radix-ui/react-dialog";
-import { ArrowDownIcon, ArrowUpIcon, ChevronRightIcon, Cross2Icon } from "@radix-ui/react-icons";
+import { ArrowDownIcon, ArrowUpIcon, Cross2Icon } from "@radix-ui/react-icons";
 import { useCallback, useRef, useState } from "react";
 import { MembershipControl } from "./membership-control";
 import { type OrgPermission, PermissionForm } from "./permission-form";
@@ -217,7 +217,7 @@ export function TeamAccessTable({
                         </td>
                         <td data-label="Access">
                           <button
-                            className="row-action"
+                            className="button button-secondary"
                             type="button"
                             aria-label={`Edit ${member.displayName}'s access`}
                             onClick={(event) => {
@@ -225,7 +225,7 @@ export function TeamAccessTable({
                               setSelectedId(member.id);
                             }}
                           >
-                            Manage access <ChevronRightIcon aria-hidden="true" />
+                            Manage access
                           </button>
                         </td>
                       </tr>

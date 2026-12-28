@@ -1,6 +1,6 @@
 "use client";
 import * as Dialog from "@radix-ui/react-dialog";
-import { CheckIcon, Cross2Icon } from "@radix-ui/react-icons";
+import { Cross2Icon } from "@radix-ui/react-icons";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useId, useRef, useState, useTransition } from "react";
 type Role = "none" | "member" | "lead";
@@ -108,13 +108,12 @@ export function MembershipControl({
           <option value="lead">Lead</option>
         </select>
         <button
-          className="icon-button save-role"
+          className="button button-secondary save-role"
           type="submit"
           disabled={busy || role === saved}
           aria-label={`Save ${memberName}'s ${teamName} role`}
-          title="Save role"
         >
-          {busy ? <span className="pending-dot" /> : <CheckIcon />}
+          {busy ? <span className="pending-dot" /> : "Save"}
         </button>
       </form>
       {notice ? <output className="save-notice">{notice}</output> : null}

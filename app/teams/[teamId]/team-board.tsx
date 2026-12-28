@@ -200,7 +200,7 @@ export function TeamBoard({
         </div>
         <div className="board-filters">
           <label>
-            Assignee
+            <span className="sr-only">Assignee</span>
             <select
               value={filters.assignee}
               onChange={(event) => setFilters({ ...filters, assignee: event.target.value })}
@@ -215,7 +215,7 @@ export function TeamBoard({
             </select>
           </label>
           <label>
-            Priority
+            <span className="sr-only">Priority</span>
             <select
               value={filters.priority}
               onChange={(event) => setFilters({ ...filters, priority: event.target.value })}
@@ -229,12 +229,12 @@ export function TeamBoard({
             </select>
           </label>
           <label>
-            Due date (UTC)
+            <span className="sr-only">Due date (UTC)</span>
             <select
               value={filters.due}
               onChange={(event) => setFilters({ ...filters, due: event.target.value })}
             >
-              <option value="">Any date</option>
+              <option value="">Any due date</option>
               <option value="overdue">Overdue, unfinished</option>
               <option value="today">Today</option>
               <option value="week">Next 7 days</option>
@@ -244,7 +244,7 @@ export function TeamBoard({
           {Object.values(filters).some(Boolean) ? (
             <button
               type="button"
-              className="clear-filters"
+              className="button button-secondary"
               onClick={() => setFilters({ assignee: "", priority: "", due: "" })}
             >
               Clear filters
@@ -384,7 +384,7 @@ export function TeamBoard({
                     <p className="kanban-empty">
                       {tasks.length && Object.values(filters).some(Boolean)
                         ? "No matching tasks"
-                        : "No tasks"}
+                        : "Nothing here"}
                     </p>
                   ) : null}
                 </section>
@@ -515,7 +515,7 @@ export function TeamBoard({
               ) : null}
 
               <label>
-                Assignee
+                <span className="sr-only">Assignee</span>
                 <select key={projectId} name="assigneeId" defaultValue={selected?.assigneeId ?? ""}>
                   <option value="">Unassigned</option>
                   {selected?.assigneeId &&

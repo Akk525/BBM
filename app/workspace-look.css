@@ -119,9 +119,9 @@ h1,
 h2,
 h3,
 .button,
-.primary-button,
-.secondary-button,
-.danger-button,
+.button-primary,
+.button-secondary,
+.button-danger,
 .secondary-link,
 .sidebar-link,
 .nav-heading,
@@ -357,9 +357,9 @@ h3,
 
 /* ---- Buttons press down */
 .button,
-.primary-button,
-.secondary-button,
-.danger-button,
+.button-primary,
+.button-secondary,
+.button-danger,
 .secondary-link {
   min-height: 40px;
   padding: 7px 15px;
@@ -374,8 +374,7 @@ h3,
   border-color: var(--control-line);
   font-size: 14px;
 }
-.button-primary,
-.primary-button {
+.button-primary {
   margin-bottom: 4px;
   border: 0;
   background: var(--button);
@@ -383,19 +382,16 @@ h3,
   box-shadow: 0 4px 0 var(--button-drop);
   font-weight: 700;
 }
-.button-primary:hover,
-.primary-button:hover {
+.button-primary:hover {
   background: var(--button);
   box-shadow: 0 5px 0 var(--button-drop);
   transform: translateY(-1px);
 }
-.button-primary:active:not(:disabled),
-.primary-button:active:not(:disabled) {
+.button-primary:active:not(:disabled) {
   box-shadow: 0 1px 0 var(--button-drop);
   transform: translateY(3px);
 }
 .button-secondary,
-.secondary-button,
 .secondary-link {
   border-color: var(--control-line);
 }
@@ -404,7 +400,7 @@ h3,
   background: transparent;
   color: inherit;
 }
-.page-heading :is(.button-primary, .primary-button) {
+.page-heading .button-primary {
   border: 0;
   background: var(--band-button);
   color: var(--band-button-ink);
@@ -857,12 +853,12 @@ label,
   margin: 14px 0 22px;
   font-size: 17px;
 }
-.door-content > .primary-button {
+.door-content > .button-primary {
   width: 100%;
   min-height: 52px;
   font-size: 17px;
 }
-.door-content > .primary-button svg {
+.door-content > .button-primary svg {
   width: 18px;
 }
 .door-content .door-note,

@@ -1,5 +1,5 @@
 import { MembershipControl } from "@/app/admin/access/membership-control";
-import { Avatar, Badge, SectionTabs } from "@/app/components/ui";
+import { Avatar, Badge } from "@/app/components/ui";
 import { WorkspaceDirectory } from "@/app/components/workspace-directory";
 import { TeamForm } from "@/app/components/workspace-forms";
 import { RecordSection, WorkspaceRecord } from "@/app/components/workspace-record";
@@ -41,6 +41,21 @@ export default async function TeamPage({
       backHref="/teams"
       backLabel="Verticals"
       action={canManage ? <TeamForm record={record} /> : undefined}
+      tabs={[
+        { label: "Overview", href: `/teams/${teamId}`, active: tab === "overview" },
+        {
+          label: "Members",
+          href: `/teams/${teamId}?tab=members`,
+          active: tab === "members",
+          count: people.length,
+        },
+        { label: "Board", href: `/teams/${teamId}?tab=board`, active: tab === "board" },
+        {
+          label: "Related records",
+          href: `/teams/${teamId}?tab=related`,
+          active: tab === "related",
+        },
+      ]}
       properties={[
         { label: "Members", value: people.length },
         {
@@ -52,24 +67,6 @@ export default async function TeamPage({
         { label: "Vertical key", value: <code>{record.slug}</code> },
       ]}
     >
-      <SectionTabs
-        label="Vertical sections"
-        tabs={[
-          { label: "Overview", href: `/teams/${teamId}`, active: tab === "overview" },
-          {
-            label: "Members",
-            href: `/teams/${teamId}?tab=members`,
-            active: tab === "members",
-            count: people.length,
-          },
-          { label: "Board", href: `/teams/${teamId}?tab=board`, active: tab === "board" },
-          {
-            label: "Related records",
-            href: `/teams/${teamId}?tab=related`,
-            active: tab === "related",
-          },
-        ]}
-      />
       {board ? (
         <TeamBoard
           key={teamId}
@@ -126,7 +123,9 @@ export default async function TeamPage({
           title="Members"
           action={
             canManage ? (
-              <Link href={`/admin/access?team=${teamId}`}>Manage access in Admin</Link>
+              <Link className="button button-secondary" href={`/admin/access?team=${teamId}`}>
+                Manage access
+              </Link>
             ) : undefined
           }
         >

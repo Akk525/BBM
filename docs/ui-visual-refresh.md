@@ -88,3 +88,19 @@ In Chrome: My Work, a project, Calendar and the board meeting in light; Home, Pe
 ## Checks run on the final code
 
 Types, lint and production build pass. 551 tests in 72 files pass, as do the hosted sign-in script and the save-dialog script. The 11 extended acceptance tests and the fresh migration replay passed on the first round (`151f0b1`) and were not repeated: the second round changes no services or migrations.
+
+## Third round: consistency audit
+
+46 administrator screens and 13 as an ordinary member, plus their dialogs, were measured at six widths (1440, 1100, 900, 768, 390 and 320), with normal and with very long names. Text contrast was measured in both themes.
+
+**Found:** 13 button variations, 4 field heights, 6 section-heading sizes, two different boards, record sections boxed on some pages and bare on others, tables that scrolled sideways, and about 10 screens that broke with long names.
+
+**Now:** `app/workspace-components.css` is the one place that sets shared parts. It loads last, and its rules sit inside `:root:not(#_)` so they win over the older files. Change a button, field, heading, badge, table or board there. `tests/ui-components.test.ts` fails if an old button class or a mismatched "New" label returns.
+
+**Wording:** a new record opens with "New …" and saves with "Create …". "Supersede" is now "Replace decision". The attendance tick is now a "Save" button. Filter labels: "Any stage", "All types", "All decisions", "All verticals".
+
+**Result:** no page or dialog overflows with normal names, and no text fails contrast. Two cases remain, both only with an extremely long unbroken word: the vertical members table scrolls inside its box at 768px, and in the deal side panel at 1100px a long link can meet the "Followed up" button.
+
+**Viewed as screenshots:** most screens in light at desktop and phone size, 16 in dark at both sizes. Still not checked: a real phone, Safari, Firefox, a screen reader.
+
+**Checks:** types, lint and production build pass; 554 tests in 73 files pass; the hosted sign-in and save-dialog scripts pass. The 11 extended acceptance tests and the migration replay were not repeated; this round changes no services or migrations.

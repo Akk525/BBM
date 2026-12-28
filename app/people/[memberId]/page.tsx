@@ -240,7 +240,7 @@ export default async function MemberProfilePage({
                 ))}
               </ul>
             ) : (
-              <p className="muted">None.</p>
+              <p className="relationship-empty">No current verticals.</p>
             )}
           </RecordSection>
           <RecordSection title="Current projects">
@@ -259,7 +259,7 @@ export default async function MemberProfilePage({
                 ))}
               </ul>
             ) : (
-              <p className="muted">None.</p>
+              <p className="relationship-empty">No current projects.</p>
             )}
           </RecordSection>
         </>

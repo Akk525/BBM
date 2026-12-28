@@ -100,7 +100,7 @@ export function ContactForm({
   return (
     <FormDialog
       title={record ? "Edit contact" : "New contact"}
-      trigger={record ? "Edit contact" : "Add contact"}
+      trigger={record ? "Edit contact" : "New contact"}
       triggerLabel={record ? `Edit contact ${record.displayName}` : undefined}
       description={
         record
@@ -110,7 +110,7 @@ export function ContactForm({
     >
       <WorkspaceForm
         action={record ? updateContactAction : createContactAction}
-        label={record ? "Save contact" : "Add contact"}
+        label={record ? "Save contact" : "Create contact"}
       >
         {record ? (
           <input type="hidden" name="contactId" value={record.personId} />
@@ -147,10 +147,10 @@ export function NewDealForm({
     <FormDialog
       title="New deal"
       description="Record a new deal. You become its owner."
-      trigger="Add deal"
+      trigger="New deal"
       primary
     >
-      <WorkspaceForm action={createOpportunityAction} label="Add deal">
+      <WorkspaceForm action={createOpportunityAction} label="Create deal">
         {organizationId ? (
           <input type="hidden" name="organizationId" value={organizationId} />
         ) : (

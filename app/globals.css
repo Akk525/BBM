@@ -381,9 +381,9 @@ p {
 }
 /* Controls */
 .button,
-.primary-button,
-.secondary-button,
-.danger-button,
+.button-primary,
+.button-secondary,
+.button-danger,
 .secondary-link,
 .pipeline-filters button {
   display: inline-flex;
@@ -401,36 +401,30 @@ p {
   white-space: nowrap;
 }
 .button-secondary,
-.secondary-button,
 .secondary-link,
 .pipeline-filters button {
   color: var(--ink);
   background: var(--surface-raised);
 }
 .button-secondary:hover,
-.secondary-button:hover,
 .secondary-link:hover,
 .pipeline-filters button:hover {
   background: var(--hover);
 }
-.button-primary,
-.primary-button {
+.button-primary {
   color: var(--accent-ink);
   background: var(--accent);
   border-color: var(--accent);
 }
-.button-primary:hover,
-.primary-button:hover {
+.button-primary:hover {
   background: var(--accent-hover);
 }
-.button-danger,
-.danger-button {
+.button-danger {
   color: var(--danger);
   background: var(--danger-soft);
   border-color: var(--danger);
 }
-.button-danger:hover,
-.danger-button:hover {
+.button-danger:hover {
   background: var(--hover);
 }
 .icon-button {
@@ -812,7 +806,7 @@ label {
 .access-request-form textarea {
   width: 100%;
 }
-.crm-form .primary-button {
+.crm-form .button-primary {
   justify-self: start;
 }
 .section-form {
@@ -1043,7 +1037,7 @@ summary {
   margin: 12px 0 28px;
   font-size: 13px;
 }
-.login-panel .primary-button,
+.login-panel .button-primary,
 .dev-login-button {
   width: 100%;
   min-height: 40px;

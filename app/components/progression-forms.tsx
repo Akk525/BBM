@@ -407,8 +407,8 @@ export function PositionForm({
 }) {
   return (
     <FormDialog
-      title={record ? "Edit position" : "Create position"}
-      trigger={record ? "Edit" : "Create position"}
+      title={record ? "Edit position" : "New position"}
+      trigger={record ? "Edit position" : "New position"}
       triggerLabel={record ? `Edit ${record.title}` : undefined}
       primary={!record}
       description="Renaming keeps each appointment's historical title. Positions do not grant permissions."
@@ -454,7 +454,7 @@ export function ArchivePositionForm({ id, title }: { id: string; title: string }
   return (
     <FormDialog
       title={`Archive ${title}?`}
-      trigger="Archive"
+      trigger="Archive position"
       triggerLabel={`Archive ${title}`}
       description="The position stops accepting appointments. Its history and current holders are kept."
     >

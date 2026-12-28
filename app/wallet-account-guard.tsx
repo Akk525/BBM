@@ -48,10 +48,10 @@ export function WalletAccountGuard({
             reconnect the original wallet. Disconnecting your wallet keeps this session active.
           </Dialog.Description>
           <div className="wallet-switch-actions">
-            <a className="primary-button" href="/login">
+            <a className="button button-primary" href="/login">
               Sign in again
             </a>
-            <button className="secondary-button" type="button" onClick={logout}>
+            <button className="button button-secondary" type="button" onClick={logout}>
               Log out
             </button>
           </div>

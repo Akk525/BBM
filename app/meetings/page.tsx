@@ -84,7 +84,7 @@ export default async function MeetingsPage({
                 ? [
                     {
                       key: "kind",
-                      label: "All meeting types",
+                      label: "All types",
                       options: [
                         { value: "board", label: "Board meetings" },
                         { value: "vertical", label: "Vertical meetings" },
@@ -142,7 +142,7 @@ export default async function MeetingsPage({
             filters={[
               {
                 key: "kind",
-                label: "All meeting types",
+                label: "All types",
                 options: [
                   { value: "board", label: "Board decisions" },
                   { value: "vertical", label: "Vertical decisions" },
@@ -150,10 +150,10 @@ export default async function MeetingsPage({
               },
               {
                 key: "state",
-                label: "Current and superseded",
+                label: "All decisions",
                 options: [
                   { value: "current", label: "Current" },
-                  { value: "superseded", label: "Superseded" },
+                  { value: "superseded", label: "Replaced" },
                 ],
               },
               {
@@ -179,7 +179,7 @@ export default async function MeetingsPage({
                 decision.decidedOn ? date(decision.decidedOn) : "Date unknown",
                 decision.superseded ? (
                   <Badge key="state" tone="warning">
-                    Superseded
+                    Replaced
                   </Badge>
                 ) : (
                   <Badge key="state" tone="success">

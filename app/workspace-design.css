@@ -205,9 +205,9 @@ body {
   min-width: 0;
 }
 .button,
-.primary-button,
-.secondary-button,
-.danger-button,
+.button-primary,
+.button-secondary,
+.button-danger,
 .secondary-link {
   min-height: 36px;
   border-radius: 4px;
@@ -216,21 +216,18 @@ body {
   font-weight: 500;
   transition: box-shadow 140ms ease, transform 140ms ease;
 }
-.button-primary,
-.primary-button {
+.button-primary {
   box-shadow: 0 2px 3px rgb(57 25 116 / 9%);
 }
-.button-primary:hover,
-.primary-button:hover {
+.button-primary:hover {
   box-shadow: 0 3px 8px rgb(57 25 116 / 15%);
 }
 .button:active:not(:disabled),
-.primary-button:active:not(:disabled),
+.button-primary:active:not(:disabled),
 .icon-button:active:not(:disabled) {
   transform: translateY(1px);
 }
-.button-secondary,
-.secondary-button {
+.button-secondary {
   border-color: var(--line);
 }
 input,
@@ -264,7 +261,7 @@ textarea::placeholder {
 .crm-form textarea:focus {
   background: var(--surface-raised);
 }
-.crm-form .primary-button,
+.crm-form .button-primary,
 .crm-form > .button-primary {
   min-height: 38px;
   margin-top: 2px;
@@ -1249,8 +1246,8 @@ textarea::placeholder {
   }
   .sidebar-link,
   .button,
-  .primary-button,
-  .secondary-button,
+  .button-primary,
+  .button-secondary,
   .directory-table tbody tr {
     transition: none;
   }

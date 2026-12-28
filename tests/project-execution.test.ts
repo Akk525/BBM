@@ -724,7 +724,7 @@ describe("Slice 03 project execution", () => {
     expect(viewer).toContain(`href="#task-${taskId}"`);
     expect(viewer).toContain("Published through action");
     expect(viewer).toContain("Task completion");
-    expect(viewer).not.toMatch(/Add milestone|Post update|Record outcome|Edit update|Link task/);
+    expect(viewer).not.toMatch(/New milestone|Post update|Record outcome|Edit update|Link task/);
     auth.actor = outsider;
     await expect(ProjectPage({ params })).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
   });

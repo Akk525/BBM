@@ -1,0 +1,683 @@
+/* The rulebook for shared parts. One size, shape and colour rule for each, on every screen.
+   Loaded last, and wrapped in a parent that outranks every older rule: the unused id in
+   :not(#_) only adds weight. Change a shared part here, not in the older sheets.
+
+   Buttons   40px, or 36px inside a row. Primary, secondary, danger. Nothing else.
+   Fields    42px, same type and fill everywhere. 36px inside a row.
+   Corners   3px for things you press or type in, 5px for boxes.
+   Headings  Page title in the band, 18px section, 15px group inside a section.
+   Text      13px is the smallest size.
+   Width     Long names wrap. Nothing pushes the page sideways. */
+:root {
+  --radius: 3px;
+  --radius-panel: 5px;
+}
+
+:root:not(#_) {
+  /* ---- Buttons */
+  .button {
+    max-width: 100%;
+    min-height: 40px;
+    margin: 0;
+    padding: 7px 15px;
+    border: 1px solid var(--control-line);
+    border-radius: 3px;
+    background: var(--surface-raised);
+    box-shadow: none;
+    color: var(--ink);
+    font: 600 14px / 1.25 var(--font-ui), sans-serif;
+    text-align: center;
+    white-space: normal;
+  }
+  .button:hover:not(:disabled) {
+    background: var(--hover);
+  }
+  .button-primary {
+    margin-bottom: 4px;
+    border-color: transparent;
+    background: var(--button);
+    background-clip: border-box;
+    box-shadow: 0 4px 0 var(--button-drop);
+    color: var(--button-ink);
+    font-weight: 700;
+  }
+  .button-primary:hover:not(:disabled) {
+    background: var(--button);
+    box-shadow: 0 5px 0 var(--button-drop);
+  }
+  .button-primary:active:not(:disabled) {
+    box-shadow: 0 1px 0 var(--button-drop);
+  }
+  .button-danger {
+    border-color: var(--danger);
+    background: var(--danger-soft);
+    color: var(--danger);
+  }
+  .button-danger:hover:not(:disabled) {
+    background: var(--danger);
+    color: var(--surface-raised);
+  }
+  /* In the colour band, buttons take the band's ink. */
+  .page-heading .button {
+    border-color: currentColor;
+    background: transparent;
+    color: inherit;
+  }
+  .page-heading .button:hover:not(:disabled) {
+    background: var(--band-ink);
+    color: var(--band);
+  }
+  .page-heading .button-primary,
+  .page-heading .button-primary:hover:not(:disabled) {
+    border-color: transparent;
+    background: var(--band-button);
+    box-shadow: 0 4px 0 var(--band-drop);
+    color: var(--band-button-ink);
+  }
+  /* One size down inside a row, so a row never outweighs the page's own button. */
+  :is(
+      main li,
+      main td,
+      .row-actions,
+      .inline-workspace-form,
+      .project-execution-actions,
+      .stage-quick-edit,
+      .membership-form
+    )
+    .button {
+    min-height: 36px;
+    padding: 5px 12px;
+    font-size: 13px;
+  }
+  /* The live meeting's finish button sits in the band, at full size. */
+  .page-heading .inline-workspace-form .button {
+    min-height: 40px;
+    padding: 7px 15px;
+    font-size: 14px;
+  }
+  .more-actions .more-actions-menu .button {
+    justify-content: flex-start;
+    width: 100%;
+    min-height: 36px;
+    border-color: transparent;
+    background: transparent;
+    font-size: 14px;
+    text-align: left;
+  }
+  .more-actions .more-actions-menu .button:hover:not(:disabled) {
+    background: var(--hover);
+  }
+  :is(.next-step, .wrap-card) .button {
+    border-color: var(--night);
+    background: var(--cream);
+    color: var(--night);
+  }
+  :is(.next-step, .wrap-card) .button:hover:not(:disabled) {
+    background: #fff;
+  }
+  .icon-button,
+  .more-actions > summary {
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--control-line);
+    border-radius: 3px;
+    color: var(--ink);
+  }
+  main :is(li, td, .kanban-column-heading, .project-execution-actions) .icon-button,
+  main .more-actions > summary {
+    width: 36px;
+    height: 36px;
+  }
+  .app-topbar .icon-button {
+    border-color: transparent;
+    color: inherit;
+  }
+
+  /* ---- Fields */
+  input:not([type="checkbox"], [type="radio"], [type="hidden"]),
+  select,
+  textarea {
+    min-height: 42px;
+    border: 1px solid var(--control-line);
+    border-radius: 3px;
+    background-color: var(--surface-raised);
+    color: var(--ink);
+    font: 500 15px / 1.4 var(--font-sans), sans-serif;
+  }
+  input:not([type="checkbox"], [type="radio"], [type="hidden"]),
+  select {
+    height: 42px;
+  }
+  option {
+    font: 500 15px var(--font-sans), sans-serif;
+  }
+  :is(main li, main td, .inline-workspace-form, .stage-quick-edit, .membership-form) select {
+    height: 36px;
+    min-height: 36px;
+    padding-block: 4px;
+    font-size: 14px;
+  }
+  /* Any smaller and iPhones zoom the page when a field is tapped. */
+  @media (max-width: 900px) {
+    input:not([type="checkbox"], [type="radio"], [type="hidden"]),
+    select,
+    textarea,
+    :is(main li, main td, .inline-workspace-form, .stage-quick-edit, .membership-form) select {
+      font-size: 16px;
+    }
+  }
+  :is(.crm-form, .live-form, .board-filters, .filter-bar, .access-request-form, .drawer-form) label,
+  main label:has(> select) {
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .crm-form .choice-list label {
+    color: var(--ink);
+    font-size: 15px;
+  }
+
+  /* ---- Badges */
+  .badge {
+    max-width: 100%;
+    padding: 3px 8px;
+    border-radius: 3px;
+    font: 600 13px / 1.4 var(--font-sans), sans-serif;
+    overflow-wrap: break-word;
+    white-space: normal;
+  }
+
+  /* ---- Headings inside pages */
+  main .relationship-section h2,
+  main .relationship-properties h2,
+  main .settings-section h2,
+  main .board-heading h2,
+  main .admin-section-heading h2,
+  main .live-meeting h2:not(.live-now, .wrap-card h2),
+  main .panel-heading h2,
+  main .directory-heading h2,
+  main .data-panel > h2,
+  main .table-group-heading {
+    color: var(--ink);
+    font: 700 18px / 1.3 var(--font-ui), sans-serif;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  main h3,
+  [role="dialog"] h3 {
+    color: var(--ink);
+    font: 700 15px / 1.35 var(--font-ui), sans-serif;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  [role="dialog"] h2 {
+    color: var(--ink);
+    font: 700 22px / 1.25 var(--font-ui), sans-serif;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .eyebrow {
+    color: var(--muted);
+    font: 500 14px / 1.4 var(--font-sans), sans-serif;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  main .door-steps h3 {
+    font-size: 18px;
+  }
+  .command-trigger kbd,
+  .command-kbd {
+    font-size: 13px;
+  }
+
+  /* ---- Boxes. A record's sections are boxed on every record, not only some. */
+  .relationship-section,
+  .record-page .relationship-section,
+  .record-page .relationship-section:last-child {
+    margin-bottom: 0;
+    padding: 20px;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    background: var(--surface-raised);
+  }
+  :is(
+      .data-panel,
+      .todo-list > li,
+      .deal-board li,
+      .kanban-card,
+      .next-step,
+      .milestone-chain,
+      .main-contact,
+      .live-entry,
+      .wrap-card,
+      .next-meeting,
+      .slow-notice,
+      .more-actions-menu,
+      .history-list
+    ) {
+    border-radius: 5px;
+  }
+  /* No box straight inside another box. */
+  .relationship-section .history-list {
+    border: 0;
+    background: transparent;
+  }
+  .relationship-section .history-list > li {
+    padding-inline: 0;
+  }
+
+  /* ---- Tables. Fit the space first; scroll only as a last resort. */
+  .directory-table,
+  .workspace-directory .directory-table {
+    width: 100%;
+    min-width: 0;
+  }
+  .directory-table thead th,
+  .directory-table thead th:first-child {
+    background: var(--surface);
+    color: var(--muted);
+    font: 500 13px / 1.4 var(--font-sans), sans-serif;
+  }
+  .directory-table :is(th, td) {
+    overflow-wrap: anywhere;
+  }
+  .directory-table td .button {
+    white-space: nowrap;
+  }
+  @media (min-width: 601px) {
+    .directory-table :is(th, td) {
+      min-width: 92px;
+    }
+    .directory-table th:first-child {
+      min-width: 170px;
+    }
+  }
+  @media (min-width: 601px) and (max-width: 1200px) {
+    .directory-table :is(thead, tbody) :is(th, td),
+    .directory-table thead th:first-child {
+      padding-inline: 10px;
+    }
+  }
+
+  /* ---- Boards. Deals and tasks share one column and one card. Columns wrap, not scroll. */
+  .deal-board,
+  .kanban-columns {
+    display: grid;
+    grid-auto-flow: row;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 164px), 1fr));
+    gap: 20px 14px;
+    min-width: 0;
+  }
+  .kanban-column,
+  .kanban-column[data-over] {
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+  }
+  .kanban-column[data-over] {
+    outline: 2px dashed var(--accent);
+    outline-offset: 4px;
+  }
+  .deal-board h2,
+  .kanban-column-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+    margin: 0 0 10px;
+    padding: 4px 4px 4px 12px;
+    border-radius: 3px;
+    font: 700 15px / 1.3 var(--font-ui), sans-serif;
+  }
+  .deal-board h2 {
+    padding-right: 12px;
+  }
+  .kanban-column-heading {
+    background: var(--block-off);
+    color: var(--ink);
+  }
+  .kanban-column-heading h3 {
+    display: flex;
+    flex: 1;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  :is(.deal-board h2, .kanban-column-heading h3) span {
+    flex: none;
+    font: inherit;
+    color: inherit;
+  }
+  .kanban-empty {
+    margin: 0;
+    padding: 4px 12px;
+    color: var(--muted);
+    font-size: 14px;
+    text-align: left;
+  }
+  .kanban-column-heading .icon-button {
+    border-color: transparent;
+  }
+  .deal-board li,
+  .kanban-card {
+    padding: 13px;
+    border: 1px solid var(--line);
+    background: var(--surface-raised);
+  }
+  .kanban-card strong {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .kanban-card :is(small, time, .task-assignee) {
+    font-size: 13px;
+  }
+
+  /* ---- Long names wrap wherever they land. */
+  .app-body,
+  [role="dialog"] {
+    overflow-wrap: anywhere;
+  }
+  .workspace-content :is(div, ul, ol, dl, section, aside, article, form, fieldset, label),
+  .workspace-content :is(li, a, span, strong, small, dd, p, h1, h2, h3) {
+    min-width: 0;
+  }
+  .page-heading-copy {
+    max-width: 100%;
+  }
+  .page-heading h1 {
+    text-wrap: balance;
+  }
+  .workspace-content .person-cell {
+    min-width: 0;
+  }
+  .sidebar-link > span:not(.nav-pinned-dot) {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .relationship-contact {
+    flex-wrap: wrap;
+  }
+  .relationship-contact-copy {
+    flex: 1 1 200px;
+  }
+  .relationship-contact .row-actions {
+    margin-left: auto;
+  }
+
+  .directory-table .membership-cell {
+    max-width: none;
+  }
+  .membership-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .save-role {
+    width: auto;
+    height: auto;
+  }
+  .button:disabled {
+    opacity: 0.55;
+  }
+  .peek-body dl {
+    grid-template-columns: 104px minmax(0, 1fr);
+  }
+  :is(.stage-quick-edit, .inline-workspace-form) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    max-width: 100%;
+  }
+  select {
+    max-width: 100%;
+  }
+
+  /* ---- Tabs wrap to a second line, so none hide off the edge. */
+  .section-tabs {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+
+  /* ---- Calendar */
+  .calendar-grid {
+    min-width: 0;
+  }
+  .calendar-day-name {
+    display: none;
+  }
+  .calendar-day-number {
+    position: static;
+  }
+  @media (max-width: 700px) {
+    /* Month: the day is the button, and each item is a coloured bar in it. */
+    .calendar-days {
+      gap: 3px;
+    }
+    .calendar-grid:not(.calendar-week) .calendar-day {
+      position: relative;
+      min-height: 62px;
+      padding: 4px;
+    }
+    .calendar-grid:not(.calendar-week) .calendar-day-number::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+    }
+    .calendar-grid:not(.calendar-week) .calendar-item {
+      display: block;
+      min-height: 0;
+      height: 8px;
+      padding: 0;
+    }
+    .calendar-grid:not(.calendar-week) .calendar-item > * {
+      display: none;
+    }
+    .calendar-grid:not(.calendar-week) .calendar-day li + li {
+      margin-top: 3px;
+    }
+    .calendar-weekdays span {
+      padding-inline: 4px;
+    }
+    /* Week: seven rows, one per day. */
+    .calendar-week .calendar-weekdays {
+      display: none;
+    }
+    .calendar-week .calendar-days {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 6px;
+    }
+    .calendar-week .calendar-day {
+      display: grid;
+      grid-template-columns: 72px minmax(0, 1fr);
+      align-items: center;
+      min-height: 56px;
+    }
+    .calendar-week .calendar-day-number {
+      display: flex;
+      gap: 6px;
+      width: auto;
+    }
+    .calendar-week .calendar-day-name {
+      display: inline;
+      font-weight: 500;
+    }
+  }
+
+  /* ---- Thumb-sized targets on phones */
+  @media (max-width: 900px) {
+    .page-heading .back-link {
+      min-height: 34px;
+    }
+    main :is(.panel-heading, .relationship-section-heading) > a,
+    main :is(.website-link, .subtle-link, .badge-link),
+    main .history-list > li > a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 34px;
+    }
+  }
+
+  /* ---- Small corrections, each for a shared part in a tight place */
+  /* The arrow is part of the field, so it stays put however long the choice is. */
+  select {
+    flex-wrap: nowrap;
+    padding-right: 32px;
+    overflow: hidden;
+    background-image: linear-gradient(45deg, transparent 38%, currentColor 38% 62%, transparent 62%),
+      linear-gradient(-45deg, transparent 38%, currentColor 38% 62%, transparent 62%);
+    background-position: right 17px center, right 12px center;
+    background-repeat: no-repeat;
+    background-size: 6px 6px;
+    white-space: nowrap;
+  }
+  select::picker-icon {
+    display: none;
+  }
+  .theme-selector select {
+    width: auto;
+    min-width: 116px;
+  }
+  .sort-button {
+    min-height: 28px;
+  }
+  .workspace-content
+    :is(
+      .panel-heading > a:not(.button),
+      .relationship-section-heading > a:not(.button),
+      .website-link,
+      .history-list > li > a
+    ) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 28px;
+  }
+  .project-execution-actions,
+  .row-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .more-actions > summary {
+    display: grid;
+    place-items: center;
+  }
+  .deal-card-foot .owner-cell,
+  .deal-card-foot .owner-cell > * {
+    white-space: normal;
+  }
+  .deal-card-foot > * {
+    max-width: 100%;
+  }
+  .relationship-followup {
+    flex-wrap: wrap;
+  }
+  [role="dialog"] :is(form, fieldset, label, div, dl, dd, input, select, textarea) {
+    min-width: 0;
+    max-width: 100%;
+  }
+  [role="dialog"] .crm-form,
+  [role="dialog"] .crm-form fieldset {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .calendar-day-name,
+  .calendar-day-number {
+    overflow-wrap: normal;
+    white-space: nowrap;
+  }
+  @media (max-width: 700px) {
+    .calendar-grid:not(.calendar-week) .calendar-item {
+      pointer-events: none;
+    }
+    .calendar-week .calendar-item {
+      min-height: 36px;
+    }
+    .calendar-week .calendar-day-number {
+      font-size: 16px;
+    }
+  }
+  @media (max-width: 900px) {
+    .workspace-content
+      :is(
+        .panel-heading > a:not(.button),
+        .relationship-section-heading > a:not(.button),
+        .website-link,
+        .history-list > li > a
+      ) {
+      min-height: 34px;
+    }
+  }
+  /* Tables between phone and laptop: let cells wrap before the table scrolls. */
+  @media (min-width: 601px) and (max-width: 1200px) {
+    .directory-table :is(th, td) {
+      min-width: 76px;
+    }
+    .directory-table th:first-child {
+      min-width: 140px;
+    }
+    .directory-table :is(.stage-blocks, .owner-cell, .due-date) {
+      flex-wrap: wrap;
+      white-space: normal;
+    }
+    .directory-table .stage-blocks .block-row {
+      display: none;
+    }
+    .directory-table .role-select {
+      min-width: 0;
+    }
+  }
+
+  /* An open or chosen row is marked across its whole width. */
+  .interactive-table tbody tr[aria-current="true"] > * {
+    background: var(--accent-soft);
+  }
+  /* The primary button's drop takes 4px, so its neighbours in the band allow for it. */
+  .page-heading .button {
+    margin-bottom: 4px;
+  }
+  @media (max-width: 600px) {
+    .directory-table tbody td {
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+    .directory-table tbody td::before {
+      margin-right: auto;
+    }
+  }
+  @media (max-width: 900px) {
+    .directory-toolbar > .mobile-directory-sort {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (min-width: 601px) and (max-width: 900px) {
+    .directory-table th:first-child {
+      min-width: 118px;
+    }
+  }
+  .peek-body dd > * {
+    max-width: 100%;
+  }
+
+  .peek-body :is(.owner-cell, .owner-cell > *, .subtle-link, dd) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  .peek-body .owner-cell > :is(svg, img, .pixel-avatar) {
+    flex: none;
+  }
+  .peek-body .subtle-link {
+    display: inline-block;
+    max-width: 100%;
+  }
+  @media (max-width: 360px) {
+    :is(.directory-toolbar, .board-filters) select {
+      padding-left: 9px;
+      padding-right: 26px;
+      background-position: right 13px center, right 8px center;
+    }
+  }
+}

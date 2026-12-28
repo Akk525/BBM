@@ -106,19 +106,23 @@ export function MeetingDecisionForm({
   teams: Choice[];
   projects: Choice[];
 }) {
-  const title = record ? "Correct decision" : supersedes ? "Supersede decision" : "Record decision";
+  const title = record ? "Correct decision" : supersedes ? "Replace decision" : "Record decision";
   return (
     <FormDialog
       title={title}
-      trigger={record ? "Correct" : supersedes ? "Supersede" : "Record decision"}
+      trigger={record ? "Correct decision" : supersedes ? "Replace decision" : "Record decision"}
       triggerLabel={
-        record ? `Correct ${record.title}` : supersedes ? `Supersede ${supersedes.name}` : undefined
+        record
+          ? `Correct decision ${record.title}`
+          : supersedes
+            ? `Replace decision ${supersedes.name}`
+            : undefined
       }
       description={
         supersedes
-          ? `Record the new direction. “${supersedes.name}” is kept unchanged and marked superseded.`
+          ? `Record the new direction. “${supersedes.name}” is kept unchanged and marked as replaced.`
           : record
-            ? "Fix the wording of this record. Record a superseding decision when the board changes direction."
+            ? "Fix the wording of this record. Use “Replace decision” when the board changes direction."
             : "Record what was decided and why. Decisions share this meeting’s confidentiality."
       }
     >
@@ -233,8 +237,8 @@ export function AttendeeControls({
     <div className="meeting-row-controls">
       <WorkspaceForm
         action={attendanceAction}
-        label="Update"
-        submitLabel={`Update attendance for ${name}`}
+        label="Save"
+        submitLabel={`Save attendance for ${name}`}
         className="inline-workspace-form"
       >
         <input type="hidden" name="meetingId" value={meetingId} />
@@ -461,7 +465,7 @@ export function MeetingContextForm({
 }) {
   const noun = kind === "team" ? "vertical" : "project";
   return (
-    <WorkspaceForm action={meetingContextAction} label={`Add ${noun}`}>
+    <WorkspaceForm action={meetingContextAction} label={`Add ${noun}`} tone="secondary">
       <input type="hidden" name="meetingId" value={meetingId} />
       <input type="hidden" name="kind" value={kind} />
       <input type="hidden" name="operation" value="add" />

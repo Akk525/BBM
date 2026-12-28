@@ -45,7 +45,7 @@ function ExecutionForm({
 }
 
 function MilestoneForm({ projectId, record }: { projectId: string; record?: Milestone }) {
-  const title = record ? "Edit milestone" : "Add milestone";
+  const title = record ? "Edit milestone" : "New milestone";
   return (
     <FormDialog
       title={title}
@@ -213,8 +213,8 @@ function MilestoneRow({
             {canMoveUp || canMoveDown ? (
               <FormDialog
                 title="Reorder milestone"
-                trigger="Reorder"
-                triggerLabel={`Reorder ${record.title}`}
+                trigger="Reorder milestone"
+                triggerLabel={`Reorder milestone ${record.title}`}
                 description={record.title}
               >
                 <ExecutionForm
@@ -235,8 +235,8 @@ function MilestoneRow({
             ) : null}
             <FormDialog
               title="Archive milestone"
-              trigger="Archive"
-              triggerLabel={`Archive ${record.title}`}
+              trigger="Archive milestone"
+              triggerLabel={`Archive milestone ${record.title}`}
               description={`Archive “${record.title}” and keep its task links in project history.`}
             >
               <ExecutionForm
@@ -270,7 +270,7 @@ function UpdateForm({ projectId, record }: { projectId: string; record?: Update 
         projectId={projectId}
         operation={record ? "edit_update" : "publish_update"}
         record={record}
-        label={record ? "Save update" : "Publish update"}
+        label={record ? "Save update" : "Post update"}
       >
         <label>
           Progress summary

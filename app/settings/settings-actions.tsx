@@ -111,7 +111,7 @@ export function SettingsActions() {
     <div>
       <div className="settings-actions">
         <button
-          className="secondary-button"
+          className="button button-secondary"
           type="button"
           disabled={pending !== null}
           onClick={() => submit("logout")}
@@ -122,7 +122,7 @@ export function SettingsActions() {
           <span className="settings-confirm">
             Every device, including this one?
             <button
-              className="danger-button"
+              className="button button-danger"
               type="button"
               disabled={pending !== null}
               onClick={() => submit("logout-all")}
@@ -130,7 +130,7 @@ export function SettingsActions() {
               {pending === "logout-all" ? "Logging out…" : "Yes, log out everywhere"}
             </button>
             <button
-              className="secondary-button"
+              className="button button-secondary"
               type="button"
               disabled={pending !== null}
               onClick={() => setConfirming(false)}
@@ -139,7 +139,11 @@ export function SettingsActions() {
             </button>
           </span>
         ) : (
-          <button className="danger-button" type="button" onClick={() => setConfirming(true)}>
+          <button
+            className="button button-danger"
+            type="button"
+            onClick={() => setConfirming(true)}
+          >
             Log out everywhere
           </button>
         )}

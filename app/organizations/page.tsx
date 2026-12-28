@@ -3,7 +3,7 @@ import { ContactForm, NewDealForm, OrganizationForm } from "@/app/components/crm
 import { DataTable } from "@/app/components/data-table";
 import { FilterForm } from "@/app/components/filter-form";
 import { PeekPanel } from "@/app/components/peek-panel";
-import { DueDate, EmptyState, PageHeader, SectionTabs } from "@/app/components/ui";
+import { DueDate, EmptyState, FilterSearch, PageHeader, SectionTabs } from "@/app/components/ui";
 import { single, withParams } from "@/app/components/url-params";
 import { requirePagePrincipal } from "@/lib/authz/guards";
 import { authorizeCrm } from "@/lib/authz/policy";
@@ -62,17 +62,10 @@ export default async function OrganizationsPage({
         />
         <FilterForm key={view} action="/organizations" live>
           {view === "active" ? null : <input type="hidden" name="view" value={view} />}
-          <label>
-            <span className="sr-only">
-              {view === "contacts" ? "Search contacts" : "Search organizations"}
-            </span>
-            <input
-              type="search"
-              name="q"
-              defaultValue={q}
-              placeholder={view === "contacts" ? "Search contacts  /" : "Search organizations  /"}
-            />
-          </label>
+          <FilterSearch
+            label={view === "contacts" ? "Search contacts" : "Search organizations"}
+            value={q}
+          />
           {filters}
         </FilterForm>
         {content}

@@ -17,7 +17,7 @@ export default async function AccessRequestPage({
         <>
           <h2>Request received</h2>
           <p>An administrator can review your request. Sign in again after approval.</p>
-          <Link className="primary-button" href="/login">
+          <Link className="button button-primary" href="/login">
             Back to sign in
           </Link>
         </>
@@ -40,7 +40,7 @@ export default async function AccessRequestPage({
               Why do you need access? (optional)
               <textarea name="message" maxLength={2000} rows={4} />
             </label>
-            <button className="primary-button" type="submit">
+            <button className="button button-primary" type="submit">
               Send request
             </button>
           </form>
@@ -49,7 +49,7 @@ export default async function AccessRequestPage({
         <>
           <h2>Verify your wallet first</h2>
           <p>Your access request link has expired. Sign in with your wallet to request access.</p>
-          <Link className="primary-button" href="/login">
+          <Link className="button button-primary" href="/login">
             Back to sign in
           </Link>
         </>

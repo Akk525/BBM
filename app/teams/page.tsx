@@ -22,7 +22,7 @@ export default async function TeamsPage() {
           filters={[
             {
               key: "membership",
-              label: "All memberships",
+              label: "All verticals",
               options: [
                 { value: "mine", label: "My verticals" },
                 { value: "other", label: "Other verticals" },

@@ -15,6 +15,7 @@ import {
   Badge,
   DueDate,
   EmptyState,
+  FilterSearch,
   PageHeader,
   ScrollRegion,
   SectionTabs,
@@ -114,10 +115,7 @@ export default async function DealsPage({ searchParams }: { searchParams?: Promi
         <FilterForm key={`${view}-${board}`} action="/deals" live>
           {view === "open" ? null : <input type="hidden" name="view" value={view} />}
           {board ? <input type="hidden" name="layout" value="board" /> : null}
-          <label>
-            <span className="sr-only">Search deals</span>
-            <input type="search" name="q" defaultValue={q} placeholder="Search deals  /" />
-          </label>
+          <FilterSearch label="Search deals" value={q} />
           <label>
             <span className="sr-only">Stage</span>
             <select name="stage" defaultValue={stage ?? ""}>
@@ -181,7 +179,7 @@ export default async function DealsPage({ searchParams }: { searchParams?: Promi
                           </li>
                         ))}
                       </ul>
-                      {column.length ? null : <p className="muted">Nothing here</p>}
+                      {column.length ? null : <p className="kanban-empty">Nothing here</p>}
                     </section>
                   );
                 })}

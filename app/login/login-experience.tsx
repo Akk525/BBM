@@ -131,10 +131,14 @@ export function LoginExperience({
             approval.
           </p>
           <div className="no-member-actions">
-            <a className="primary-button" href="/access-request">
+            <a className="button button-primary" href="/access-request">
               Request access
             </a>
-            <button className="secondary-button" type="button" onClick={() => setStage("ready")}>
+            <button
+              className="button button-secondary"
+              type="button"
+              onClick={() => setStage("ready")}
+            >
               Use another wallet
             </button>
           </div>
@@ -146,7 +150,7 @@ export function LoginExperience({
           <p>Projects, partners, meetings and people, all in one place for club members.</p>
           <Dialog.Root open={dialogOpen} onOpenChange={setDialogOpen}>
             <Dialog.Trigger asChild>
-              <button className="primary-button" type="button" disabled={busy}>
+              <button className="button button-primary" type="button" disabled={busy}>
                 {busy ? <HopDots /> : null}
                 {buttonLabel}
               </button>
@@ -196,7 +200,7 @@ export function LoginExperience({
             <div className="dev-login">
               <span>Local development</span>
               <button
-                className="secondary-button dev-login-button"
+                className="button button-secondary dev-login-button"
                 type="button"
                 disabled={busy}
                 onClick={devSignIn}

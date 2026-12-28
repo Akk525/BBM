@@ -213,6 +213,17 @@ export function SectionTabs({
   );
 }
 
+/** The search box in a filter form. Lists that filter in place use DirectorySearch. */
+export function FilterSearch({ label, value }: { label: string; value?: string }) {
+  return (
+    <label className="directory-search">
+      <MagnifyingGlassIcon aria-hidden="true" />
+      <span className="sr-only">{label}</span>
+      <input type="search" name="q" defaultValue={value} placeholder={`${label}…`} />
+    </label>
+  );
+}
+
 export function DirectorySearch({
   value,
   onChange,

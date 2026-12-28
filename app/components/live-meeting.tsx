@@ -2,6 +2,7 @@
 import { finishMeetingAction, meetingNoteAction } from "@/app/meeting-actions";
 import { saveDecisionAction, saveTaskAction } from "@/app/workspace-actions";
 import { plural } from "@/lib/workspace/presentation";
+import { ArrowLeftIcon } from "@radix-ui/react-icons";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -65,6 +66,7 @@ export function LiveMeeting({
         <header className="page-heading">
           <div className="page-heading-copy">
             <Link className="back-link" href={`/meetings/${meetingId}`}>
+              <ArrowLeftIcon aria-hidden="true" />
               Leave the live view
             </Link>
             <h1>{title}</h1>
@@ -78,7 +80,12 @@ export function LiveMeeting({
               Back to the start
             </button>
           ) : at === items.length - 1 ? (
-            <WorkspaceForm action={finish} label="Finish meeting" className="inline-workspace-form">
+            <WorkspaceForm
+              action={finish}
+              label="Finish meeting"
+              className="inline-workspace-form"
+              tone="primary"
+            >
               <input type="hidden" name="meetingId" value={meetingId} />
             </WorkspaceForm>
           ) : (

@@ -8,6 +8,7 @@ import "./globals.css";
 import "./workspace-design.css";
 import "./workspace-structure.css";
 import "./workspace-look.css";
+import "./workspace-components.css";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import { loadShellIdentity } from "@/lib/workspace/shell-identity";
 import { AppShell } from "./components/app-shell";

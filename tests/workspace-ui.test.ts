@@ -251,11 +251,11 @@ describe("Slice 2 authorized workspace presentation", () => {
     expect(contacts).toContain("Synthetic liaison");
     expect(contacts).toContain("Persisted contact context");
     expect(contacts).not.toContain("Edit contact");
-    expect(contacts).not.toContain("Add contact");
+    expect(contacts).not.toContain("New contact");
     const opportunities = await renderRecord("deals");
     expect(opportunities).toContain("Persisted opportunity");
     expect(opportunities).not.toContain("Save stage");
-    expect(opportunities).not.toContain("Add deal");
+    expect(opportunities).not.toContain("New deal");
   });
 
   it("falls back to the overview for unknown tabs and closes editing on archived records", async () => {

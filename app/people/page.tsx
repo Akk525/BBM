@@ -1,7 +1,15 @@
 import { DataTable, type TableRow } from "@/app/components/data-table";
 import { FilterForm } from "@/app/components/filter-form";
 import { PeekPanel } from "@/app/components/peek-panel";
-import { Avatar, Badge, EmptyState, PageHeader, SectionTabs, Stat } from "@/app/components/ui";
+import {
+  Avatar,
+  Badge,
+  EmptyState,
+  FilterSearch,
+  PageHeader,
+  SectionTabs,
+  Stat,
+} from "@/app/components/ui";
 import { withParams } from "@/app/components/url-params";
 import { requirePagePrincipal } from "@/lib/authz/guards";
 import { canManageMembers } from "@/lib/authz/policy";
@@ -9,6 +17,7 @@ import { TeamReportFilterError, getTeamMembershipReport } from "@/lib/authz/team
 import { ProgressionFilterError } from "@/lib/progression/errors";
 import { type MemberRow, listMembers } from "@/lib/progression/read";
 import { recordOr404 } from "@/lib/workspace/page";
+import { date } from "@/lib/workspace/presentation";
 import Link from "next/link";
 
 export const dynamic = "force-dynamic";
@@ -151,7 +160,7 @@ export default async function PeoplePage({ searchParams }: { searchParams?: Prom
           <FilterForm key="roles" action="/people" live>
             <input type="hidden" name="view" value="report" />
             <label>
-              Vertical
+              <span className="sr-only">Vertical</span>
               <select name="team" defaultValue={filters.team ?? ""}>
                 <option value="">All verticals</option>
                 {teams.map((option) => (
@@ -162,7 +171,7 @@ export default async function PeoplePage({ searchParams }: { searchParams?: Prom
               </select>
             </label>
             <label>
-              Role
+              <span className="sr-only">Role</span>
               <select name="role" defaultValue={filters.role ?? ""}>
                 <option value="">All roles</option>
                 {roles.map((role) => (
@@ -206,7 +215,7 @@ export default async function PeoplePage({ searchParams }: { searchParams?: Prom
                     {row.role === "lead" ? "Lead" : "Member"}
                   </Badge>,
                   <span key="j" className="mono">
-                    {row.joinedAt.toISOString().slice(0, 10)}
+                    {date(row.joinedAt)}
                   </span>,
                 ],
                 sort: [row.memberName, row.teamName, row.role, row.joinedAt.toISOString()],
@@ -332,15 +341,7 @@ export default async function PeoplePage({ searchParams }: { searchParams?: Prom
         {tabs}
         <FilterForm key={view} action="/people" live>
           {view !== "members" ? <input type="hidden" name="view" value={view} /> : null}
-          <label>
-            <span className="sr-only">Search by name</span>
-            <input
-              type="search"
-              name="q"
-              defaultValue={result.filters.q}
-              placeholder="Search by name  /"
-            />
-          </label>
+          <FilterSearch label="Search people" value={result.filters.q} />
           <label>
             <span className="sr-only">Vertical</span>
             <select name="team" defaultValue={result.filters.team}>
@@ -356,7 +357,7 @@ export default async function PeoplePage({ searchParams }: { searchParams?: Prom
             <label>
               <span className="sr-only">Lifecycle stage</span>
               <select name="lifecycle" defaultValue={result.filters.lifecycle}>
-                <option value="">Any lifecycle stage</option>
+                <option value="">Any stage</option>
                 <option value="new">New</option>
                 <option value="active">Active</option>
                 <option value="inactive">Inactive</option>

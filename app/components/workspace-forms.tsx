@@ -310,7 +310,8 @@ export function ProjectVerticals({
             {canManage && vertical.id !== leadId ? (
               <WorkspaceForm
                 action={projectTeamAction}
-                label={`Remove ${vertical.name}`}
+                label="Remove"
+                submitLabel={`Remove ${vertical.name}`}
                 className="inline-workspace-form"
               >
                 <input type="hidden" name="projectId" value={projectId} />
@@ -325,7 +326,7 @@ export function ProjectVerticals({
         <p className="relationship-empty">No lead vertical is recorded for this legacy project.</p>
       ) : null}
       {canManage && available.length ? (
-        <WorkspaceForm action={projectTeamAction} label="Add collaborating vertical">
+        <WorkspaceForm action={projectTeamAction} label="Add vertical" tone="secondary">
           <input type="hidden" name="projectId" value={projectId} />
           <input type="hidden" name="operation" value="add" />
           <label>
@@ -483,7 +484,10 @@ export function DocumentForm({
       description="Link a document, proposal or resource for your vertical."
       primary={!record}
     >
-      <WorkspaceForm action={saveDocumentAction} label={record ? "Save document" : "Add document"}>
+      <WorkspaceForm
+        action={saveDocumentAction}
+        label={record ? "Save document" : "Create document"}
+      >
         {record ? <input type="hidden" name="id" value={record.id} /> : null}
         <TeamChoice teams={teams} value={record?.teamId} locked={Boolean(record)} />
         <label>
