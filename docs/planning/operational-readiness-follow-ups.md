@@ -24,6 +24,7 @@ Recorded 2026-12-28 for the UI overhaul. None is a defect in permissions or data
 | --- | --- |
 | Sidebar cut off on short windows | At 601 to 722 px of height the lower links, including Calendar and Documents, need scrolling and nothing shows that they are there. Add a visible cue or tighten the spacing |
 | Home says "Upcoming events: 0" while board meetings are due | The number counts calendar events only. Meetings are separate records and appear in Home's Upcoming list and in Calendar. Decide whether to count meetings or rename the tile |
+| Home shows "null · Meeting" for board meetings | In Home's Upcoming list, the text beside a board meeting starts with "null" because board meetings have no vertical. Display only, and shown only to people who can already see the meeting. Show "Board" or leave the vertical out. The meeting line is built in `app/page.tsx` |
 | No "Restricted" label on the project page or in My Work | Presentation only. The task query already leaves restricted items out for anyone without board access, on every surface. Tested in `board-meetings.test.ts`, `board-meetings-surfaces.test.ts` and `task-consistency.test.ts`. Board members would benefit from the label, so they do not mention a restricted item to others |
 
 Also open and minor: static files carry no HSTS or policy header, and IPv4 addresses written in
