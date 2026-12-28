@@ -1,6 +1,6 @@
 # Hosted QA procedures
 
-Status: **C, E, F and G passed on 2026-12-28. A, B and D are partly done.** See [Results](#results). For `boilerblockchain-qa` at `59b50ce`, <https://workspace-qa.up.railway.app>.
+Status: **B, C, E, F and G done on 2026-12-28, with one audit defect found in B. A and D are partly done.** See [Results](#results). For `boilerblockchain-qa` at `59b50ce`, <https://workspace-qa.up.railway.app>.
 For A to D, expected results were read from the code, not yet seen on the hosted site.
 
 - Synthetic names and test wallets only. Start new records with `QA3`.
@@ -208,7 +208,7 @@ applies to `59b50ce` once it is replaced, so do both halves in one sitting.
 | Part | Date and time | Tester | Browser or device | Result and evidence |
 | --- | --- | --- | --- | --- |
 | A | 2026-12-28 | Project lead on David's (B) screen, Claude on the server side | B's own browser | **Steps 7 to 9 passed:** member, Viewer and Contributor. Restricted items, board meetings, CRM and administration refused in each. Steps 10 to 20 not run. Steps 1 to 6: only B's request, approval and sign-in were seen in the records |
-| B | 2026-12-28 | Claude | Chrome, as administrator | **Passed except steps 9 and 11**, which need David to change the task's status. Attendance and assignment gave David no access to the meeting. No meeting text in the audit |
+| B | 2026-12-28 | Claude | Chrome, as administrator | **Passed, with one defect:** the status change made through Edit task saved, and the review kept the earlier status, but no audit entry was written ([follow-up 11](operational-readiness-follow-ups.md)). Attendance and assignment gave David no access to the meeting. No meeting text in the audit |
 | C | 2026-12-28 | Claude | Chrome, as administrator | **Passed.** Only published and ordinary tasks were offered for milestones. The linked deal is absent from everything David can read. Steps 5 and 9 were checked on the server, not on David's screen |
 | D | 2026-12-28 | Claude | Chrome on a Mac | **Narrow screens passed; phone not run.** Seven pages at 390, 600, 760 and 900 px had no sideways overflow. At 390 px the menu, three meeting dialogs, focus return, and text contrast in light and dark also passed |
 | E | 2026-12-28 09:42 UTC | Claude | Command line | **Passed.** Ready was 503 for 5.1 s and recovered by itself. Health stayed 200. The application did not restart. Preflight approved, records unchanged |
