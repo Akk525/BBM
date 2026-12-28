@@ -138,13 +138,14 @@ Before each part, record health, readiness, preflight and row counts. Tell anyon
 **Effect:** the site cannot load or save data for perhaps 10 to 60 seconds. That is a guess; measure it.
 No data should change. Run F's backup first.
 
-1. Record the database start time and the application's start time:
-   `pg 'psql -U postgres -XAtc "select pg_postmaster_start_time()"'` and `app 'stat -c %y /proc/1'`
+1. Record the database start time and the application's start counter:
+   `pg 'psql -U postgres -XAtc "select pg_postmaster_start_time()"'` and `app 'cut -d" " -f22 /proc/1/stat'`.
+   The second is a counter, not a clock time. It only has to stay the same
 2. In one terminal, watch both checks each second:
    `while :; do echo "$(date -u +%T) $(curl -s -m 5 -o /dev/null -w '%{http_code}' $U/api/health) $(curl -s -m 5 -o /dev/null -w '%{http_code}' $U/api/ready)"; sleep 1; done`
 3. **Approval.** In another: `railway restart -p $P -e $E -s Postgres`, and check the name in its question
 4. **Expect:** health stays 200. Ready becomes 503, then 200 by itself
-5. Database start time changed. **Application start time did not**
+5. Database start time changed. **The application's start counter did not**
 6. Preflight `APPROVED`, row counts unchanged, one save works, and the administrator is still signed in
 
 **If ready is not 200 after 5 minutes:** read the Postgres log. Do not redeploy, and do not touch the volume.
