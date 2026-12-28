@@ -1,5 +1,5 @@
 import { FilterForm } from "@/app/components/filter-form";
-import { PageHeader, SectionTabs } from "@/app/components/ui";
+import { PageHeader } from "@/app/components/ui";
 import { requirePagePrincipal } from "@/lib/authz/guards";
 import { authorizeCrm } from "@/lib/authz/policy";
 import { listCrmOwners, listPipeline } from "@/lib/crm/service";
@@ -40,16 +40,8 @@ export default async function PipelinePage({
     <main className="workspace-shell">
       <div className="workspace-content">
         <PageHeader
-          title="Relationship pipeline"
-          description="Track opportunities, ownership and the next follow-up."
-        />
-        <SectionTabs
-          label="Relationship views"
-          tabs={[
-            { label: "Organizations", href: "/organizations", active: false },
-            { label: "Pipeline", href: "/deals", active: true, count: items.length },
-            { label: "Archived", href: "/organizations?view=archived", active: false },
-          ]}
+          title="Deals"
+          description="Sponsorships, collaborations and grants, with the next follow-up."
         />
         <PipelineDirectory items={items} today={new Date().toISOString().slice(0, 10)}>
           <FilterForm compact key={`${stage ?? ""}:${ownerId ?? ""}:${due ?? ""}`} action="/deals">

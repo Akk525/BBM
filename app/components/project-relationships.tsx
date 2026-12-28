@@ -40,8 +40,8 @@ export function ProjectRelationships({
   return (
     <RecordSection title="Relationships">
       <p className="relationship-empty">
-        Links reference existing CRM records. An opportunity link does not establish a partner,
-        sponsor or host relationship.
+        Links reference existing CRM records. A deal link does not establish a partner, sponsor or
+        host relationship.
       </p>
       <div className="project-crm-heading">
         <h3>Organizations</h3>
@@ -114,19 +114,19 @@ export function ProjectRelationships({
         <p className="relationship-empty">No organizations linked.</p>
       )}
       <div className="project-crm-heading">
-        <h3>Opportunities</h3>
+        <h3>Deals</h3>
         {data.canManage && data.opportunityChoices.length ? (
           <FormDialog
-            title="Link opportunity"
-            trigger="Link opportunity"
-            description="Link an existing opportunity. Its stage, owner, notes and follow-up remain in CRM."
+            title="Link deal"
+            trigger="Link deal"
+            description="Link an existing deal. Its stage, owner, notes and follow-up remain in CRM."
           >
-            <WorkspaceForm action={projectRelationshipAction} label="Link opportunity">
+            <WorkspaceForm action={projectRelationshipAction} label="Link deal">
               <Scope projectId={projectId} operation="link_opportunity" />
               <label>
-                Opportunity
-                <select aria-label="Opportunity" name="opportunityId" required>
-                  <option value="">Choose an opportunity</option>
+                Deal
+                <select aria-label="Deal" name="opportunityId" required>
+                  <option value="">Choose a deal</option>
                   {data.opportunityChoices.map((row) => (
                     <option key={row.id} value={row.id}>
                       {row.name} · {row.organizationName}
@@ -158,10 +158,10 @@ export function ProjectRelationships({
               {data.canManage ? (
                 <FormDialog
                   title={`Remove ${row.title} link`}
-                  trigger="Remove opportunity link"
-                  description="Remove only this project association. The opportunity and organization records remain intact."
+                  trigger="Remove deal link"
+                  description="Remove only this project association. The deal and organization records remain intact."
                 >
-                  <WorkspaceForm action={projectRelationshipAction} label="Remove opportunity link">
+                  <WorkspaceForm action={projectRelationshipAction} label="Remove deal link">
                     <Scope projectId={projectId} operation="unlink_opportunity" />
                     <input type="hidden" name="opportunityId" value={row.id} />
                   </WorkspaceForm>
@@ -171,7 +171,7 @@ export function ProjectRelationships({
           ))}
         </ul>
       ) : (
-        <p className="relationship-empty">No opportunities linked.</p>
+        <p className="relationship-empty">No deals linked.</p>
       )}
     </RecordSection>
   );

@@ -40,8 +40,9 @@ export default async function TeamAccessPage({
             Member or Lead. Positions and lifecycle stages never change a permission.
           </p>
           <p>
-            Operations / Partnerships membership grants relationship read access; its Lead role also
-            grants write access. Vertical membership does not grant access to restricted projects.
+            Operations / Partnerships membership grants read access to organizations, deals and
+            board meetings; its Lead role also grants write access. Vertical membership does not
+            grant access to restricted projects.
           </p>
         </aside>
       </div>

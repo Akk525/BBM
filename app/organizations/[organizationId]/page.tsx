@@ -22,6 +22,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 
+const SUBJECTS: Record<string, string> = { external_contact: "contact", opportunity: "deal" };
+
 function dateLabel(value: Date | string) {
   return new Date(typeof value === "string" ? `${value}T00:00:00Z` : value).toLocaleDateString(
     "en-US",
@@ -79,8 +81,7 @@ export default async function OrganizationPage({
   const archivedOpportunities = opportunities.filter((item) => item.archivedAt);
   const query = await searchParams;
   const rawTab = query?.tab;
-  const tab =
-    rawTab && ["opportunities", "contacts", "activity"].includes(rawTab) ? rawTab : "overview";
+  const tab = rawTab && ["deals", "contacts", "activity"].includes(rawTab) ? rawTab : "overview";
   const path = `/organizations/${organization.id}`;
   const returnHref =
     query?.returnTo === "/organizations" || query?.returnTo?.startsWith("/organizations?")
@@ -111,7 +112,7 @@ export default async function OrganizationPage({
           <div>
             <p>
               <strong>{entry.actorName ?? "Member"}</strong> {entry.verb}{" "}
-              {entry.subjectType === "external_contact" ? "contact" : entry.subjectType}
+              {SUBJECTS[entry.subjectType] ?? entry.subjectType}
             </p>
             {activityFields(entry.payload.fields) ? (
               <small>{activityFields(entry.payload.fields)}</small>
@@ -137,7 +138,7 @@ export default async function OrganizationPage({
     <main className="workspace-shell relationship-detail">
       <div className="workspace-content">
         <Link className="back-link" href={returnHref}>
-          <ArrowLeftIcon aria-hidden="true" /> Relationships
+          <ArrowLeftIcon aria-hidden="true" /> Organizations
         </Link>
         <div className="relationship-heading">
           <Avatar name={organization.name} />
@@ -151,13 +152,13 @@ export default async function OrganizationPage({
           {editable ? <EditRelationship record={organization} /> : null}
         </div>
         <SectionTabs
-          label="Relationship record views"
+          label="Organization sections"
           tabs={[
             { label: "Overview", href: tabHref(), active: tab === "overview" },
             {
-              label: "Opportunities",
-              href: tabHref("opportunities"),
-              active: tab === "opportunities",
+              label: "Deals",
+              href: tabHref("deals"),
+              active: tab === "deals",
               count: activeOpportunities.length,
             },
             {
@@ -184,7 +185,7 @@ export default async function OrganizationPage({
                   </div>
                   <p className="relationship-description">
                     {organization.description ||
-                      "No description provided. Edit the relationship to add context."}
+                      "No description provided. Edit the organization to add context."}
                   </p>
                   {safeWebsite ? (
                     <a
@@ -201,8 +202,8 @@ export default async function OrganizationPage({
                 <section className="relationship-section" aria-labelledby="followups-heading">
                   <div className="relationship-section-heading">
                     <h2 id="followups-heading">Follow-ups</h2>
-                    <Link href={tabHref("opportunities")}>
-                      View opportunities <ArrowTopRightIcon aria-hidden="true" />
+                    <Link href={tabHref("deals")}>
+                      View deals <ArrowTopRightIcon aria-hidden="true" />
                     </Link>
                   </div>
                   {followUps.length ? (
@@ -234,7 +235,7 @@ export default async function OrganizationPage({
                     </ul>
                   ) : (
                     <p className="relationship-empty">
-                      No follow-ups scheduled. Dates set on opportunities appear here.
+                      No follow-ups scheduled. Dates set on deals appear here.
                     </p>
                   )}
                 </section>
@@ -254,10 +255,10 @@ export default async function OrganizationPage({
                 </section>
               </>
             ) : null}
-            {tab === "opportunities" ? (
+            {tab === "deals" ? (
               <section className="relationship-section" aria-labelledby="opportunities-heading">
                 <div className="relationship-section-heading">
-                  <h2 id="opportunities-heading">Opportunities</h2>
+                  <h2 id="opportunities-heading">Deals</h2>
                   {editable ? <AddOpportunity organizationId={organization.id} /> : null}
                 </div>
                 {activeOpportunities.length ? (
@@ -290,22 +291,22 @@ export default async function OrganizationPage({
                   </ul>
                 ) : (
                   <p className="relationship-empty">
-                    No opportunities yet.
+                    No deals yet.
                     {editable
-                      ? " Add an opportunity to track work with this organization."
-                      : " Opportunities added by authorized members appear here."}
+                      ? " Add a deal to track work with this organization."
+                      : " Deals added by authorized members appear here."}
                   </p>
                 )}
                 {archivedOpportunities.length ? (
                   <details className="relationship-archived">
-                    <summary>Archived opportunities ({archivedOpportunities.length})</summary>
+                    <summary>Archived deals ({archivedOpportunities.length})</summary>
                     <ul className="relationship-records">
                       {archivedOpportunities.map((item) => (
                         <li key={item.id}>
                           <Link className="relationship-followup" href={`/deals/${item.id}`}>
                             <span>
                               <strong>{item.title}</strong>
-                              <small>Archived opportunity</small>
+                              <small>Archived deal</small>
                             </span>
                             <ArrowTopRightIcon aria-hidden="true" />
                           </Link>

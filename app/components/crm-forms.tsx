@@ -26,9 +26,9 @@ const STAGES = [
 export function EditRelationship({ record }: { record: typeof organization.$inferSelect }) {
   return (
     <FormDialog
-      title="Edit relationship"
+      title="Edit organization"
       description="Update the organization’s name, website and description."
-      trigger="Edit relationship"
+      trigger="Edit organization"
     >
       <form className="crm-form" action={updateOrganizationAction}>
         <input type="hidden" name="organizationId" value={record.id} />
@@ -49,7 +49,7 @@ export function EditRelationship({ record }: { record: typeof organization.$infe
             defaultValue={record.description}
           />
         </label>
-        <PendingSubmit className="primary-button">Save relationship</PendingSubmit>
+        <PendingSubmit className="primary-button">Save organization</PendingSubmit>
       </form>
     </FormDialog>
   );
@@ -58,14 +58,12 @@ export function EditRelationship({ record }: { record: typeof organization.$infe
 export function ArchiveRelationship({ id }: { id: string }) {
   return (
     <details className="archive-control">
-      <summary>Archive relationship</summary>
-      <p>
-        The organization and its opportunities leave active lists and remain readable in history.
-      </p>
+      <summary>Archive organization</summary>
+      <p>The organization and its deals leave active lists and remain readable in history.</p>
       <form action={archiveOrganizationAction}>
         <input type="hidden" name="organizationId" value={id} />
         <ConfirmSubmit description="This record will leave active views and remain available in history.">
-          Archive relationship
+          Archive organization
         </ConfirmSubmit>
       </form>
     </details>
@@ -75,9 +73,9 @@ export function ArchiveRelationship({ id }: { id: string }) {
 export function AddOpportunity({ organizationId }: { organizationId: string }) {
   return (
     <FormDialog
-      title="New opportunity"
-      description="Record a new opportunity for this organization."
-      trigger="Add opportunity"
+      title="New deal"
+      description="Record a new deal with this organization."
+      trigger="Add deal"
       primary
     >
       <form className="crm-form" action={createOpportunityAction}>
@@ -109,7 +107,7 @@ export function AddOpportunity({ organizationId }: { organizationId: string }) {
           Notes
           <textarea name="notes" rows={3} maxLength={4000} />
         </label>
-        <PendingSubmit className="primary-button">Add opportunity</PendingSubmit>
+        <PendingSubmit className="primary-button">Add deal</PendingSubmit>
       </form>
     </FormDialog>
   );
@@ -118,8 +116,8 @@ export function AddOpportunity({ organizationId }: { organizationId: string }) {
 export function ChangeStage({ record }: { record: typeof opportunity.$inferSelect }) {
   return (
     <FormDialog
-      title="Change opportunity stage"
-      description={`Update the pipeline stage for ${record.title}.`}
+      title="Change deal stage"
+      description={`Update the stage of ${record.title}.`}
       trigger="Change stage"
     >
       <form className="crm-form" action={updateOpportunityStageAction}>

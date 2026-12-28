@@ -104,7 +104,7 @@ export default async function Home() {
     ...organizations.map((record) => ({
       id: `relationship-${record.id}`,
       title: record.name,
-      context: "Relationship added",
+      context: "Organization added",
       date: record.createdAt,
       href: `/organizations/${record.id}`,
     })),
@@ -204,9 +204,9 @@ export default async function Home() {
     },
     hasCrmAccess
       ? {
-          label: "Active relationships",
+          label: "Active organizations",
           value: organizations.length,
-          hint: "Organizations in the directory",
+          hint: "Partners on record",
           href: "/organizations",
           Icon: CubeIcon,
         }
@@ -332,7 +332,7 @@ export default async function Home() {
                     <CheckCircledIcon aria-hidden="true" />
                   </span>
                   <h3>Nothing overdue in your workspace</h3>
-                  <p>Assigned tasks and relationship follow-ups that need attention appear here.</p>
+                  <p>Assigned tasks and deal follow-ups that need attention appear here.</p>
                 </div>
               )}
               {(pendingRows[0]?.total ?? 0) > 0 ? (
@@ -417,7 +417,7 @@ export default async function Home() {
                 <div className="overview-empty">
                   <h3>No updates yet</h3>
                   <p>
-                    New projects, team assignments, meeting notes and relationships appear here as
+                    New projects, team assignments, meeting notes and organizations appear here as
                     they are recorded.
                   </p>
                 </div>

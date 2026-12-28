@@ -73,7 +73,7 @@ export default async function OpportunityPage({
         </Link>
         <div className="workspace-heading">
           <div>
-            <p className="eyebrow">Opportunity · {organization.name}</p>
+            <p className="eyebrow">Deal · {organization.name}</p>
             <h1>{opportunity.title}</h1>
             <p>{opportunity.description || "No description yet"}</p>
           </div>
@@ -109,9 +109,9 @@ export default async function OpportunityPage({
             </dl>
             {editable ? (
               <FormDialog
-                title="Edit opportunity"
-                description="Update ownership, pipeline stage and the next follow-up."
-                trigger="Edit opportunity"
+                title="Edit deal"
+                description="Update ownership, stage and the next follow-up."
+                trigger="Edit deal"
               >
                 <form className="crm-form" action={updateOpportunityAction}>
                   <input type="hidden" name="opportunityId" value={opportunity.id} />
@@ -176,18 +176,18 @@ export default async function OpportunityPage({
                       defaultValue={opportunity.notes}
                     />
                   </label>
-                  <PendingSubmit className="primary-button">Save opportunity</PendingSubmit>
+                  <PendingSubmit className="primary-button">Save deal</PendingSubmit>
                 </form>
               </FormDialog>
             ) : null}
             {editable ? (
               <details className="archive-control">
-                <summary>Archive opportunity</summary>
-                <p>It will leave the active pipeline and remain in the organization history.</p>
+                <summary>Archive deal</summary>
+                <p>It will leave the active list and remain in the organization history.</p>
                 <form action={archiveOpportunityAction}>
                   <input type="hidden" name="opportunityId" value={opportunity.id} />
                   <ConfirmSubmit description="This record will leave active views and remain available in history.">
-                    Archive opportunity
+                    Archive deal
                   </ConfirmSubmit>
                 </form>
               </details>
@@ -201,7 +201,7 @@ export default async function OpportunityPage({
               <ol className="activity-list">
                 {history.map((entry) => (
                   <li key={entry.id}>
-                    <strong>{entry.actorName}</strong> {entry.verb} this opportunity
+                    <strong>{entry.actorName}</strong> {entry.verb} this deal
                     {entry.payload.fields?.length ? (
                       <span> · {entry.payload.fields.join(", ")}</span>
                     ) : null}

@@ -2,6 +2,7 @@ import { PageHeader, SectionTabs } from "@/app/components/ui";
 import { requirePagePrincipal } from "@/lib/authz/guards";
 import { authorizeCrm } from "@/lib/authz/policy";
 import { listCrmOwners, listOrganizations } from "@/lib/crm/service";
+import { notFound } from "next/navigation";
 import { CreateOrganization } from "./create-organization";
 import { OrganizationDirectory } from "./organization-directory";
 
@@ -9,15 +10,7 @@ export default async function CrmPage({
   searchParams,
 }: { searchParams: Promise<{ view?: string }> }) {
   const principal = await requirePagePrincipal();
-  if (!(await authorizeCrm(principal.memberId, "read")))
-    return (
-      <main className="workspace-shell">
-        <section className="workspace-empty">
-          <h1>Relationships access is limited</h1>
-          <p>Ask an administrator for access to the Operations / Partnerships team.</p>
-        </section>
-      </main>
-    );
+  if (!(await authorizeCrm(principal.memberId, "read"))) notFound();
   const archived = (await searchParams).view === "archived";
   const [records, owners, canWrite] = await Promise.all([
     listOrganizations(principal.memberId, archived),
@@ -28,15 +21,14 @@ export default async function CrmPage({
     <main className="workspace-shell relationships-page">
       <div className="workspace-content">
         <PageHeader
-          title="Relationships"
-          description="Organizations, contacts and opportunities across BoilerBlockchain."
+          title="Organizations"
+          description="Partners, their contacts and the deals in progress."
           action={canWrite && !archived ? <CreateOrganization /> : undefined}
         />
         <SectionTabs
-          label="Relationship views"
+          label="Organization views"
           tabs={[
-            { label: "Organizations", href: "/organizations", active: !archived },
-            { label: "Pipeline", href: "/deals", active: false },
+            { label: "Active", href: "/organizations", active: !archived },
             { label: "Archived", href: "/organizations?view=archived", active: archived },
           ]}
         />

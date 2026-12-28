@@ -6,9 +6,9 @@ export function CreateOrganization() {
   return (
     <FormDialog
       primary
-      trigger="New relationship"
-      title="New relationship"
-      description="Add an organization to the shared relationship directory."
+      trigger="New organization"
+      title="New organization"
+      description="Add an organization to the shared directory."
     >
       <form className="crm-form" action={createOrganizationAction}>
         <label>

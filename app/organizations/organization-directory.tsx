@@ -85,18 +85,18 @@ export function OrganizationDirectory({
         if (!open) setSelectedId(null);
       }}
     >
-      <section className="directory relationship-directory" aria-label="Relationship directory">
+      <section className="directory relationship-directory" aria-label="Organization directory">
         <div className="directory-toolbar">
           <DirectorySearch
-            label="Search relationships"
-            placeholder="Search relationships…"
+            label="Search organizations"
+            placeholder="Search organizations…"
             value={search}
             onChange={(q) => updateFilters({ q })}
           />
           <label>
-            <span className="sr-only">Relationship owner</span>
+            <span className="sr-only">Owner</span>
             <select
-              aria-label="Relationship owner"
+              aria-label="Owner"
               value={owner}
               onChange={(event) => updateFilters({ owner: event.target.value })}
             >
@@ -110,7 +110,7 @@ export function OrganizationDirectory({
             </select>
           </label>
           <DirectorySort
-            label="Sort relationships"
+            label="Sort organizations"
             descending={descending}
             onChange={(value) => updateFilters({ sort: value ? "desc" : "" })}
           />
@@ -214,17 +214,17 @@ export function OrganizationDirectory({
             <EmptyState
               title={
                 records.length
-                  ? "No relationships found"
+                  ? "No organizations found"
                   : archived
-                    ? "No archived relationships"
-                    : "No relationships yet"
+                    ? "No archived organizations"
+                    : "No organizations yet"
               }
               description={
                 records.length
                   ? "Try another search or owner."
                   : archived
                     ? "Archived organizations remain available here with their history."
-                    : "Add an organization to begin tracking contacts and opportunities."
+                    : "Add an organization to begin tracking contacts and deals."
               }
               action={
                 records.length ? (
@@ -246,9 +246,7 @@ export function OrganizationDirectory({
           <output>
             {visible.length} of {records.length} organizations
           </output>
-          <span>
-            {archived ? "Archived records are retained." : "Manually maintained relationships"}
-          </span>
+          <span>{archived ? "Archived records are retained." : "Maintained by Operations"}</span>
         </div>
       </section>
       <Dialog.Portal>
@@ -261,13 +259,9 @@ export function OrganizationDirectory({
           }}
         >
           <div className="record-drawer-header">
-            <span className="eyebrow">Relationship</span>
+            <span className="eyebrow">Organization</span>
             <Dialog.Close asChild>
-              <button
-                type="button"
-                className="icon-button"
-                aria-label="Close relationship inspection"
-              >
+              <button type="button" className="icon-button" aria-label="Close preview">
                 <Cross2Icon aria-hidden="true" />
               </button>
             </Dialog.Close>
@@ -280,7 +274,7 @@ export function OrganizationDirectory({
             {selected?.description || "No description provided."}
           </Dialog.Description>
           {selected ? (
-            <section className="relationship-properties" aria-label="Relationship properties">
+            <section className="relationship-properties" aria-label="Properties">
               <h3>Properties</h3>
               <dl>
                 <div>

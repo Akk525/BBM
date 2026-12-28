@@ -68,21 +68,21 @@ describe("Slice 2 authorized workspace presentation", () => {
     expect(html).toContain('aria-label="Your teams: 1"');
     expect(html).toContain('aria-label="Lead assignments: 1"');
     expect(html).not.toContain("Restricted synthetic partner");
-    expect(html).not.toContain("Active relationships");
+    expect(html).not.toContain("Active organizations");
     expect(html).not.toContain("Active members");
     expect(html).not.toContain('href="/admin/access"');
-    expect(html).not.toContain("New relationship");
+    expect(html).not.toContain("New organization");
   });
 
   it("lets a CRM reader inspect summaries without exposing a creation action", async () => {
     mocks.principal.mockResolvedValue({ memberId: operator, orgPermission: "member" });
     const html = renderToStaticMarkup(await Home());
     expect(html).toContain("Restricted synthetic partner");
-    expect(html).toContain('aria-label="Active relationships: 1"');
+    expect(html).toContain('aria-label="Active organizations: 1"');
     const directory = renderToStaticMarkup(await CrmPage({ searchParams: Promise.resolve({}) }));
     expect(directory).toContain("Restricted synthetic partner");
-    expect(directory).not.toContain("New relationship");
-    expect(html).not.toContain("New relationship");
+    expect(directory).not.toContain("New organization");
+    expect(html).not.toContain("New organization");
     expect(html).not.toContain("Active members");
   });
 
@@ -109,8 +109,8 @@ describe("Slice 2 authorized workspace presentation", () => {
     mocks.principal.mockResolvedValue({ memberId: admin, orgPermission: "administrator" });
     const html = renderToStaticMarkup(await Home());
     expect(html).toContain('aria-label="Active members: 3"');
-    expect(html).toContain('aria-label="Active relationships: 1"');
-    expect(html).not.toContain("New relationship");
+    expect(html).toContain('aria-label="Active organizations: 1"');
+    expect(html).not.toContain("New organization");
     expect(html).toContain('aria-label="Overdue follow-ups: 1"');
     expect(html).toContain('aria-label="Upcoming follow-ups: 1"');
     expect(html).toContain("Overdue scoped follow-up");
@@ -124,7 +124,7 @@ describe("Slice 2 authorized workspace presentation", () => {
       "Upcoming scoped follow-up",
     );
     expect(html).toContain("Recent updates");
-    expect(html).toContain("Relationship added");
+    expect(html).toContain("Organization added");
     expect(html).not.toContain("Archived synthetic partner");
     expect(html).toContain('aria-label="Active projects: 0"');
     expect(html).not.toContain("Pending decisions");
@@ -227,17 +227,17 @@ describe("Slice 2 authorized workspace presentation", () => {
     expect(overview).toContain("Properties");
     expect(overview).toContain("Synthetic administrator");
     expect(overview).toContain("No follow-ups scheduled");
-    expect(overview).not.toContain("Edit relationship");
-    expect(overview).not.toContain("Archive relationship");
+    expect(overview).not.toContain("Edit organization");
+    expect(overview).not.toContain("Archive organization");
     const contacts = await renderRecord("contacts");
     expect(contacts).toContain("Synthetic liaison");
     expect(contacts).toContain("Persisted contact context");
     expect(contacts).not.toContain("Edit contact");
     expect(contacts).not.toContain("Add contact");
-    const opportunities = await renderRecord("opportunities");
+    const opportunities = await renderRecord("deals");
     expect(opportunities).toContain("Persisted opportunity");
     expect(opportunities).not.toContain("Change stage");
-    expect(opportunities).not.toContain("Add opportunity");
+    expect(opportunities).not.toContain("Add deal");
   });
 
   it("preserves directory context and rejects external return links on record pages", async () => {
@@ -250,7 +250,7 @@ describe("Slice 2 authorized workspace presentation", () => {
       }),
     );
     expect(html).toContain('href="/organizations?q=synthetic"');
-    expect(html).toContain("Edit relationship");
+    expect(html).toContain("Edit organization");
     const invalid = renderToStaticMarkup(
       await OrganizationPage({
         ...props,
@@ -262,8 +262,8 @@ describe("Slice 2 authorized workspace presentation", () => {
     await archiveOrganization(admin, organizationId);
     const archived = renderToStaticMarkup(await OrganizationPage(props));
     expect(archived).toContain("Archived");
-    expect(archived).not.toContain("Edit relationship");
-    expect(archived).not.toContain("Archive relationship");
+    expect(archived).not.toContain("Edit organization");
+    expect(archived).not.toContain("Archive organization");
   });
 
   it("denies direct relationship-detail access to ordinary members", async () => {

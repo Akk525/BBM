@@ -188,8 +188,7 @@ export async function linkProjectOpportunity(
       .values({ projectId, opportunityId, createdBy: actorId })
       .onConflictDoNothing()
       .returning();
-    if (!rows.length)
-      throw new ProjectRelationshipError("This opportunity relationship already exists.");
+    if (!rows.length) throw new ProjectRelationshipError("This deal link already exists.");
     await recordWorkspaceActivity(tx, actorId, "project", projectId, "opportunity_linked", {
       opportunityId: { previous: null, next: opportunityId },
     });

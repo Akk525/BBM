@@ -35,26 +35,22 @@ export function PipelineDirectory({
     )
     .sort((a, b) => (descending ? -1 : 1) * a.title.localeCompare(b.title));
   return (
-    <section className="directory" aria-label="Opportunity pipeline">
+    <section className="directory" aria-label="Deals">
       <div className="directory-toolbar">
         <DirectorySearch
           value={search}
           onChange={setSearch}
-          label="Search opportunities"
-          placeholder="Search opportunities…"
+          label="Search deals"
+          placeholder="Search deals…"
         />
         {children}
-        <DirectorySort
-          label="Sort opportunities"
-          descending={descending}
-          onChange={setDescending}
-        />
+        <DirectorySort label="Sort deals" descending={descending} onChange={setDescending} />
       </div>
       <div className="data-panel">
         {visible.length ? (
-          <ScrollRegion label="Matching opportunities">
+          <ScrollRegion label="Matching deals">
             <table className="data-table directory-table">
-              <caption className="sr-only">Opportunities matching the pipeline filters</caption>
+              <caption className="sr-only">Deals matching the filters</caption>
               <thead>
                 <tr>
                   <th scope="col" aria-sort={descending ? "descending" : "ascending"}>
@@ -63,7 +59,7 @@ export function PipelineDirectory({
                       type="button"
                       onClick={() => setDescending((value) => !value)}
                     >
-                      Opportunity {descending ? <ArrowDownIcon /> : <ArrowUpIcon />}
+                      Deal {descending ? <ArrowDownIcon /> : <ArrowUpIcon />}
                     </button>
                   </th>
                   <th scope="col">Organization</th>
@@ -117,7 +113,7 @@ export function PipelineDirectory({
           </ScrollRegion>
         ) : (
           <EmptyState
-            title="No opportunities match these filters"
+            title="No deals match these filters"
             description="Try another stage, owner, follow-up window or search."
             action={
               <Link className="button button-secondary" href="/deals" onClick={() => setSearch("")}>
@@ -128,7 +124,7 @@ export function PipelineDirectory({
         )}
       </div>
       <div className="directory-footer">
-        <output>{visible.length} opportunities shown</output>
+        <output>{visible.length} deals shown</output>
         <span>Follow-up dates are maintained by members.</span>
       </div>
     </section>

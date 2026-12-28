@@ -126,7 +126,7 @@ export default async function WorkPage({
           <WorkspaceDirectory
             label="Follow-ups"
             defaultSort="3"
-            columns={["Opportunity", "Organization", "Stage", "Due date"]}
+            columns={["Deal", "Organization", "Stage", "Due date"]}
             rows={followups.map((record) => ({
               id: record.id,
               href: `/deals/${record.id}`,
