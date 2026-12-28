@@ -356,6 +356,95 @@ describe("Slice 03 project execution", () => {
     ]);
   });
 
+  describe("audits task edits", () => {
+    const taskAudit = async (taskId: string) =>
+      (await db.select().from(activity).where(eq(activity.subjectId, taskId))).filter(
+        (row) => row.verb !== "created",
+      );
+
+    it("records a status change with its old and new value", async () => {
+      const taskId = await saveTask(admin, taskInput(projectId));
+      await saveTask(contributor, taskInput(projectId, { status: "in_progress" }), taskId);
+      expect(await taskAudit(taskId)).toMatchObject([
+        {
+          actorId: contributor,
+          subjectType: "task",
+          verb: "status_changed",
+          payload: {
+            fields: ["status"],
+            changes: { status: { previous: "todo", next: "in_progress" } },
+          },
+        },
+      ]);
+    });
+
+    it.each([
+      ["title", "Confidential new title"],
+      ["description", "Confidential new description"],
+      ["priority", "high"],
+      ["dueDate", "2026-11-20"],
+    ])("records a changed %s by name, without its value", async (field, value) => {
+      const taskId = await saveTask(admin, taskInput(projectId));
+      await saveTask(contributor, taskInput(projectId, { [field]: value }), taskId);
+      const rows = await taskAudit(taskId);
+      expect(rows).toMatchObject([
+        { actorId: contributor, subjectType: "task", verb: "updated", payload: { changes: {} } },
+      ]);
+      expect(rows[0]?.payload.fields).toEqual([field]);
+      expect(JSON.stringify(rows)).not.toContain(value);
+      expect(JSON.stringify(rows)).not.toContain("Private task");
+    });
+
+    it("records every kind of change made in one edit, and clearing a value", async () => {
+      const taskId = await saveTask(admin, taskInput(projectId, { dueDate: "2026-11-20" }));
+      await saveTask(
+        admin,
+        taskInput(projectId, { status: "blocked", title: "Renamed", assigneeId: contributor }),
+        taskId,
+      );
+      const rows = await taskAudit(taskId);
+      expect(rows.map((row) => row.verb).sort()).toEqual([
+        "ownership_changed",
+        "status_changed",
+        "updated",
+      ]);
+      expect(rows.find((row) => row.verb === "updated")?.payload.fields).toEqual([
+        "title",
+        "dueDate",
+      ]);
+    });
+
+    it("records nothing when an edit changes nothing", async () => {
+      const input = taskInput(projectId, { description: "Same", dueDate: "2026-11-20" });
+      const taskId = await saveTask(admin, input);
+      await saveTask(admin, input, taskId);
+      expect(await taskAudit(taskId)).toEqual([]);
+    });
+
+    it.each([
+      ["status_changed", { status: "blocked" }],
+      ["updated", { title: "Renamed" }],
+    ])("keeps the old task when the %s audit fails", async (verb, change) => {
+      const taskId = await saveTask(admin, taskInput(projectId));
+      const record = audit.recordWorkspaceActivity;
+      const failAudit = vi
+        .spyOn(audit, "recordWorkspaceActivity")
+        .mockImplementation(async (...args) => {
+          if (args[4] === verb) throw new Error("audit failed");
+          return record(...args);
+        });
+      try {
+        await expect(
+          saveTask(admin, taskInput(projectId, change as Record<string, string>), taskId),
+        ).rejects.toThrow("audit failed");
+      } finally {
+        failAudit.mockRestore();
+      }
+      expect(await getTask(admin, taskId)).toMatchObject({ status: "todo", title: "Private task" });
+      expect(await taskAudit(taskId)).toEqual([]);
+    });
+  });
+
   it("publishes and edits reports chronologically, preserving author, reporting date and accountability", async () => {
     const id = await executeProjectCommand(contributor, { ...update, projectId });
     const newer = await executeProjectCommand(lead, {

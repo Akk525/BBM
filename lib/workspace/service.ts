@@ -668,6 +668,17 @@ export async function saveTask(memberId: string, input: unknown, id?: string) {
       old ? "ownership_changed" : "created",
       changes,
     );
+    if (old && old.status !== data.status)
+      await recordWorkspaceActivity(tx, memberId, "task", old.id, "status_changed", {
+        status: { previous: old.status, next: data.status },
+      });
+    if (old) {
+      // Named only: titles and descriptions are private text.
+      const edited = (["title", "description", "priority", "dueDate"] as const).filter(
+        (key) => old[key] !== data[key],
+      );
+      await recordWorkspaceActivity(tx, memberId, "task", old.id, "updated", {}, edited);
+    }
     if (audienceChanged && old.meetingId)
       await recordWorkspaceActivity(
         tx,
