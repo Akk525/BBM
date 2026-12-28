@@ -10,7 +10,10 @@
 - Reports: [Slice 01](slice01-cross-vertical-projects.md), [Slice 02](slice02-project-crm.md),
   [Slice 03](slice03-project-execution.md), [Slice 04](slice04-board-meetings.md),
   [Slice 05](slice05-member-progression.md), [UI overhaul Phase 1](ui-overhaul-phase1.md),
-  [Operational readiness](operational-readiness.md), [Pre-launch](prelaunch-report.md)
+  [Operational readiness](operational-readiness.md), [Pre-launch](prelaunch-report.md),
+  [Closeout and promotion](operational-readiness-closeout.md)
+- [Railway QA checklist](planning/railway-qa-checklist.md) and
+  [operational readiness follow-ups](planning/operational-readiness-follow-ups.md)
 
 ## CS348 Stage 2 submission materials
 

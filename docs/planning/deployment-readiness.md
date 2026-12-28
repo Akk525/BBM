@@ -90,22 +90,43 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA public
   GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO workspace_app;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public
   GRANT USAGE, SELECT ON SEQUENCES TO workspace_app;
--- As workspace_migrator, after the first migration AND after every restore.
-REVOKE UPDATE, DELETE ON TABLE activity FROM workspace_app;
--- Must return false. Check it after each migration and restore, and before bootstrap.
-SELECT has_table_privilege('workspace_app', 'activity', 'UPDATE, DELETE');
 ```
 
-The application never changes or deletes audit entries, so this costs nothing. It stops a mistake or a
-compromised application from rewriting history, including the record that bootstrap was used. The
-owner and superuser can still do so.
+### Audit restriction and preflight
+
+The application only adds audit entries. Its role must not be able to change or delete them, because
+one entry records that bootstrap was used. **The grants above allow it, so this step is always needed:**
+
+1. **Apply.** As `workspace_migrator`, after the first migration and after **every** restore:
+
+   ```sql
+   REVOKE UPDATE, DELETE ON TABLE activity FROM workspace_app;
+   ```
+
+   Restoring into a database prepared with the grants above gives the rights back without a warning.
+2. **Verify.** Run the preflight in a shell in the application's own service, so it checks the role the
+   application really uses:
+
+   ```sh
+   pnpm exec tsx scripts/deployment-preflight.ts
+   ```
+
+3. **`APPROVED` and exit code 0:** continue. **`REFUSED`:** the environment is not approved. Do not
+   bootstrap, share the address or add records. Fix what it names and run it again.
+
+It changes nothing. It checks PostgreSQL 16, `btree_gist`, that the role is not an owner or
+administrator, the audit restriction, and ordinary access to every other table. It does **not** check
+the proxy, the settings or the backups. **Nothing runs it automatically**, and the application does not
+notice a wrong role by itself: [follow-up 2](operational-readiness-follow-ups.md).
+
+The owner and superuser can still change the audit.
 
 ## Settings and secrets
 
 | Setting | Value | Secret |
 | --- | --- | --- |
 | `APP_ORIGIN` | Exact public address. For QA, the Railway-generated one | No |
-| `TRUSTED_PROXY` | QA: `railway`, once the address check below passes. Other hosts: `none` until checked | No |
+| `TRUSTED_PROXY` | Railway QA: `railway`, set **before** the [proxy check](#proxy-check), and kept only if it passes. Any host with no supported value: `none` | No |
 | `DATABASE_URL` | Private address, as the role above | **Yes** |
 | `AUTH_STATE_SECRET` | New value from `openssl rand -hex 32` | **Yes** |
 | `MAINNET_RPC_URL` | Ethereum mainnet endpoint | If it contains a key |
@@ -138,31 +159,41 @@ this branch would need that script, plus:
    `pnpm worktree hosted-auth`.
 2. Take a backup and note the time. Skip only for the empty first install.
 3. For a schema change, rehearse it on a restored copy.
-4. Run `migrate`. Check that it finished, then run the audit privilege check above.
+4. Run `migrate` and check that it finished. **First install:** apply the audit `REVOKE`.
 5. Deploy `workspace`. Wait for `/api/health`, then check that `/api/ready` returns 200.
-6. Check sign-in, Home and one board meeting. Record the commit, time and person.
+6. Run the [preflight](#audit-restriction-and-preflight). Stop unless it says `APPROVED`.
+7. First install, or any change of host or proxy: run the [proxy check](#proxy-check).
+8. Check sign-in, Home and one board meeting. Record the commit, time, person and preflight result.
 
-**First install on any host,** check that its proxy replaces a forged address. Railway's documentation
-implies this but does not state it. **Local tests cannot show it**, because they use our own proxy.
+### Proxy check
 
-1. Send 25 requests within one minute, each with a different forged address:
+This shows whether the host's proxy replaces an address that a visitor forged. Railway's documentation
+implies it does but does not say so. **Local tests cannot show it**, because they use our own proxy.
+Do this with synthetic data, before anyone else has the address.
+
+1. Set `TRUSTED_PROXY=railway` and deploy. **The check means nothing with `none`:** everyone then shares
+   a limit of 60, so all 25 requests succeed whatever the proxy does.
+2. Send 25 requests within one minute, each with a different forged address:
    `for i in $(seq 1 25); do curl -s -o /dev/null -w '%{http_code}\n' -H "X-Real-IP: 192.0.2.$i" https://YOUR-ADDRESS/api/auth/nonce; done`
-2. About 10 must return 200 and the rest 429. If all 25 return 200, forged addresses are believed.
-3. In the database, run
+3. The first 10 must return 200 and the rest 429. If a new minute starts partway, up to 20 can
+   succeed, so run it again. If all 25 return 200, forged addresses are believed.
+4. In the database, run
    `SELECT DISTINCT issued_to_ip FROM auth_nonce WHERE created_at > now() - interval '5 minutes';`
-   It must show your real address and nothing starting with `192.0.2.`.
-4. If either check fails, set `TRUSTED_PROXY=none` and stop.
+   It must show your real address: not `unknown`, and nothing starting with `192.0.2.`.
+5. If either check fails, set `TRUSTED_PROXY=none`, redeploy and stop. That is safe, but all visitors
+   share one limit, so do not invite real people until it is solved.
 
 ## Roll back
 
 - **Application:** redeploy the previous build, if it works with the current schema.
 - **Schema:** there are no down migrations. Prefer a corrective migration.
-- **Damaged data:** restore into a new database, repeat the audit `REVOKE` and its check, then change
-  `DATABASE_URL`. Everything written after the backup is lost, so two owners must agree.
+- **Damaged data:** restore into a new database and apply the audit `REVOKE`. Change `DATABASE_URL`,
+  redeploy, and run the preflight before anyone uses it. Everything written after the backup is lost, so two owners must agree.
 
 ## First administrator
 
-In QA, use a test wallet and one operator. Steps 1 and 4 apply to production.
+The preflight must say `APPROVED` first. In QA, use a test wallet and one operator. Steps 1 and 4 apply
+to production.
 
 1. Two officers agree in writing who it is.
 2. That person opens the site, signs in with their wallet and submits an access request.
@@ -178,7 +209,7 @@ It asks for no private key or seed phrase; never type one. If it refuses, nothin
 **It works once per database.** It refuses if any administrator account exists, even archived, or if the
 audit records an earlier use. Nothing in the application removes either. Two things can still undo it,
 both needing owner access: editing the database directly, or restoring a backup from before bootstrap.
-After such a restore, repeat steps 1 to 6.
+After such a restore, apply the audit `REVOKE`, run the preflight, then repeat steps 1 to 6.
 
 ### If every administrator loses wallet access
 
@@ -206,6 +237,7 @@ There is **no tool for this, on purpose**: a shortcut would let anyone with serv
 - **Independent copy (production):** a weekly encrypted `pg_dump`, stored outside the host and readable
   by both owners. Railway, for example, restores its backups only into the same project.
 - **Production target to agree:** lose at most 24 hours of work, and recover within one day.
+- **After every restore, of any kind:** apply the audit `REVOKE`, then run the preflight.
 - **Test:** restore before any real data, then every semester. Compare row counts, open a meeting and a
   decision, and record who did it and how long it took.
 
@@ -276,12 +308,12 @@ against the wallet, or decide again.
 
 **Approval** marks a decision for you.
 
-**Railway QA**
+**Railway QA** ([checklist](railway-qa-checklist.md))
 
 1. **Approval:** create the project, its spending limit, roles, settings and a synthetic database.
-2. Migrate and deploy. Run the forged-address check, `btree_gist` check and audit privilege check.
+2. Migrate, apply the audit restriction and deploy. Run the preflight and the proxy check.
 3. Run the [real-wallet checklist](wallet-verification.md) with test wallets.
-4. Do a restore test and a timed rollback.
+4. Do a restore test, with the preflight on the restored copy, and a timed rollback.
 5. Rehearse the [board meeting pilot](board-meeting-pilot.md) with synthetic records.
 
 **Organizational production**
@@ -295,9 +327,9 @@ against the wallet, or decide again.
 
 On Railway QA:
 
-- [ ] `btree_gist` and version 16 on the real database
+- [ ] The preflight: version 16, `btree_gist`, restricted role and audit restriction
 - [ ] The proxy replaces a forged `X-Real-IP`
-- [ ] A backup and point-in-time restore, with the audit privilege check afterwards
+- [ ] A backup and point-in-time restore, with the preflight afterwards
 - [ ] `/api/ready` during a real database restart, and recovery without an application restart
 - [ ] Real wallets in real browsers, including Coinbase Wallet on a phone
 - [ ] Actual usage after two weeks

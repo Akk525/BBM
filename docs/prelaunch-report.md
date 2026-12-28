@@ -1,6 +1,7 @@
 # Pre-launch report
 
-Status: **corrected release candidate, awaiting final independent acceptance.** Branch
+Status: **accepted 2026-12-28 for synthetic-only hosted QA** ([closeout](operational-readiness-closeout.md)),
+by the session that wrote it, not a separate reviewer. Branch
 `feat/operational-readiness`, 2026-12-28. Not merged, pushed or deployed. `main` is unchanged at `ac68199`.
 No schema change or migration.
 

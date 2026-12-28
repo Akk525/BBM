@@ -2,6 +2,7 @@
 
 Updated 2026-12-28 on `feat/operational-readiness`. The [MVP](mvp.md) is the V1 scope contract,
 [AGENTS.md](../../AGENTS.md) holds the roadmap, and this page records where each capability stands.
+Operational readiness is [closed](../operational-readiness-closeout.md) and not yet on `main`.
 
 - **Implemented:** the code exists.
 - **Verified:** implemented, and checked by automated tests, with browser checks where a report
