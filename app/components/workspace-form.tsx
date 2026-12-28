@@ -1,6 +1,7 @@
 "use client";
 import { unstable_rethrow } from "next/navigation";
 import { type ReactNode, useActionState, useContext, useEffect, useRef } from "react";
+import { HopDots } from "./blocks";
 import { FormDialogPendingContext } from "./form-state";
 export type FormResult = { error?: string; success?: boolean };
 /**
@@ -67,7 +68,13 @@ export function WorkspaceForm({
         disabled={pending}
         aria-label={pending ? undefined : submitLabel}
       >
-        {pending ? "Saving…" : label}
+        {pending ? (
+          <>
+            <HopDots /> Saving…
+          </>
+        ) : (
+          label
+        )}
       </button>
     </form>
   );

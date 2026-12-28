@@ -105,9 +105,13 @@ describe("navigation built from capabilities", () => {
     expect(activeHref(nav, "/people/positions/x")).toBe("/people");
     expect(activeHref(nav, "/admin/positions")).toBe("/admin/access");
     navigation.path = "/deals";
-    const active = render(administrator).match(/<a[^>]*aria-current="page"[^>]*>/g) ?? [];
-    expect(active).toHaveLength(1);
-    expect(active[0]).toContain('href="/deals"');
+    // One in the sidebar and one in the phone bar; only one of the two is ever on screen.
+    const [sidebar, phone] = render(administrator).split('class="phone-bar"');
+    for (const html of [sidebar, phone]) {
+      const active = html?.match(/<a[^>]*aria-current="page"[^>]*>/g) ?? [];
+      expect(active).toHaveLength(1);
+      expect(active[0]).toContain('href="/deals"');
+    }
   });
 
   it("uses a distinct icon for every primary destination", () => {

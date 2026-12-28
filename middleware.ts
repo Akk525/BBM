@@ -4,7 +4,8 @@ import { contentSecurityPolicy, strictTransportSecurity } from "@/lib/http/secur
 import { type NextRequest, NextResponse } from "next/server";
 
 /** Reachable without a session cookie. Everything else redirects to sign-in. */
-const PUBLIC_PATH = /^\/(api\/auth|login|access-request|api\/health$|api\/ready$)/;
+const PUBLIC_PATH =
+  /^\/(api\/auth|login|access-request|api\/health$|api\/ready$|blocks\/[a-z-]+\.svg$)/;
 
 export function middleware(request: NextRequest) {
   // request.url names the server's own address behind a proxy. This runs outside the Node runtime,

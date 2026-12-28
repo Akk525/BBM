@@ -1,8 +1,8 @@
 import { POST } from "@/app/api/tasks/route";
 import CalendarPage from "@/app/calendar/page";
+import Home from "@/app/home";
 import MeetingPage from "@/app/meetings/[meetingId]/page";
 import MeetingsPage from "@/app/meetings/page";
-import Home from "@/app/page";
 import ProjectPage from "@/app/projects/[projectId]/page";
 import WorkPage from "@/app/work/page";
 import { db } from "@/db/client";

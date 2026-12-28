@@ -1,5 +1,5 @@
 import CalendarPage from "@/app/calendar/page";
-import Home from "@/app/page";
+import Home from "@/app/home";
 import TeamPage from "@/app/teams/[teamId]/page";
 import WorkPage from "@/app/work/page";
 import { publishBoardTask } from "@/lib/meetings/service";

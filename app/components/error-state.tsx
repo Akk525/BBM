@@ -11,10 +11,11 @@ export function DataError({
       <div className="workspace-content">
         <PageHeader title={title} description="The page could not be loaded." />
         <div className="error-state">
-          <h2>Something interrupted the connection</h2>
+          <div className="fallen-blocks" aria-hidden="true" />
+          <h2>A block fell off</h2>
           <p role="alert">
-            We could not load this data. Check your connection or try again when the database is
-            available.
+            We could not load this page. Nothing you saved was lost. Check your connection, then try
+            again.
           </p>
           <div className="dialog-actions">
             <a className="button button-secondary" href={backHref}>

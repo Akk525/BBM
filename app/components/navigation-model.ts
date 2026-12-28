@@ -86,6 +86,25 @@ export function buildNavigation(identity: ShellIdentity): Navigation {
   return { sections, footer };
 }
 
+/** The bottom bar on phones. The menu button still reaches everything else. */
+export function phoneDestinations(identity: ShellIdentity): NavItem[] {
+  return [
+    { ...item("/", "Home", "home"), exact: true },
+    identity.crm ? item("/deals", "Deals", "deals") : item("/work", "My Work", "work"),
+    identity.crm
+      ? item("/organizations", "Partners", "organizations")
+      : item("/people", "People", "people"),
+    item("/projects", "Projects", "projects"),
+    item("/meetings", "Meetings", "meetings"),
+  ];
+}
+
+/** Which colour band a page wears. Unlisted pages use Home's. */
+export function sectionOf(path: string): string {
+  const root = path.split("/")[1] ?? "";
+  return root || "home";
+}
+
 const allItems = (navigation: Navigation) => [
   ...navigation.sections.flatMap((section) => section.items),
   ...navigation.footer,

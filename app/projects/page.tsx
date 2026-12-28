@@ -1,13 +1,21 @@
+import { MilestoneProgress } from "@/app/components/blocks";
 import { Avatar, Badge, PageHeader } from "@/app/components/ui";
 import { WorkspaceDirectory } from "@/app/components/workspace-directory";
 import { ProjectForm } from "@/app/components/workspace-forms";
 import { requirePagePrincipal } from "@/lib/authz/guards";
 import { canCreateProject, getTeamRole } from "@/lib/authz/policy";
 import { date, label } from "@/lib/workspace/presentation";
+import { listMilestoneProgress } from "@/lib/workspace/project-execution";
 import { listProjects, listTeams } from "@/lib/workspace/service";
 export default async function ProjectsPage() {
   const p = await requirePagePrincipal();
-  const [projects, teams] = await Promise.all([listProjects(p.memberId), listTeams(p.memberId)]);
+  const [projects, teams, progress] = await Promise.all([
+    listProjects(p.memberId),
+    listTeams(p.memberId),
+    listMilestoneProgress(p.memberId),
+  ]);
+  const done = (id: string) =>
+    (progress.get(id) ?? []).filter((row) => row.status === "completed").length;
   const createTeams = (
     await Promise.all(
       teams.map(async (team) => ({
@@ -29,7 +37,7 @@ export default async function ProjectsPage() {
         <WorkspaceDirectory
           label="Projects"
           defaultSort="-4"
-          columns={["Project", "Verticals", "Status", "Lead", "Updated"]}
+          columns={["Project", "Verticals", "Status", "Lead", "Updated", "Milestones"]}
           filters={[
             {
               key: "status",
@@ -72,6 +80,7 @@ export default async function ProjectsPage() {
                 <Badge key="status">{label(record.status)}</Badge>,
                 record.leads || "Unassigned",
                 date(record.updatedAt),
+                <MilestoneProgress key="blocks" milestones={progress.get(record.id) ?? []} />,
               ],
               sort: [
                 record.name,
@@ -79,6 +88,7 @@ export default async function ProjectsPage() {
                 record.status,
                 record.leads,
                 record.updatedAt.toISOString(),
+                String(done(record.id)),
               ],
             };
           })}

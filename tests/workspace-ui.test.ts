@@ -1,7 +1,7 @@
 import { TeamAccessTable } from "@/app/admin/access/team-access-table";
+import Home from "@/app/home";
 import OrganizationPage from "@/app/organizations/[organizationId]/page";
 import CrmPage from "@/app/organizations/page";
-import Home from "@/app/page";
 import { db } from "@/db/client";
 import { member, person, team } from "@/db/schema";
 import { setTeamAccess } from "@/lib/authz/team-admin";
@@ -11,6 +11,7 @@ import {
   createOpportunity,
   createOrganization,
 } from "@/lib/crm/service";
+import { finishMeeting, saveBoardMeeting } from "@/lib/meetings/service";
 import { saveEvent, saveProject, saveTask } from "@/lib/workspace/service";
 import { eq } from "drizzle-orm";
 import { createElement } from "react";
@@ -129,6 +130,22 @@ describe("Slice 2 authorized workspace presentation", () => {
     expect(html).not.toContain("Archived synthetic partner");
     expect(html).toContain('aria-label="Active projects: 0"');
     expect(html).not.toContain("Pending decisions");
+  });
+
+  it("stops calling a board meeting next once it has been held", async () => {
+    mocks.principal.mockResolvedValue({ memberId: admin });
+    const id = await saveBoardMeeting(admin, {
+      title: "Synthetic board meeting",
+      heldAt: new Date(Date.now() + 36e5).toISOString(),
+      agenda: "",
+      notes: "",
+      status: "scheduled",
+      minutesUrl: "",
+      minutesSectionUrl: "",
+    });
+    expect(renderToStaticMarkup(await Home())).toContain("Next meeting");
+    await finishMeeting(admin, id);
+    expect(renderToStaticMarkup(await Home())).not.toContain("Next meeting");
   });
 
   it("summarizes authorized work without leaking projects through team membership", async () => {

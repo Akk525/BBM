@@ -1,6 +1,7 @@
 import { runInNewContext } from "node:vm";
 import { ThemeSelector } from "@/app/components/theme-selector";
 import {
+  MOTION_STORAGE_KEY,
   THEME_INIT_SCRIPT,
   THEME_STORAGE_KEY,
   getThemeSnapshot,
@@ -45,6 +46,17 @@ describe("workspace appearance preference", () => {
     state.storage.setItem(THEME_STORAGE_KEY, "system");
     runInNewContext(THEME_INIT_SCRIPT, { document: state.document, localStorage: state.storage });
     expect(state.dataset).toEqual({ themePreference: "system" });
+  });
+
+  it("turns playful animations off before paint only when this device asked for that", () => {
+    for (const [saved, motion] of [
+      ["calm", "calm"],
+      ["anything", undefined],
+    ] as const) {
+      const state = browser({ [MOTION_STORAGE_KEY]: saved });
+      runInNewContext(THEME_INIT_SCRIPT, { document: state.document, localStorage: state.storage });
+      expect(state.dataset.motion).toBe(motion);
+    }
   });
 
   it("still initializes system appearance if storage is unavailable", () => {

@@ -7,13 +7,15 @@ import {
   createContactAction,
   createOpportunityAction,
   createOrganizationAction,
+  followUpAction,
+  setMainContactAction,
   updateContactAction,
   updateOpportunityAction,
   updateOpportunityStageAction,
   updateOrganizationAction,
 } from "@/app/crm-actions";
 import type { externalContact, opportunity, organization } from "@/db/schema";
-import { DEAL_KINDS, DEAL_STAGES } from "@/lib/crm/presentation";
+import { DEAL_KINDS, DEAL_STAGES, INACTIVE_STAGES } from "@/lib/crm/presentation";
 import { label } from "@/lib/workspace/presentation";
 
 type Organization = Pick<
@@ -26,7 +28,15 @@ type Contact = Pick<
 >;
 type Deal = Pick<
   typeof opportunity.$inferSelect,
-  "id" | "title" | "kind" | "stage" | "ownerId" | "nextFollowUp" | "description" | "notes"
+  | "id"
+  | "title"
+  | "kind"
+  | "stage"
+  | "ownerId"
+  | "nextFollowUp"
+  | "nextStep"
+  | "description"
+  | "notes"
 >;
 type Owner = { id: string; displayName: string };
 
@@ -171,6 +181,10 @@ export function NewDealForm({
           <input name="nextFollowUp" type="date" />
         </label>
         <label>
+          Next step (optional)
+          <input name="nextStep" maxLength={200} placeholder="Send the sponsor deck" />
+        </label>
+        <label>
           Description
           <textarea name="description" rows={3} maxLength={4000} />
         </label>
@@ -224,6 +238,10 @@ export function EditDealForm({ record, owners }: { record: Deal; owners: Owner[]
           <input name="nextFollowUp" type="date" defaultValue={record.nextFollowUp ?? ""} />
         </label>
         <label>
+          Next step
+          <input name="nextStep" maxLength={200} defaultValue={record.nextStep} />
+        </label>
+        <label>
           Description
           <textarea
             name="description"
@@ -260,6 +278,87 @@ export function StageForm({ record }: { record: Pick<Deal, "id" | "title" | "sta
       >
         {options(DEAL_STAGES)}
       </select>
+    </WorkspaceForm>
+  );
+}
+
+/** The board's one-click move. It sends only the stage, like the quick edit. */
+export function AdvanceStageForm({ record }: { record: Pick<Deal, "id" | "title" | "stage"> }) {
+  const next = DEAL_STAGES[DEAL_STAGES.indexOf(record.stage) + 1];
+  if (!next || INACTIVE_STAGES.includes(next)) return null;
+  return (
+    <WorkspaceForm
+      action={updateOpportunityStageAction}
+      label={`Move to ${label(next)}`}
+      submitLabel={`Move ${record.title} to ${label(next)}`}
+      className="inline-workspace-form"
+    >
+      <input type="hidden" name="opportunityId" value={record.id} />
+      <input type="hidden" name="stage" value={next} />
+    </WorkspaceForm>
+  );
+}
+
+/** "I followed up": asks only when to do it again. */
+export function FollowUpForm({ record }: { record: Pick<Deal, "id" | "title"> }) {
+  const inDays = (days: number) =>
+    new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+  const choices = [
+    { label: "Tomorrow", value: inDays(1) },
+    { label: "Next week", value: inDays(7) },
+    { label: "In 2 weeks", value: inDays(14) },
+    { label: "In a month", value: inDays(30) },
+    { label: "No more follow-ups", value: "" },
+  ];
+  return (
+    <FormDialog
+      title="Followed up"
+      trigger="Followed up"
+      triggerLabel={`Followed up on ${record.title}`}
+      description={`Nice. When should ${record.title} come back?`}
+    >
+      <WorkspaceForm action={followUpAction} label="Save follow-up">
+        <input type="hidden" name="opportunityId" value={record.id} />
+        <div className="choice-list" role="radiogroup" aria-label="Follow up again">
+          {choices.map((choice) => (
+            <label key={choice.label}>
+              <input
+                type="radio"
+                name="nextFollowUp"
+                value={choice.value}
+                defaultChecked={choice.label === "Next week"}
+              />
+              {choice.label}
+            </label>
+          ))}
+        </div>
+      </WorkspaceForm>
+    </FormDialog>
+  );
+}
+
+export function MainContactForm({
+  organizationId,
+  contact,
+  isMain,
+}: {
+  organizationId: string;
+  contact: Pick<Contact, "personId" | "displayName">;
+  isMain: boolean;
+}) {
+  return (
+    <WorkspaceForm
+      action={setMainContactAction}
+      label={isMain ? "Remove as main contact" : "Make main contact"}
+      submitLabel={
+        isMain
+          ? `Remove ${contact.displayName} as main contact`
+          : `Make ${contact.displayName} the main contact`
+      }
+      className="inline-workspace-form"
+    >
+      <input type="hidden" name="organizationId" value={organizationId} />
+      <input type="hidden" name="contactId" value={isMain ? "" : contact.personId} />
     </WorkspaceForm>
   );
 }

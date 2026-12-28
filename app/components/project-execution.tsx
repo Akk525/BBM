@@ -4,6 +4,7 @@ import { date, label, timestamp } from "@/lib/workspace/presentation";
 import type { ProjectExecution } from "@/lib/workspace/project-execution";
 import type { ProjectExecutionCommand } from "@/lib/workspace/project-execution-validation";
 import type { ReactNode } from "react";
+import { BlockChain } from "./blocks";
 import { FormDialog } from "./form-dialog";
 import { Badge } from "./ui";
 import { WorkspaceForm } from "./workspace-form";
@@ -141,6 +142,13 @@ function MilestoneRow({
   canMoveUp?: boolean;
   canMoveDown?: boolean;
 }) {
+  const readyToFinish =
+    canManage &&
+    !record.archivedAt &&
+    record.statuses.includes("completed") &&
+    record.status !== "completed" &&
+    record.tasks.length > 0 &&
+    record.tasks.every((task) => task.status === "done");
   const linkedIds = new Set(record.tasks.map((task) => task.id));
   const unlinked = taskChoices.filter((task) => !linkedIds.has(task.id));
   const dates = [
@@ -170,6 +178,22 @@ function MilestoneRow({
       ) : (
         <p className="relationship-empty">No active linked tasks.</p>
       )}
+      {readyToFinish ? (
+        <div className="milestone-ready">
+          <p>Every task here is done.</p>
+          <ExecutionForm
+            projectId={record.projectId}
+            operation="edit_milestone"
+            record={record}
+            label="Add the block"
+          >
+            <input type="hidden" name="title" value={record.title} />
+            <input type="hidden" name="description" value={record.description ?? ""} />
+            <input type="hidden" name="targetDate" value={record.targetDate ?? ""} />
+            <input type="hidden" name="status" value="completed" />
+          </ExecutionForm>
+        </div>
+      ) : null}
       {canManage && !record.archivedAt ? (
         <div className="project-execution-actions">
           <MilestoneForm projectId={record.projectId} record={record} />
@@ -349,12 +373,29 @@ export function ProjectExecutionSections({
   const { canManage, canPublish, milestones, updates, outcomes, taskChoices } = data;
   const active = milestones.filter((item) => !item.archivedAt);
   const archived = milestones.filter((item) => item.archivedAt);
+  const counted = active.filter((item) => item.status !== "cancelled");
+  const built = counted.filter((item) => item.status === "completed").length;
   return (
     <>
       <RecordSection
         title="Milestones"
         action={canManage ? <MilestoneForm projectId={projectId} /> : undefined}
       >
+        {counted.length ? (
+          <div className="milestone-chain">
+            <BlockChain total={counted.length} filled={built} />
+            <p>
+              <strong>
+                {built === counted.length ? "Shipped" : `${built} of ${counted.length} built`}
+              </strong>
+              <span>
+                {built === counted.length
+                  ? "Every milestone is done."
+                  : `Next: ${counted.find((item) => item.status !== "completed")?.title}`}
+              </span>
+            </p>
+          </div>
+        ) : null}
         {active.length ? (
           <ul className="relationship-records project-execution-records">
             {active.map((record, index) => (

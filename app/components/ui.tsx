@@ -12,6 +12,8 @@ import {
 } from "@radix-ui/react-icons";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { PixelBadge } from "./blocks";
+import { LoadingScreen } from "./loading-screen";
 export function PageHeader({
   title,
   description,
@@ -91,19 +93,9 @@ export function Badge({
     </span>
   );
 }
+/** Kept as the shared name for a person, organization or project mark. */
 export function Avatar({ name }: { name: string }) {
-  const color =
-    [...name.toLowerCase()].reduce((sum, char) => sum + (char.codePointAt(0) ?? 0), 0) % 5;
-  return (
-    <span className="avatar" data-color={color} aria-hidden="true">
-      {name
-        .trim()
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((word) => word[0])
-        .join("") || "?"}
-    </span>
-  );
+  return <PixelBadge name={name} />;
 }
 export function EmptyState({
   title,
@@ -173,19 +165,7 @@ export function Stat({ label, value, hint }: { label: string; value: number; hin
   );
 }
 export function TableSkeleton() {
-  return (
-    <div className="workspace-content" aria-busy="true" aria-label="Loading records">
-      <div className="skeleton skeleton-title" />
-      <div className="skeleton skeleton-subtitle" />
-      <div className="skeleton skeleton-toolbar" />
-      <div className="table-skeleton">
-        {[1, 2, 3, 4, 5].map((row) => (
-          <div className="skeleton skeleton-row" key={row} />
-        ))}
-      </div>
-      <output className="sr-only">Loading records…</output>
-    </div>
-  );
+  return <LoadingScreen />;
 }
 
 export function ScrollRegion({ label, children }: { label: string; children: ReactNode }) {

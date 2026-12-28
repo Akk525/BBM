@@ -1,8 +1,8 @@
 import DealPage from "@/app/deals/[opportunityId]/page";
 import DealsPage from "@/app/deals/page";
+import Home from "@/app/home";
 import OrganizationPage from "@/app/organizations/[organizationId]/page";
 import OrganizationsPage from "@/app/organizations/page";
-import Home from "@/app/page";
 import { db } from "@/db/client";
 import { member, person, team } from "@/db/schema";
 import { setTeamAccess } from "@/lib/authz/team-admin";

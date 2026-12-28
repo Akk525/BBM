@@ -1,12 +1,15 @@
 import { ActivityTimeline } from "@/app/components/activity-timeline";
+import { StageBlocks } from "@/app/components/blocks";
 import { Email, Owner, Website } from "@/app/components/crm-cells";
 import {
   ArchiveForm,
   ContactForm,
+  MainContactForm,
   NewDealForm,
   OrganizationForm,
 } from "@/app/components/crm-forms";
 import { MoreActions } from "@/app/components/more-actions";
+import { NextStep } from "@/app/components/next-step";
 import { CrmRelatedProjects } from "@/app/components/project-relationships";
 import { Avatar, Badge, DueDate } from "@/app/components/ui";
 import { RecordSection, WorkspaceRecord } from "@/app/components/workspace-record";
@@ -67,6 +70,8 @@ export default async function OrganizationPage({
   const followUps = activeDeals
     .filter((entry) => entry.nextFollowUp && !INACTIVE_STAGES.includes(entry.stage))
     .sort((a, b) => (a.nextFollowUp ?? "").localeCompare(b.nextFollowUp ?? ""));
+  const soonest = followUps[0];
+  const mainContact = activeContacts.find((entry) => entry.personId === organization.mainContactId);
   const names = new Map([
     ...contacts.map((entry) => [entry.personId, entry.displayName] as const),
     ...deals.map((entry) => [entry.id, entry.title] as const),
@@ -92,7 +97,7 @@ export default async function OrganizationPage({
             {ownerName(entry.ownerId) ?? "Unassigned"} · {label(entry.kind)}
           </small>
         </span>
-        <Badge>{label(entry.stage)}</Badge>
+        <StageBlocks stage={entry.stage} />
         <DueDate
           value={entry.nextFollowUp}
           complete={Boolean(entry.archivedAt) || INACTIVE_STAGES.includes(entry.stage)}
@@ -145,6 +150,20 @@ export default async function OrganizationPage({
     >
       {tab === "overview" ? (
         <>
+          {soonest ? (
+            <NextStep deal={soonest} closed={archived} editable={editable} showDeal />
+          ) : null}
+          {mainContact ? (
+            <section className="main-contact" aria-label="Main contact">
+              <Avatar name={mainContact.displayName} />
+              <div>
+                <small>Main contact</small>
+                <strong>{mainContact.displayName}</strong>
+                {mainContact.title ? <span>{mainContact.title}</span> : null}
+              </div>
+              {mainContact.email ? <Email value={mainContact.email} /> : null}
+            </section>
+          ) : null}
           <RecordSection title="About">
             <p className="relationship-description long-text">
               {organization.description || "No description yet."}
@@ -178,7 +197,12 @@ export default async function OrganizationPage({
                 <li className="relationship-contact" key={contact.personId}>
                   <Avatar name={contact.displayName} />
                   <div className="relationship-contact-copy">
-                    <strong>{contact.displayName}</strong>
+                    <strong>
+                      {contact.displayName}{" "}
+                      {contact.personId === organization.mainContactId ? (
+                        <Badge tone="accent">Main contact</Badge>
+                      ) : null}
+                    </strong>
                     {contact.title ? <small>{contact.title}</small> : null}
                     {contact.email ? <Email value={contact.email} /> : null}
                     {contact.notes ? <p className="long-text">{contact.notes}</p> : null}
@@ -187,6 +211,11 @@ export default async function OrganizationPage({
                     <div className="row-actions">
                       <ContactForm record={contact} />
                       <MoreActions label={`More actions for ${contact.displayName}`}>
+                        <MainContactForm
+                          organizationId={organization.id}
+                          contact={contact}
+                          isMain={contact.personId === organization.mainContactId}
+                        />
                         <ArchiveForm
                           kind="contact"
                           id={contact.personId}

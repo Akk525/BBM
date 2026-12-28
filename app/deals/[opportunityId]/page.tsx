@@ -1,6 +1,7 @@
 import { ActivityTimeline } from "@/app/components/activity-timeline";
 import { Owner } from "@/app/components/crm-cells";
 import { ArchiveForm, EditDealForm, StageForm } from "@/app/components/crm-forms";
+import { NextStep } from "@/app/components/next-step";
 import { CrmRelatedProjects } from "@/app/components/project-relationships";
 import { Badge, DueDate } from "@/app/components/ui";
 import { RecordSection, WorkspaceRecord } from "@/app/components/workspace-record";
@@ -98,6 +99,11 @@ export default async function DealPage({
         </RecordSection>
       ) : (
         <>
+          <NextStep
+            deal={deal}
+            closed={archived || INACTIVE_STAGES.includes(deal.stage)}
+            editable={editable}
+          />
           <RecordSection title="Description">
             <p className="relationship-description long-text">
               {deal.description || "No description yet."}

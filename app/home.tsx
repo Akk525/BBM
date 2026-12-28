@@ -1,29 +1,35 @@
 import { db } from "@/db/client";
-import { accessRequest, team, teamMembership } from "@/db/schema";
+import { accessRequest, member, team, teamMembership } from "@/db/schema";
 import { requirePagePrincipal } from "@/lib/authz/guards";
 import { authorizeCrm, canManageMembers } from "@/lib/authz/policy";
 import { listTeamAccess } from "@/lib/authz/team-admin";
 import { listOrganizations, listPipeline } from "@/lib/crm/service";
 import { listAssignedTasks } from "@/lib/tasks/service";
+import { finishedThisWeek } from "@/lib/workspace/momentum";
 import { taskHref } from "@/lib/workspace/presentation";
 import { listDocuments, listEvents, listMeetings, listProjects } from "@/lib/workspace/service";
-import {
-  ArrowRightIcon,
-  BackpackIcon,
-  CalendarIcon,
-  CheckCircledIcon,
-  CubeIcon,
-  PersonIcon,
-} from "@radix-ui/react-icons";
+import { ArrowRightIcon } from "@radix-ui/react-icons";
 import { count, eq } from "drizzle-orm";
 import Link from "next/link";
-import { Avatar, Badge, PageHeader } from "./components/ui";
+import { BlockChain } from "./components/blocks";
+import { FollowUpForm, NewDealForm } from "./components/crm-forms";
+import { Avatar, Badge } from "./components/ui";
+import { TaskForm, TaskStatus } from "./components/workspace-forms";
 
 function shortDate(value: string | Date) {
   return new Date(
     typeof value === "string" && value.length === 10 ? `${value}T00:00:00Z` : value,
   ).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 }
+const longDate = (value: Date) =>
+  value.toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+const when = (value: Date) =>
+  `${longDate(value)}, ${value.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "UTC" })} UTC`;
 function overdueReason(date: string | null, today: string, subject = "Follow-up") {
   const days = Math.max(1, Math.floor((Date.parse(today) - Date.parse(date ?? today)) / 86400000));
   return `${subject} overdue (${days} ${days === 1 ? "day" : "days"})`;
@@ -31,7 +37,10 @@ function overdueReason(date: string | null, today: string, subject = "Follow-up"
 
 export default async function Home() {
   const principal = await requirePagePrincipal();
-  const hasCrmAccess = await authorizeCrm(principal.memberId, "read");
+  const [hasCrmAccess, canWriteCrm] = await Promise.all([
+    authorizeCrm(principal.memberId, "read"),
+    authorizeCrm(principal.memberId, "write"),
+  ]);
   const isAdmin = canManageMembers(principal);
   const [
     memberships,
@@ -45,6 +54,8 @@ export default async function Home() {
     events,
     meetings,
     documents,
+    finished,
+    [me],
   ] = await Promise.all([
     db
       .select({
@@ -69,37 +80,59 @@ export default async function Home() {
     listEvents(principal.memberId),
     listMeetings(principal.memberId),
     listDocuments(principal.memberId),
+    finishedThisWeek(principal.memberId),
+    db
+      .select({ name: member.displayName })
+      .from(member)
+      .where(eq(member.personId, principal.memberId)),
   ]);
+  const createProjects = projects.filter((record) => record.canEditTasks && record.role);
   const refreshed = new Date();
   const today = refreshed.toISOString().slice(0, 10);
   const weekEnd = new Date(`${today}T00:00:00Z`);
   weekEnd.setUTCDate(weekEnd.getUTCDate() + 7);
   const inWeek = (date: Date) => date >= new Date(`${today}T00:00:00Z`) && date <= weekEnd;
   const openTasks = tasks.filter((task) => task.status !== "done");
-  const overdueTasks = openTasks.filter((task) => task.dueDate && task.dueDate < today);
   const nextEvents = events.filter(({ record }) => inWeek(record.startsAt));
-  const attention = [
-    ...overdueTasks.map((task) => ({
-      id: `task-${task.id}`,
-      href: taskHref(task),
-      title: task.title,
-      context: `${task.projectName ?? task.teamName} · ${task.assigneeName ?? "Unassigned"}`,
-      reason: overdueReason(task.dueDate, today, "Task"),
-      date: task.dueDate ?? today,
-      kind: "task",
-    })),
-    ...overdue.map((item) => ({
-      id: `relationship-${item.id}`,
-      href: `/deals/${item.id}`,
-      title: item.title,
-      context: `${item.organizationName} · ${item.ownerName ?? "Unassigned"}`,
-      reason: overdueReason(item.nextFollowUp, today),
-      date: item.nextFollowUp ?? today,
-      kind: "relationship",
-    })),
-  ]
-    .sort((a, b) => a.date.localeCompare(b.date))
-    .slice(0, 4);
+  // "Needs you" is your own work. Other people's follow-ups stay one click away in the counts.
+  const due = (date: string | null) => date !== null && date <= weekEnd.toISOString().slice(0, 10);
+  const todo = [
+    ...openTasks
+      .filter((task) => due(task.dueDate))
+      .map((task) => ({
+        id: `task-${task.id}`,
+        href: taskHref(task),
+        title: task.title,
+        badge: task.projectName ?? task.teamName,
+        context: `Task in ${task.projectName ?? task.teamName}`,
+        date: task.dueDate ?? today,
+        overdue: overdueReason(task.dueDate, today, "Task"),
+        action: task.canEdit ? <TaskStatus id={task.id} status={task.status} /> : null,
+      })),
+    ...[...overdue, ...upcoming]
+      .filter((item) => !item.ownerId || item.ownerId === principal.memberId)
+      .map((item) => ({
+        id: `relationship-${item.id}`,
+        href: `/deals/${item.id}`,
+        title: item.title,
+        badge: item.organizationName,
+        context: [item.organizationName, item.nextStep, item.ownerName ?? "No owner yet"]
+          .filter(Boolean)
+          .join(" · "),
+        date: item.nextFollowUp ?? today,
+        overdue: overdueReason(item.nextFollowUp, today),
+        action: canWriteCrm ? <FollowUpForm record={item} /> : null,
+      })),
+  ].sort((a, b) => a.date.localeCompare(b.date));
+  const groups = [
+    { id: "attention", name: "Overdue", items: todo.filter((item) => item.date < today) },
+    { id: "today", name: "Today", items: todo.filter((item) => item.date === today) },
+    { id: "upcoming", name: "This week", items: todo.filter((item) => item.date > today) },
+  ].filter((group) => group.items.length);
+  const total = finished + todo.length;
+  // At most eight blocks. A long week keeps the proportion, and the sentence keeps the real count.
+  const blocks = Math.min(total, 8);
+  const filled = total > 8 ? Math.floor((finished / total) * 8) : finished;
   const recent = [
     ...organizations.map((record) => ({
       id: `relationship-${record.id}`,
@@ -132,7 +165,7 @@ export default async function Home() {
     ...memberships.map((record) => ({
       id: `team-${record.id}`,
       title: record.name,
-      context: `Team joined · Current role: ${record.role}`,
+      context: `Vertical joined · Current role: ${record.role}`,
       date: record.joinedAt,
       href: `/teams/${record.id}`,
     })),
@@ -140,260 +173,206 @@ export default async function Home() {
     .sort((a, b) => b.date.getTime() - a.date.getTime())
     .slice(0, 5);
   const schedule = [
-    ...nextEvents.map(({ record, teamName }) => ({
-      id: `event-${record.id}`,
-      title: record.title,
-      context: `${teamName} · Event · ${record.startsAt.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "UTC" })} UTC`,
-      date: record.startsAt.toISOString(),
-      href: `/calendar/${record.id}`,
-      kind: "event",
-    })),
-    ...meetings
-      .filter(({ record }) => inWeek(record.heldAt))
+    ...events
+      .filter(({ record }) => record.startsAt >= refreshed)
       .map(({ record, teamName }) => ({
-        id: `meeting-${record.id}`,
+        id: record.id,
+        kind: "Event",
         title: record.title,
-        context: `${teamName} · Meeting · ${record.heldAt.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "UTC" })} UTC`,
-        date: record.heldAt.toISOString(),
+        team: teamName,
+        at: record.startsAt,
+        href: `/calendar/${record.id}`,
+      })),
+    ...meetings
+      .filter(
+        ({ record }) =>
+          record.heldAt >= refreshed && !["cancelled", "held"].includes(record.status ?? ""),
+      )
+      .map(({ record, teamName }) => ({
+        id: record.id,
+        kind: "Meeting",
+        title: record.title,
+        team: teamName ?? "Board",
+        at: record.heldAt,
         href: `/meetings/${record.id}`,
-        kind: "meeting",
       })),
-    ...openTasks
-      .filter((task) => task.dueDate && inWeek(new Date(`${task.dueDate}T00:00:00Z`)))
-      .map((task) => ({
-        id: `task-${task.id}`,
-        title: task.title,
-        context: `${task.projectName ?? task.teamName} · Task due`,
-        date: task.dueDate ?? today,
-        href: taskHref(task),
-        kind: "task",
-      })),
-    ...upcoming.map((item) => ({
-      id: `followup-${item.id}`,
-      title: item.title,
-      context: `${item.organizationName} · ${item.ownerName ?? "Unassigned"} · Follow-up`,
-      date: item.nextFollowUp ?? today,
-      href: `/deals/${item.id}`,
-      kind: "relationship",
-    })),
-  ]
-    .sort((a, b) => a.date.localeCompare(b.date))
-    .slice(0, 5);
+  ].sort((x, y) => x.at.getTime() - y.at.getTime());
+  const nextMeeting = schedule.find((item) => item.kind === "Meeting");
+  const comingUp = schedule.filter((item) => item !== nextMeeting && inWeek(item.at)).slice(0, 4);
   const metrics = [
     {
       label: "Active projects",
       value: projects.filter((project) => project.status === "active").length,
-      hint: "Across your project scope",
       href: "/projects?status=active",
-      Icon: BackpackIcon,
     },
     {
       label: "Open tasks",
       value: openTasks.length,
-      hint: overdueTasks.length ? `${overdueTasks.length} overdue` : "Assigned to you",
       href: "/work",
-      Icon: CheckCircledIcon,
-      warning: overdueTasks.length > 0,
     },
     {
       label: "Upcoming events",
       value: nextEvents.length,
-      hint: "Next 7 days",
       href: "/calendar",
-      Icon: CalendarIcon,
     },
     hasCrmAccess
       ? {
           label: "Active organizations",
           value: organizations.length,
-          hint: "Partners on record",
           href: "/organizations",
-          Icon: CubeIcon,
         }
       : {
           label: "Your teams",
           value: memberships.length,
-          hint: "Current team assignments",
           href: "/teams",
-          Icon: PersonIcon,
+        },
+    ...(hasCrmAccess
+      ? [
+          {
+            label: "Overdue follow-ups",
+            value: overdue.length,
+            href: "/deals?view=overdue",
+          },
+          {
+            label: "Upcoming follow-ups",
+            value: upcoming.length,
+            href: "/deals?view=next7",
+          },
+        ]
+      : []),
+    administration
+      ? { label: "Active members", value: administration.members.length, href: "/admin/access" }
+      : {
+          label: "Lead assignments",
+          value: memberships.filter((entry) => entry.role === "lead").length,
+          href: "/settings",
         },
   ];
   return (
     <main className="workspace-shell overview-page">
       <div className="workspace-content">
-        <div className="overview-heading">
-          <PageHeader
-            title="Overview"
-            description="The work, people and momentum across your workspace."
-          />
-          <span className="overview-refreshed">
-            Last refreshed{" "}
-            <time dateTime={refreshed.toISOString()}>
-              {refreshed.toLocaleString("en-US", {
-                month: "short",
-                day: "numeric",
-                hour: "numeric",
-                minute: "2-digit",
-                timeZone: "UTC",
-              })}{" "}
-              UTC
-            </time>
-          </span>
-        </div>
-        <div className="overview-metrics">
-          {metrics.map(({ Icon, ...metric }) => (
+        <header className="page-heading home-heading">
+          <div className="page-heading-copy">
+            <p>
+              <time dateTime={refreshed.toISOString()}>{longDate(refreshed)}</time>
+            </p>
+            <h1>
+              {todo.length
+                ? `${todo.length} ${todo.length === 1 ? "thing needs" : "things need"} you`
+                : "Nothing needs you"}
+            </h1>
+            <p>
+              {total
+                ? `${finished} of ${total} finished this week. Each one adds a block.`
+                : "Nothing is due this week. Enjoy the quiet."}
+            </p>
+          </div>
+          {blocks ? <BlockChain total={blocks} filled={filled} /> : null}
+          <Link className="home-settings" href="/settings" aria-label="Settings">
+            <Avatar name={me?.name ?? "You"} />
+          </Link>
+        </header>
+        <nav className="home-counts" aria-label="At a glance">
+          {metrics.map((metric) => (
             <Link
               key={metric.label}
-              className="overview-metric"
               href={metric.href}
               aria-label={`${metric.label}: ${metric.value}`}
-              data-tone={metric.warning ? "warning" : undefined}
             >
-              <div className="overview-metric-label">
-                <span>{metric.label}</span>
-                <Icon aria-hidden="true" />
-              </div>
-              <strong>{metric.value}</strong>
-              <small>{metric.hint}</small>
+              <strong>{metric.value}</strong> {metric.label.toLowerCase()}
             </Link>
           ))}
-        </div>
-        <div className="overview-context">
-          {hasCrmAccess ? (
-            <>
-              <Link
-                href="/deals?view=overdue"
-                aria-label={`Overdue follow-ups: ${overdue.length}`}
-                data-urgent={overdue.length > 0 || undefined}
-              >
-                <span className="context-dot" aria-hidden="true" />
-                {overdue.length} overdue follow-ups
-              </Link>
-              <Link href="/deals?view=next7" aria-label={`Upcoming follow-ups: ${upcoming.length}`}>
-                {upcoming.length} upcoming follow-ups <ArrowRightIcon aria-hidden="true" />
-              </Link>
-            </>
-          ) : null}
-          {administration ? (
-            <Link
-              href="/admin/access"
-              aria-label={`Active members: ${administration.members.length}`}
-            >
-              <PersonIcon aria-hidden="true" />
-              {administration.members.length} active members
-            </Link>
-          ) : (
-            <Link
-              href="/settings"
-              aria-label={`Lead assignments: ${memberships.filter((entry) => entry.role === "lead").length}`}
-            >
-              <PersonIcon aria-hidden="true" />
-              {memberships.filter((entry) => entry.role === "lead").length} lead assignments
-            </Link>
-          )}
-        </div>
-        <div className="overview-columns">
-          <div className="overview-primary">
-            <section className="overview-panel" aria-labelledby="attention-heading">
-              <div className="panel-heading">
-                <h2 id="attention-heading">Needs attention</h2>
-                <Link href={overdueTasks.length || !hasCrmAccess ? "/work" : "/deals?view=overdue"}>
-                  {overdueTasks.length || !hasCrmAccess ? "My work" : "Follow-ups"}{" "}
-                  <ArrowRightIcon aria-hidden="true" />
-                </Link>
+        </nav>
+        <div className="home-columns">
+          <div className="home-todo">
+            {createProjects.length || organizations.length ? (
+              <div className="page-actions">
+                {createProjects.length ? (
+                  <TaskForm projects={createProjects} assigneeId={principal.memberId} />
+                ) : null}
+                {canWriteCrm && organizations.length ? (
+                  <NewDealForm organizations={organizations} />
+                ) : null}
               </div>
-              {attention.length ? (
+            ) : null}
+            {groups.map((group) => (
+              <section key={group.id} aria-labelledby={`${group.id}-heading`}>
+                <h2 id={`${group.id}-heading`}>{group.name}</h2>
+                <ul className="todo-list">
+                  {group.items.map((item) => (
+                    <li key={item.id}>
+                      <Avatar name={item.badge} />
+                      <span className="todo-copy">
+                        <Link href={item.href}>{item.title}</Link>
+                        <small>{item.context}</small>
+                      </span>
+                      <time dateTime={item.date}>
+                        {group.id === "attention"
+                          ? item.overdue
+                          : group.id === "today"
+                            ? "Today"
+                            : shortDate(item.date)}
+                      </time>
+                      {item.action ?? (
+                        <Link className="button button-secondary" href={item.href}>
+                          Open
+                        </Link>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+            {todo.length ? null : (
+              <div className="home-clear">
+                <p>{finished ? "Chain complete" : "All clear"}</p>
+                <small>
+                  {finished
+                    ? "Everything due this week is done."
+                    : "Tasks and follow-ups that are due soon appear here."}
+                </small>
+              </div>
+            )}
+            {(pendingRows[0]?.total ?? 0) > 0 ? (
+              <p className="panel-footnote">
+                <Link href="/admin/requests">
+                  {pendingRows[0]?.total} access{" "}
+                  {pendingRows[0]?.total === 1 ? "request" : "requests"} awaiting administrator
+                  review
+                </Link>
+              </p>
+            ) : null}
+          </div>
+          <aside className="home-side">
+            {nextMeeting ? (
+              <Link className="next-meeting" href={nextMeeting.href}>
+                <small>Next meeting</small>
+                <strong>{nextMeeting.title}</strong>
+                <time dateTime={nextMeeting.at.toISOString()}>{when(nextMeeting.at)}</time>
+              </Link>
+            ) : null}
+            {comingUp.length ? (
+              <section className="overview-panel" aria-labelledby="schedule-heading">
+                <div className="panel-heading">
+                  <h2 id="schedule-heading">Coming up</h2>
+                  <Link href="/calendar">Calendar</Link>
+                </div>
                 <ul className="overview-records">
-                  {attention.map((item) => (
+                  {comingUp.map((item) => (
                     <li key={item.id}>
                       <Link href={item.href}>
-                        <span className="record-icon">
-                          {item.kind === "task" ? (
-                            <CheckCircledIcon aria-hidden="true" />
-                          ) : (
-                            <CubeIcon aria-hidden="true" />
-                          )}
-                        </span>
                         <span className="overview-record-copy">
                           <strong>{item.title}</strong>
-                          <small>{item.context}</small>
-                          <small className="attention-reason">{item.reason}</small>
+                          <small>
+                            {item.team} · {when(item.at)}
+                          </small>
                         </span>
-                        <time className="followup-overdue" dateTime={item.date}>
-                          {shortDate(item.date)}
-                        </time>
                       </Link>
                     </li>
                   ))}
                 </ul>
-              ) : (
-                <div className="overview-empty">
-                  <span className="record-icon">
-                    <CheckCircledIcon aria-hidden="true" />
-                  </span>
-                  <h3>Nothing overdue in your workspace</h3>
-                  <p>Assigned tasks and deal follow-ups that need attention appear here.</p>
-                </div>
-              )}
-              {(pendingRows[0]?.total ?? 0) > 0 ? (
-                <p className="panel-footnote">
-                  <Link href="/admin/requests">
-                    {pendingRows[0]?.total} access{" "}
-                    {pendingRows[0]?.total === 1 ? "request" : "requests"} awaiting administrator
-                    review
-                  </Link>
-                </p>
-              ) : null}
-            </section>
-            <section
-              className="overview-panel overview-upcoming"
-              aria-labelledby="upcoming-heading"
-            >
-              <div className="panel-heading">
-                <h2 id="upcoming-heading">Upcoming</h2>
-                <Link
-                  href={
-                    schedule.some((item) => item.kind !== "relationship") || !hasCrmAccess
-                      ? "/calendar"
-                      : "/deals?view=next7"
-                  }
-                >
-                  {schedule.some((item) => item.kind !== "relationship") || !hasCrmAccess
-                    ? "Calendar"
-                    : "Follow-ups"}{" "}
-                  <ArrowRightIcon aria-hidden="true" />
-                </Link>
-              </div>
-              {schedule.length ? (
-                <ul className="overview-records">
-                  {schedule.map((item) => (
-                    <li key={item.id}>
-                      <Link href={item.href} data-kind={item.kind}>
-                        <span className="record-icon">
-                          {item.kind === "task" ? (
-                            <CheckCircledIcon aria-hidden="true" />
-                          ) : (
-                            <CalendarIcon aria-hidden="true" />
-                          )}
-                        </span>
-                        <span className="overview-record-copy">
-                          <strong>{item.title}</strong>
-                          <small>{item.context}</small>
-                        </span>
-                        <time dateTime={item.date}>{shortDate(item.date)}</time>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <div className="overview-empty">
-                  <h3>A little room in the schedule</h3>
-                  <p>No events, meetings, assigned deadlines or follow-ups in the next 7 days.</p>
-                </div>
-              )}
-            </section>
-          </div>
-          <div className="overview-secondary">
+              </section>
+            ) : null}
             <section className="overview-panel" aria-labelledby="recent-heading">
               <div className="panel-heading">
                 <h2 id="recent-heading">Recent updates</h2>
@@ -454,9 +433,9 @@ export default async function Home() {
                 )}
               </section>
             ) : null}
-          </div>
+          </aside>
         </div>
-        <p className="overview-note">Only records you can access are included.</p>
+        <p className="overview-note">Only records you can access are included. Times are in UTC.</p>
       </div>
     </main>
   );

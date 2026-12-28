@@ -1,5 +1,7 @@
 "use client";
-import { ThemeSelector } from "@/app/components/theme-selector";
+import { HopDots } from "@/app/components/blocks";
+import { Door, DoorSteps } from "@/app/components/door";
+import { Opening } from "@/app/components/opening";
 
 import * as Dialog from "@radix-ui/react-dialog";
 import { ArrowRightIcon, Cross2Icon } from "@radix-ui/react-icons";
@@ -19,7 +21,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   rate_limited: "Too many sign-in attempts. Wait a minute and try again.",
 };
 
-type Stage = "ready" | "connecting" | "signing" | "verifying" | "no_member";
+type Stage = "ready" | "connecting" | "signing" | "verifying" | "opening" | "no_member";
 
 export function LoginExperience({
   destination,
@@ -72,6 +74,7 @@ export function LoginExperience({
         body: JSON.stringify({ message, signature }),
       });
       if (response.status === 204) {
+        setStage("opening");
         window.location.assign(destination);
         return;
       }
@@ -98,6 +101,7 @@ export function LoginExperience({
         const result = (await response.json()) as { message?: string };
         throw new Error(result.message ?? "Local sign-in is unavailable.");
       }
+      setStage("opening");
       window.location.assign(destination);
     } catch (caught) {
       setStage("ready");
@@ -113,105 +117,97 @@ export function LoginExperience({
         ? "Check your wallet"
         : stage === "verifying"
           ? "Verifying signature"
-          : "Connect wallet";
+          : "Connect wallet to sign in";
+
+  if (stage === "opening") return <Opening />;
 
   return (
-    <main className="login-shell">
-      <section className="login-context" aria-labelledby="login-context-title">
-        <div className="public-header">
-          <p className="wordmark">BoilerBlockchain</p>
-          <ThemeSelector />
-        </div>
-        <div className="context-copy">
-          <h1 id="login-context-title">The work stays connected.</h1>
-          <p>Manage team access and keep partner relationships organized.</p>
-        </div>
-        <p className="context-footnote">
-          Signing proves wallet ownership. It does not create a transaction or cost gas.
-        </p>
-      </section>
-
-      <section className="login-action" aria-live="polite">
-        <div className="login-panel">
-          {stage === "no_member" ? (
-            <>
-              <h2>Access needs approval</h2>
-              <p>
-                This wallet is not linked to a member yet. Request access, then sign in again after
-                approval.
-              </p>
-              <div className="no-member-actions">
-                <a className="secondary-link" href="/access-request">
-                  Request access <ArrowRightIcon aria-hidden="true" />
-                </a>
-                <button className="primary-button" type="button" onClick={() => setStage("ready")}>
-                  Use another wallet
-                </button>
-              </div>
-            </>
-          ) : (
-            <>
-              <h2>Member sign in</h2>
-              <p>Connect an approved wallet to continue to BoilerBlockchain Workspace.</p>
-              <Dialog.Root open={dialogOpen} onOpenChange={setDialogOpen}>
-                <Dialog.Trigger asChild>
-                  <button className="primary-button" type="button" disabled={busy}>
-                    {buttonLabel} <ArrowRightIcon aria-hidden="true" />
-                  </button>
-                </Dialog.Trigger>
-                <Dialog.Portal>
-                  <Dialog.Overlay className="dialog-overlay" />
-                  <Dialog.Content className="dialog-content" aria-describedby="wallet-dialog-copy">
-                    <div className="dialog-header">
-                      <div>
-                        <Dialog.Title>Choose a wallet</Dialog.Title>
-                        <Dialog.Description id="wallet-dialog-copy">
-                          Use a browser wallet or Coinbase Wallet.
-                        </Dialog.Description>
-                      </div>
-                      <Dialog.Close className="icon-button" aria-label="Close wallet choices">
-                        <Cross2Icon aria-hidden="true" />
-                      </Dialog.Close>
-                    </div>
-                    <div className="wallet-list">
-                      {connectors.map((connector) => (
-                        <button
-                          className="wallet-option"
-                          type="button"
-                          key={connector.uid}
-                          disabled={busy}
-                          onClick={() => signIn(connector)}
-                        >
-                          <span>{connector.name}</span>
-                          <ArrowRightIcon aria-hidden="true" />
-                        </button>
-                      ))}
-                    </div>
-                  </Dialog.Content>
-                </Dialog.Portal>
-              </Dialog.Root>
-              {devBypassEnabled ? (
-                <div className="dev-login">
-                  <span>Local development</span>
-                  <button
-                    className="secondary-button dev-login-button"
-                    type="button"
-                    disabled={busy}
-                    onClick={devSignIn}
-                  >
-                    Continue as local admin
-                  </button>
+    <Door>
+      {stage === "no_member" ? (
+        <>
+          <h2>Almost there</h2>
+          <p>
+            This wallet is not linked to a member yet. Request access, then sign in again after
+            approval.
+          </p>
+          <div className="no-member-actions">
+            <a className="primary-button" href="/access-request">
+              Request access
+            </a>
+            <button className="secondary-button" type="button" onClick={() => setStage("ready")}>
+              Use another wallet
+            </button>
+          </div>
+          <DoorSteps current={2} />
+        </>
+      ) : (
+        <>
+          <h2>Come on in</h2>
+          <p>Projects, partners, meetings and people, all in one place for club members.</p>
+          <Dialog.Root open={dialogOpen} onOpenChange={setDialogOpen}>
+            <Dialog.Trigger asChild>
+              <button className="primary-button" type="button" disabled={busy}>
+                {busy ? <HopDots /> : null}
+                {buttonLabel}
+              </button>
+            </Dialog.Trigger>
+            <Dialog.Portal>
+              <Dialog.Overlay className="dialog-overlay" />
+              <Dialog.Content className="dialog-content" aria-describedby="wallet-dialog-copy">
+                <div className="dialog-header">
+                  <div>
+                    <Dialog.Title>Choose a wallet</Dialog.Title>
+                    <Dialog.Description id="wallet-dialog-copy">
+                      Use a browser wallet or Coinbase Wallet.
+                    </Dialog.Description>
+                  </div>
+                  <Dialog.Close className="icon-button" aria-label="Close wallet choices">
+                    <Cross2Icon aria-hidden="true" />
+                  </Dialog.Close>
                 </div>
-              ) : null}
-              {error ? (
-                <p className="error-message" role="alert">
-                  {error}
-                </p>
-              ) : null}
-            </>
-          )}
-        </div>
-      </section>
-    </main>
+                <div className="wallet-list">
+                  {connectors.map((connector) => (
+                    <button
+                      className="wallet-option"
+                      type="button"
+                      key={connector.uid}
+                      disabled={busy}
+                      onClick={() => signIn(connector)}
+                    >
+                      <span>{connector.name}</span>
+                      <ArrowRightIcon aria-hidden="true" />
+                    </button>
+                  ))}
+                </div>
+              </Dialog.Content>
+            </Dialog.Portal>
+          </Dialog.Root>
+          <p className="door-note">
+            {stage === "signing"
+              ? "Open your wallet and approve the message. It is not a payment."
+              : "You will sign a short message. It proves the wallet is yours. It is not a payment and costs nothing."}
+          </p>
+          {error ? (
+            <p className="error-message" role="alert">
+              {error}
+            </p>
+          ) : null}
+          {devBypassEnabled ? (
+            <div className="dev-login">
+              <span>Local development</span>
+              <button
+                className="secondary-button dev-login-button"
+                type="button"
+                disabled={busy}
+                onClick={devSignIn}
+              >
+                Continue as local admin
+              </button>
+            </div>
+          ) : null}
+          <DoorSteps />
+        </>
+      )}
+    </Door>
   );
 }

@@ -11,12 +11,17 @@ export type TimelineEntry = {
   occurredAt: Date;
 };
 
-const VERBS: Record<string, string> = { created: "added" };
+const VERBS: Record<string, string> = {
+  created: "added",
+  followed_up: "followed up on",
+};
 const FIELDS: Record<string, string> = {
   displayName: "Name",
   relationshipOwnerId: "Owner",
   ownerId: "Owner",
   nextFollowUp: "Next follow-up",
+  nextStep: "Next step",
+  mainContactId: "Main contact",
   kind: "Type",
 };
 const fieldLabel = (field: string) =>

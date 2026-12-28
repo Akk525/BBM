@@ -2,51 +2,51 @@
    Brand color identifies actions; semantic color identifies state. Surfaces, not
    decorative widgets, establish depth. Controls 8px / surfaces 12px / shell 16px. */
 :root {
-  --canvas: #faf9fc;
-  --surface-soft: #f6f4f9;
-  --success: #247453;
-  --success-soft: #edf7f1;
-  --warning: #8b6016;
-  --warning-soft: #fcf4e4;
-  --info: #4266a2;
-  --info-soft: #edf2fb;
-  --avatar-rose: #9f526c;
-  --avatar-rose-soft: #f8edf2;
+  --canvas: #fbf7ec;
+  --surface-soft: #f6f0e2;
+  --success: #3d6b1f;
+  --success-soft: #e7f0d8;
+  --warning: #7a5200;
+  --warning-soft: #fbecc8;
+  --info: #552a9e;
+  --info-soft: #ece3fb;
+  --avatar-rose: #8a2a58;
+  --avatar-rose-soft: #f8e3ee;
   --surface-shadow: 0 2px 4px rgb(40 24 68 / 2%), 0 10px 24px rgb(40 24 68 / 2%);
   --overlay-shadow: 0 24px 80px rgb(25 15 43 / 18%);
-  --border-soft: #eeebf3;
+  --border-soft: #e9e2d1;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --canvas: #1b1922;
-    --surface-soft: #282330;
-    --success: #94cfb1;
-    --success-soft: #25392f;
-    --warning: #e1c58d;
-    --warning-soft: #3c3223;
-    --info: #abc1e8;
-    --info-soft: #293347;
-    --avatar-rose: #e3aec6;
-    --avatar-rose-soft: #402c39;
+    --canvas: #121110;
+    --surface-soft: #191715;
+    --success: #b5d37a;
+    --success-soft: #27301a;
+    --warning: #f2b84b;
+    --warning-soft: #3a2d12;
+    --info: #cbb5fb;
+    --info-soft: #2a2140;
+    --avatar-rose: #eba6dd;
+    --avatar-rose-soft: #3b2236;
     --surface-shadow: 0 2px 4px rgb(0 0 0 / 5%), 0 12px 28px rgb(0 0 0 / 6%);
     --overlay-shadow: 0 24px 80px rgb(0 0 0 / 35%);
-    --border-soft: #302a3a;
+    --border-soft: #25221f;
   }
 }
 :root[data-theme="dark"] {
-  --canvas: #1b1922;
-  --surface-soft: #282330;
-  --success: #94cfb1;
-  --success-soft: #25392f;
-  --warning: #e1c58d;
-  --warning-soft: #3c3223;
-  --info: #abc1e8;
-  --info-soft: #293347;
-  --avatar-rose: #e3aec6;
-  --avatar-rose-soft: #402c39;
+  --canvas: #121110;
+  --surface-soft: #191715;
+  --success: #b5d37a;
+  --success-soft: #27301a;
+  --warning: #f2b84b;
+  --warning-soft: #3a2d12;
+  --info: #cbb5fb;
+  --info-soft: #2a2140;
+  --avatar-rose: #eba6dd;
+  --avatar-rose-soft: #3b2236;
   --surface-shadow: 0 2px 4px rgb(0 0 0 / 5%), 0 12px 28px rgb(0 0 0 / 6%);
   --overlay-shadow: 0 24px 80px rgb(0 0 0 / 35%);
-  --border-soft: #302a3a;
+  --border-soft: #25221f;
 }
 body {
   letter-spacing: -.008em;

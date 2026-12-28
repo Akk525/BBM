@@ -87,13 +87,14 @@ describe("sign-in redirect", () => {
   const redirected = (path: string, cookie?: string) =>
     visit(path, cookie).headers.get("location") !== null;
 
-  it("leaves only sign-in, access requests and the two checks public", () => {
+  it("leaves only sign-in, access requests, the two checks and the block art public", () => {
     for (const path of [
       "/login",
       "/access-request",
       "/api/auth/nonce",
       "/api/health",
       "/api/ready",
+      "/blocks/hill.svg",
     ])
       expect(redirected(path), path).toBe(false);
     for (const path of [
@@ -103,6 +104,9 @@ describe("sign-in redirect", () => {
       "/api/tasks",
       "/api/healthz",
       "/api/ready/x",
+      "/blocks",
+      "/blocks/../projects",
+      "/blocks/x/projects",
     ])
       expect(redirected(path), path).toBe(true);
     expect(redirected("/projects", "br_session=x")).toBe(false);

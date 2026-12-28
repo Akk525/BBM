@@ -30,14 +30,14 @@ export function WorkspaceRecord({
   return (
     <main className={`workspace-shell workspace-record${tabs ? " record-page" : ""}`}>
       <div className="workspace-content">
-        {backHref && backLabel ? (
-          <Link className="back-link" href={backHref}>
-            <ArrowLeftIcon aria-hidden="true" />
-            {backLabel}
-          </Link>
-        ) : null}
-        <div className="page-heading">
-          <div>
+        <div className="page-heading record-heading">
+          <div className="page-heading-copy">
+            {backHref && backLabel ? (
+              <Link className="back-link" href={backHref}>
+                <ArrowLeftIcon aria-hidden="true" />
+                {backLabel}
+              </Link>
+            ) : null}
             <h1>{title}</h1>
             {badges ? <div className="record-badges">{badges}</div> : null}
             {description ? <p>{description}</p> : null}

@@ -33,6 +33,8 @@ import {
   breadcrumbsFor,
   buildNavigation,
   commandDestinations,
+  phoneDestinations,
+  sectionOf,
 } from "./navigation-model";
 
 export type { ShellIdentity };
@@ -91,10 +93,10 @@ function Sidebar({
         aria-label="BoilerBlockchain Workspace"
       >
         <span className="brand-monogram">
-          <Image src="/boiler-blockchain.webp" alt="" width={36} height={36} priority unoptimized />
+          <Image src="/boiler-blockchain.webp" alt="" width={44} height={44} priority unoptimized />
         </span>
         <span>
-          BoilerBlockchain<small>Workspace</small>
+          Boiler Blockchain<small>Workspace</small>
         </span>
       </Link>
       <button
@@ -164,6 +166,7 @@ export function AppShell({
     <div
       className={`app-frame${collapsed ? " sidebar-collapsed" : ""}`}
       data-view={path === "/" ? "overview" : path.split("/")[1]}
+      data-section={sectionOf(path)}
     >
       <a className="skip-link" href="#main-content">
         Skip to content
@@ -229,6 +232,19 @@ export function AppShell({
           {children}
         </div>
       </div>
+      <nav className="phone-bar" aria-label="Main sections">
+        {phoneDestinations(identity).map((entry) => (
+          <Link
+            key={entry.href}
+            href={entry.href}
+            // A pinned project is lit in the sidebar; here its section is.
+            aria-current={sectionOf(entry.href) === sectionOf(path) ? "page" : undefined}
+          >
+            {entry.icon === "pinned" ? null : ICONS[entry.icon]}
+            <span>{entry.label}</span>
+          </Link>
+        ))}
+      </nav>
     </div>
   );
 }

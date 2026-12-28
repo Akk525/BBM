@@ -1,3 +1,4 @@
+import { LiveMeeting } from "@/app/components/live-meeting";
 import {
   AttendanceForm,
   AttendeeControls,
@@ -38,7 +39,20 @@ function ExternalLink({ href, children }: { href: string | null; children: strin
   );
 }
 
-export default async function MeetingPage({ params }: { params: Promise<{ meetingId: string }> }) {
+/** One agenda line, one item. List markers and numbers people type are not part of the item. */
+const agendaItems = (agenda: string) =>
+  agenda
+    .split("\n")
+    .map((line) => line.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, "").trim())
+    .filter(Boolean);
+
+export default async function MeetingPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ meetingId: string }>;
+  searchParams?: Promise<{ live?: string | string[] }>;
+}) {
   const p = await requirePagePrincipal();
   const { meetingId } = await params;
   const meeting = await recordOr404(() => getMeetingWorkspace(p.memberId, meetingId));
@@ -50,6 +64,42 @@ export default async function MeetingPage({ params }: { params: Promise<{ meetin
         projects: choices.projects.map(({ id, name }) => ({ id, name })),
       }
     : { teams: [], projects: [] };
+  const runnable = editable && record.status !== "cancelled";
+  if (runnable && (await searchParams)?.live === "1")
+    return (
+      <LiveMeeting
+        meetingId={record.id}
+        title={record.title}
+        when={timestamp(record.heldAt)}
+        isBoard={isBoard}
+        agenda={agendaItems(record.agenda)}
+        written={[
+          ...meeting.decisions
+            .filter((row) => !row.record.archivedAt)
+            .map((row) => ({
+              id: row.record.id,
+              kind: "Decision" as const,
+              text: row.record.title,
+            })),
+          ...meeting.actionItems.map((task) => ({
+            id: task.id,
+            kind: "Action" as const,
+            text: task.title,
+            who: task.assigneeName ?? "Unassigned",
+          })),
+          ...record.notes
+            .split("\n")
+            .filter((line) => line.trim())
+            .map((line, index) => ({ id: `note-${index}`, kind: "Note" as const, text: line })),
+        ]}
+        projects={(choices?.projects ?? [])
+          .filter((row) => row.canEditTasks)
+          .map(({ id, name }) => ({ id, name }))}
+        teams={isBoard ? (choices?.teams ?? []) : []}
+        people={isBoard ? (choices?.boardAssignees ?? []) : []}
+        canAddActions={isBoard ? meeting.canCreateTasks : true}
+      />
+    );
   const present = meeting.attendees.filter((row) => ["present", "remote"].includes(row.status));
   const attendeeIds = new Set(meeting.attendees.map((row) => row.memberId));
   const contextTeamIds = new Set(meeting.contextTeams.map((row) => row.id));
@@ -62,11 +112,18 @@ export default async function MeetingPage({ params }: { params: Promise<{ meetin
       backLabel="Meetings & Decisions"
       action={
         editable ? (
-          isBoard ? (
-            <BoardMeetingForm record={record} />
-          ) : (
-            <MeetingForm teams={[]} record={record} />
-          )
+          <div className="page-actions">
+            {isBoard ? (
+              <BoardMeetingForm record={record} />
+            ) : (
+              <MeetingForm teams={[]} record={record} />
+            )}
+            {runnable ? (
+              <Link className="button button-primary" href={`/meetings/${record.id}?live=1`}>
+                Run the meeting
+              </Link>
+            ) : null}
+          </div>
         ) : undefined
       }
       properties={[
@@ -117,7 +174,16 @@ export default async function MeetingPage({ params }: { params: Promise<{ meetin
         </p>
       ) : null}
       <RecordSection title="Agenda">
-        <p className="record-body">{record.agenda || "No agenda recorded."}</p>
+        {agendaItems(record.agenda).length > 1 ? (
+          <ol className="agenda-list">
+            {agendaItems(record.agenda).map((item, index) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: Agenda lines are positions.
+              <li key={index}>{item}</li>
+            ))}
+          </ol>
+        ) : (
+          <p className="record-body">{record.agenda || "No agenda recorded."}</p>
+        )}
       </RecordSection>
 
       <RecordSection

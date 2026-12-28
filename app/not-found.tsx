@@ -14,6 +14,11 @@ export default function NotFound() {
             </Link>
           }
         />
+        <div className="error-state">
+          <div className="fallen-blocks" aria-hidden="true" />
+          <h2>There is no block here</h2>
+          <p>The link may be old, or the record may be private to another group.</p>
+        </div>
       </div>
     </main>
   );

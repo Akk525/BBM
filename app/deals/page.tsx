@@ -1,9 +1,24 @@
+import { StageBlocks } from "@/app/components/blocks";
 import { Owner } from "@/app/components/crm-cells";
-import { EditDealForm, NewDealForm, StageForm } from "@/app/components/crm-forms";
+import {
+  AdvanceStageForm,
+  EditDealForm,
+  FollowUpForm,
+  NewDealForm,
+  StageForm,
+} from "@/app/components/crm-forms";
 import { DataTable } from "@/app/components/data-table";
 import { FilterForm } from "@/app/components/filter-form";
 import { PeekPanel } from "@/app/components/peek-panel";
-import { Badge, DueDate, EmptyState, PageHeader, SectionTabs } from "@/app/components/ui";
+import {
+  Avatar,
+  Badge,
+  DueDate,
+  EmptyState,
+  PageHeader,
+  ScrollRegion,
+  SectionTabs,
+} from "@/app/components/ui";
 import { single, withParams } from "@/app/components/url-params";
 import { requirePagePrincipal } from "@/lib/authz/guards";
 import { authorizeCrm } from "@/lib/authz/policy";
@@ -26,12 +41,15 @@ const VIEWS: { id: View; label: string }[] = [
   { id: "next7", label: "Next 7 days" },
   { id: "inactive", label: "Dormant and closed" },
 ];
-type Params = Partial<Record<"view" | "q" | "stage" | "owner" | "peek", string | string[]>>;
+type Params = Partial<
+  Record<"view" | "layout" | "q" | "stage" | "owner" | "peek", string | string[]>
+>;
 
 const isInactive = (stage: string) => INACTIVE_STAGES.includes(stage);
-const href = (params: { view: View; q?: string; owner?: string }) =>
+const href = (params: { view: View; board?: boolean; q?: string; owner?: string }) =>
   `/deals${withParams("", {
     view: params.view === "open" ? null : params.view,
+    layout: params.board ? "board" : null,
     q: params.q ?? null,
     owner: params.owner ?? null,
   })}`;
@@ -42,6 +60,7 @@ export default async function DealsPage({ searchParams }: { searchParams?: Promi
   if (!(await authorizeCrm(actor, "read"))) notFound();
   const params = (await searchParams) ?? {};
   const view = VIEWS.find((entry) => entry.id === params.view)?.id ?? "open";
+  const board = params.layout === "board";
   const q = single(params.q) ?? "";
   const ownerId = z.string().uuid().safeParse(params.owner).data;
   // Only stages that can appear in this view are offered; any other value is ignored.
@@ -87,13 +106,14 @@ export default async function DealsPage({ searchParams }: { searchParams?: Promi
           label="Deal views"
           tabs={VIEWS.map((entry) => ({
             label: entry.label,
-            href: href({ view: entry.id, q, owner: ownerId }),
+            href: href({ view: entry.id, board, q, owner: ownerId }),
             active: entry.id === view,
             count: byView[entry.id].length,
           }))}
         />
-        <FilterForm key={view} action="/deals" live>
+        <FilterForm key={`${view}-${board}`} action="/deals" live>
           {view === "open" ? null : <input type="hidden" name="view" value={view} />}
+          {board ? <input type="hidden" name="layout" value="board" /> : null}
           <label>
             <span className="sr-only">Search deals</span>
             <input type="search" name="q" defaultValue={q} placeholder="Search deals  /" />
@@ -120,8 +140,54 @@ export default async function DealsPage({ searchParams }: { searchParams?: Promi
               ))}
             </select>
           </label>
+          <nav className="segmented" aria-label="Layout">
+            <Link
+              href={href({ view, q, owner: ownerId })}
+              aria-current={board ? undefined : "page"}
+            >
+              Table
+            </Link>
+            <Link
+              href={href({ view, board: true, q, owner: ownerId })}
+              aria-current={board ? "page" : undefined}
+            >
+              Board
+            </Link>
+          </nav>
         </FilterForm>
-        {rows.length ? (
+        {rows.length && board ? (
+          <ScrollRegion label="Deals by stage">
+            <div className="deal-board">
+              {stages
+                .filter((entry) => !stage || entry === stage)
+                .map((entry) => {
+                  const column = rows.filter((row) => row.stage === entry);
+                  return (
+                    <section key={entry} aria-label={`${label(entry)}: ${column.length}`}>
+                      <h2 data-stage={entry}>
+                        {label(entry)} <span>{column.length}</span>
+                      </h2>
+                      <ul>
+                        {column.map((row) => (
+                          <li key={row.id}>
+                            <Link href={`/deals/${row.id}`}>{row.title}</Link>
+                            <small>{row.organizationName}</small>
+                            {row.nextStep ? <p>{row.nextStep}</p> : null}
+                            <div className="deal-card-foot">
+                              <DueDate value={row.nextFollowUp} complete={isInactive(row.stage)} />
+                              <Owner name={row.ownerName} />
+                            </div>
+                            {canWrite ? <AdvanceStageForm record={row} /> : null}
+                          </li>
+                        ))}
+                      </ul>
+                      {column.length ? null : <p className="muted">Nothing here</p>}
+                    </section>
+                  );
+                })}
+            </div>
+          </ScrollRegion>
+        ) : rows.length ? (
           <DataTable
             caption="Deals matching the filters"
             label="Deals"
@@ -132,12 +198,18 @@ export default async function DealsPage({ searchParams }: { searchParams?: Promi
               id: row.id,
               href: `/deals/${row.id}`,
               cells: [
-                row.title,
+                <span className="deal-name" key="t">
+                  <Avatar name={row.organizationName} />
+                  <span>
+                    {row.title}
+                    {row.nextStep ? <small>{row.nextStep}</small> : null}
+                  </span>
+                </span>,
                 <Link key="o" className="subtle-link" href={`/organizations/${row.organizationId}`}>
                   {row.organizationName}
                 </Link>,
                 <Owner key="p" name={row.ownerName} />,
-                <Badge key="s">{label(row.stage)}</Badge>,
+                <StageBlocks key="s" stage={row.stage} />,
                 <DueDate key="f" value={row.nextFollowUp} complete={isInactive(row.stage)} />,
               ],
               // Stages sort in working order, not alphabetically.
@@ -162,7 +234,7 @@ export default async function DealsPage({ searchParams }: { searchParams?: Promi
             }
             action={
               filtered ? (
-                <Link className="button button-secondary" href={href({ view })}>
+                <Link className="button button-secondary" href={href({ view, board })}>
                   Clear filters
                 </Link>
               ) : undefined
@@ -178,10 +250,24 @@ export default async function DealsPage({ searchParams }: { searchParams?: Promi
             subtitle={peeked.organization.name}
             fullHref={`/deals/${peeked.opportunity.id}`}
             actions={
-              canWrite ? <EditDealForm record={peeked.opportunity} owners={owners} /> : undefined
+              canWrite ? (
+                <>
+                  {isInactive(peeked.opportunity.stage) ? null : (
+                    <FollowUpForm record={peeked.opportunity} />
+                  )}
+                  <EditDealForm record={peeked.opportunity} owners={owners} />
+                </>
+              ) : undefined
             }
           >
+            <StageBlocks stage={peeked.opportunity.stage} />
             <dl>
+              {peeked.opportunity.nextStep ? (
+                <>
+                  <dt>Next step</dt>
+                  <dd>{peeked.opportunity.nextStep}</dd>
+                </>
+              ) : null}
               <dt>Stage</dt>
               <dd>
                 {canWrite ? (
