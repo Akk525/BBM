@@ -1,14 +1,14 @@
 # Hosted QA procedures
 
-Status: **prepared, not run.** For `boilerblockchain-qa` at `59b50ce`, <https://workspace-qa.up.railway.app>.
-Expected results were read from the code, not yet seen on the hosted site.
+Status: **E, F and G passed on 2026-12-28. A to D not complete.** For `boilerblockchain-qa` at `59b50ce`, <https://workspace-qa.up.railway.app>.
+For A to D, expected results were read from the code, not yet seen on the hosted site.
 
 - Synthetic names and test wallets only. Start new records with `QA3`.
 - Never enter a private key or seed phrase, or put a password in chat or a file.
 - Record each result as Pass, Fail or Not run, with the time and browser.
 - **Stop** if anyone sees something they should not, a record disappears, or a save hangs.
 - **You** means only you can do it: wallets, phones and approvals.
-- Parts E to G need separate approval. **Part G has a deadline.**
+- Parts E to G need separate approval each time they are run.
 
 | Part | Who | Time-sensitive | Approval |
 | --- | --- | --- | --- |
@@ -18,7 +18,7 @@ Expected results were read from the code, not yet seen on the hosted site.
 | D. Phone and narrow screens | You for the phone | No | No |
 | E. Database restart | Operator | No | **Yes** |
 | F. Restore into a separate database | Operator | No | **Yes** |
-| G. Timed rollback | Operator | **2026-12-31 09:27 UTC** | **Yes** |
+| G. Timed rollback | Operator | Old image kept 72 hours | **Yes** |
 
 ## A. Wallets and permissions
 
@@ -143,7 +143,8 @@ No data should change. Run F's backup first.
    The second is a counter, not a clock time. It only has to stay the same
 2. In one terminal, watch both checks each second:
    `while :; do echo "$(date -u +%T) $(curl -s -m 5 -o /dev/null -w '%{http_code}' $U/api/health) $(curl -s -m 5 -o /dev/null -w '%{http_code}' $U/api/ready)"; sleep 1; done`
-3. **Approval.** In another: `railway restart -p $P -e $E -s Postgres`, and check the name in its question
+3. **Approval.** In another: `railway restart -p $P -e $E -s Postgres`, and check the name in its question.
+   On 2026-12-28 this command kept waiting after the restart had finished. Judge by the watch loop
 4. **Expect:** health stays 200. Ready becomes 503, then 200 by itself
 5. Database start time changed. **The application's start counter did not**
 6. Preflight `APPROVED`, row counts unchanged, one save works, and the administrator is still signed in
@@ -156,7 +157,7 @@ No data should change. Run F's backup first.
 uses it. Needs about 11 MB; 4.5 GB is free. This proves the backup and the commands. It does **not**
 prove recovery if the whole server or volume is lost, because both copies are on it.
 
-Rehearsed on 2026-12-28 with a throwaway local PostgreSQL 16: all 40 tables, their owners and 219
+Rehearsed first with a throwaway local PostgreSQL 16: all 40 tables, their owners and 219
 constraints matched, and preflight refused the copy until step 4.
 
 1. Back up: `pg 'pg_dump -U postgres -Fc workspace > /tmp/qa.dump && ls -l /tmp/qa.dump'`. Record the time
@@ -181,21 +182,22 @@ should save anything. Both versions use the same database schema, so no data cha
 
 | | Deployment | Commit |
 | --- | --- | --- |
-| Now | `d159d806-3fb4-4b03-ad0b-bbfad2e68242` | `59b50ce` |
-| Roll back to | `0364b9bd-2424-4153-91d3-7b9e36541127` | `db9877d` |
+| Now | `d917a3f6-e904-4778-a414-225dff00bbb3` | `59b50ce` |
+| Roll back to | `e13237d0-8561-45e2-9967-8ebb3c1ba17f` | `db9877d` |
 
 **Deadline:** the Hobby plan [keeps a removed deployment's image for 72 hours](https://docs.railway.com/pricing/plans#image-retention-policy).
-`0364b9bd` was replaced on 2026-12-28 at 09:27 UTC. After **2026-12-31 09:27 UTC** Railway must rebuild
+`e13237d0` was replaced on 2026-12-28 at 09:47 UTC. After **2026-12-31 09:47 UTC** Railway must rebuild
 it, which is slower and needs Google Fonts ([follow-up 9](operational-readiness-follow-ups.md)). The same limit
 applies to `59b50ce` once it is replaced, so do both halves in one sitting.
 
 1. Record row counts and settings. Start the watch loop from E
-2. **Approval**, covering both halves. Note the time. In Railway: `workspace` → Deployments → `0364b9bd` → Rollback
+2. **Approval**, covering both halves. Note the time. In Railway: `workspace` → Deployments → `e13237d0` → Rollback.
+   The run on 2026-12-28 used Railway's redeploy of the earlier deployment, which reuses its build
 3. Stop the clock when the new deployment is active and ready is 200. Check the version:
    `app 'grep -c "(workInProgressRootPingedLanes |= pingedLanes)" /app/node_modules/next/dist/compiled/react-dom/cjs/react-dom-client.production.js'`.
    **1** is the old version
 4. Preflight `APPROVED`, and the administrator still signed in. Do not test saves
-5. Note the time. Roll back to `d159d806` the same way. The same check must now print **2**
+5. Note the time. Return to `d917a3f6` the same way. The same check must now print **2**
 6. Preflight, unchanged row counts and settings, then one decision and one action item saved
 7. Record both times, any failed requests, and the new deployment IDs
 
@@ -209,6 +211,6 @@ applies to `59b50ce` once it is replaced, so do both halves in one sitting.
 | B | | | | Not run |
 | C | | | | Not run |
 | D | | | | Not run |
-| E | | | | Not run |
-| F | | | | Not run |
-| G | | | | Not run |
+| E | 2026-12-28 09:42 UTC | Claude | Command line | **Passed.** Ready was 503 for 5.1 s and recovered by itself. Health stayed 200. The application did not restart. Preflight approved, records unchanged |
+| F | 2026-12-28 09:38 UTC | Claude | Command line | **Passed.** Backup 0.1 s, backup to restored 2.5 s, about 20 s including the audit restriction and preflight. Business records, 40 tables, 219 constraints and all privileges matched. Three sign-in tables differed because an administrator signed in after the backup. Copy and backup file removed |
+| G | 2026-12-28 09:46 UTC | Claude | Command line, then Chrome | **Passed.** Rollback 23 s, return 44 s, no failed check out of 266 on each address. Records and settings unchanged. One decision and one action item saved afterwards. Used `0364b9bd` and `d159d806` |

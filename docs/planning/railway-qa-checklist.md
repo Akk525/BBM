@@ -1,7 +1,7 @@
 # Railway QA checklist
 
 Status: **in progress since 2026-12-28.** `boilerblockchain-qa` runs `59b50ce`. Preflight, proxy check,
-first administrator and hosted save regression passed. The rest is in
+first administrator, hosted save regression, database restart, restore and timed rollback passed. The rest is in
 [Hosted QA procedures](hosted-qa-procedures.md). The boxes below were not ticked one by one.
 
 A temporary rehearsal with **synthetic data and test wallets only**. Railway is not the production host,
