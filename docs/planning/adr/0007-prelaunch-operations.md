@@ -1,6 +1,6 @@
 # ADR 0007 · Client addresses, first administrator, browser policy and cleanup
 
-Status: accepted 2026-12-28, pending independent review. Refines [ADR 0002](0002-siwe-auth.md) §7 and
+Status: accepted 2026-12-28, corrected the same day after independent review. Refines [ADR 0002](0002-siwe-auth.md) §7 and
 its deferred cleanup job. Limits of 10 per minute per address and 5 per wallet are unchanged.
 
 ## Client address
@@ -12,8 +12,12 @@ its deferred cleanup job. Limits of 10 per minute per address and 5 per wallet a
   or hostile visitor can use it up for everyone. That is the safe direction, and a sign that
   `TRUSTED_PROXY` is wrong.
 - IPv6 visitors are limited per /64 network, because one customer controls a whole /64.
-- The trust holds only if the application is reachable solely through Railway's public address. Do not
-  add another proxy or CDN in front, or a public TCP proxy to the application.
+- The trust holds only if the application is reachable solely through that proxy's public address. Do
+  not add another proxy or CDN in front, or a public TCP proxy to the application.
+- That Railway replaces a forged value is **unverified**. It is a deployment check, not something local
+  tests can show. Railway is the temporary QA host; another host may need another value here.
+- **Accepted for the controlled pilot:** anyone who knows a wallet address can use up its five attempts
+  a minute and delay its owner's sign-in. They gain no access.
 
 ## First administrator
 
@@ -22,10 +26,17 @@ its deferred cleanup job. Limits of 10 per minute per address and 5 per wallet a
   signing in with that wallet, so a mistyped or unproven address is refused.
 - It locks the request, then takes the exclusive administrator-set lock, then checks again. Two runs
   at once create one administrator.
-- It refuses if an active administrator exists, or if it ever succeeded before. It is not a recovery
-  tool.
+- It works once per database and is not a recovery tool. It refuses if any administrator account
+  exists, even archived, or if the audit records an earlier use. The application never deletes either.
+- The runtime database role may only read and add audit entries. A privilege was enough, so no new
+  table or column was added. A database owner, or a backup from before bootstrap, can still undo this.
 - Account, wallet, permission, request and audit commit together. The audit entry
   `account.administrator_bootstrapped` has no actor, because no member acted.
+
+## Access request decisions
+
+A new submission writes first, which waits for any decision in progress, and then checks whether the
+wallet has an account. An approval therefore stays approved. A denied applicant can still ask again.
 
 ## Browser security
 
@@ -48,7 +59,25 @@ its deferred cleanup job. Limits of 10 per minute per address and 5 per wallet a
 
 - `/api/health` says the process answers. It ignores the database, so an outage cannot cause restarts.
 - `/api/ready` returns 200 or 503 after checking the connection, the schema and the read grant. It
-  gives no reason, reads no row, and runs at most one check every five seconds.
+  gives no reason and reads no row.
+- Each check opens its own connection and closes it before answering. After two seconds the connection
+  is destroyed. PostgreSQL cancels a blocked check after 1.5 seconds. Only one check runs at a time, and
+  its answer is reused for five seconds. It cannot use up the application's connections.
+
+## Database waits
+
+A silent network failure closes nothing, so without limits each waiting request keeps its connection
+for good. The pool in `db/pool.ts` limits every wait:
+
+| Wait | Limit | Ended by |
+| --- | --- | --- |
+| Opening or waiting for a connection | 5 seconds | The application |
+| One statement, including waiting for a lock | 10 seconds | PostgreSQL, which also frees its locks |
+| A transaction doing nothing | 10 seconds | PostgreSQL |
+| A connection with no traffic | 15 seconds | The application |
+
+The last is longest, so a working database always answers first. Migrations use their own connection and
+have no limits. If a commit's answer is lost, its outcome is unknown, as with any lost connection.
 
 ## Cleanup
 
@@ -63,4 +92,5 @@ its deferred cleanup job. Limits of 10 per minute per address and 5 per wallet a
 - Each batch of up to 500 rows is its own transaction, with at most 40 batches per table per run.
   Locked rows are skipped. Stopping midway is safe.
 - No other table is touched. **Access requests are kept whatever their status**, and a denied one
-  contains a name and contact. How long to keep those is an open policy question.
+  contains a name and contact. The adopted policy is 90 days after denial. It is **not implemented**; the
+  [requirements](../deployment-readiness.md#access-request-retention) are written down.

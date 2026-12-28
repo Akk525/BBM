@@ -29,5 +29,5 @@ export function plural(count: number, noun: string) {
 export function taskHref(task: { id: string; projectId: string | null; teamId: string }) {
   return task.projectId
     ? `/projects/${task.projectId}#task-${task.id}`
-    : `/teams/${task.teamId}?task=${task.id}`;
+    : `/teams/${task.teamId}?tab=board&task=${task.id}`;
 }

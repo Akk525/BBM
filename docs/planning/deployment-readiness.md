@@ -1,10 +1,44 @@
 # Deployment readiness
 
-Status: **plan for review.** Railway is the approved architecture. Creating it, paying for it and
-choosing a domain are **not** approved, and nothing has been provisioned. Provider facts were read from
-the linked pages on 2026-12-27; check them again before buying.
+Status: **plan for review.** Nothing has been provisioned, and provisioning is not approved.
 
-## Architecture
+## Three environments
+
+| | Local development | Hosted QA | Organizational production |
+| --- | --- | --- | --- |
+| Purpose | Build and test | Rehearse real hosting: HTTPS, proxy, wallets, backups | Real club records |
+| Host | Developer's computer | **Railway, temporary**, run by the project lead | **Undecided** |
+| Address | `localhost` | Railway-generated HTTPS address | **Undecided** |
+| Data | Synthetic | Synthetic organization only | Real |
+| Wallets | Throwaway keys | Isolated test wallets that hold nothing | Members' own |
+| Database | Disposable PostgreSQL 16 | Its own PostgreSQL 16 | Its own PostgreSQL 16 |
+| Credentials | Synthetic | Dedicated to QA | Dedicated to production |
+
+- **Railway is for QA only.** It is not the chosen production host. Passing QA there does not select it.
+- **Undecided:** permanent host, who owns the infrastructure, production domain and running costs.
+- Never copy data, secrets or databases between environments. The coursework deployment is separate
+  from all three.
+
+### What any host must provide
+
+The application is an ordinary Node.js server with PostgreSQL. A host needs:
+
+- Node 24, one long-running `pnpm start` process, and the settings listed below.
+- PostgreSQL 16 with `btree_gist` on a private address, with separate owner and runtime roles.
+- HTTPS on one public address, passing the public host in `Host` or `X-Forwarded-Host`.
+- A restart check on `/api/health`. **Never** use `/api/ready` for restarts: a database outage would
+  restart a healthy application. Use it for deploy checks and monitoring.
+- A way to run three commands: `pnpm db:migrate`, `pnpm admin:bootstrap` and, daily, `pnpm sweep:auth`.
+- Backups that have been restored successfully, and a copy outside the host.
+- A proxy that replaces any visitor-supplied address header. Without one, `TRUSTED_PROXY=none` is
+  safe, but all visitors share one sign-in limit.
+
+Provider knowledge in the code is limited to the `TRUSTED_PROXY` setting, read in
+`lib/http/client-ip.ts`. A host that states the visitor's address differently needs one new value there.
+
+## Railway QA
+
+Railway facts were read from the linked pages on 2026-12-27; check them again before use.
 
 A **new Railway project, separate from the coursework project**, in one region:
 
@@ -22,24 +56,26 @@ Settings for all code services:
 - `workspace` health check: `/api/health`. Railway
   [keeps checking after a deploy and restarts a failing service](https://docs.railway.com/deployments/healthchecks),
   so `/api/ready` would restart the application during a database outage. Check `/api/ready` by hand after
-  each deploy, or from an outside monitor.
+  each deploy. An outside monitor may poll it at any rate: each check uses its own short connection,
+  one at a time, never the application's.
 - Railway [skips a scheduled run while the last one is active](https://docs.railway.com/cron-jobs).
 - These settings are listed here, not in a `railway.json`, because that file would also apply to a
   coursework deployment made from this repository.
 
 ## Database
 
-- **Pin PostgreSQL 16.** The coursework database runs version 18, so Railway's default is not the
-  version we test on.
+The roles and SQL apply to every hosted environment.
+
+- **Pin PostgreSQL 16.** On Railway this must be explicit: the coursework database there runs 18.
 - Migration `0013` needs `btree_gist`. Railway's image
   [ships the modules that come with PostgreSQL](https://docs.railway.com/databases/postgresql). Confirm on
   the new database first: `SELECT name FROM pg_available_extensions WHERE name = 'btree_gist';`
 
 | Role | Used by | Can |
 | --- | --- | --- |
-| Railway's `postgres` | Setup and recovery only | Everything |
+| Host's superuser (`postgres`) | Setup and recovery only | Everything |
 | `workspace_migrator` | `migrate`, logical backups | Own the database and its tables |
-| `workspace_app` | `workspace`, `sweep-auth`, bootstrap | Read and write rows only |
+| `workspace_app` | `workspace`, `sweep-auth`, bootstrap | Read and write rows. Only read and add to `activity`, the audit |
 
 ```sql
 -- As postgres. Set each password separately, never in a file or chat.
@@ -54,14 +90,22 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA public
   GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO workspace_app;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public
   GRANT USAGE, SELECT ON SEQUENCES TO workspace_app;
+-- As workspace_migrator, after the first migration AND after every restore.
+REVOKE UPDATE, DELETE ON TABLE activity FROM workspace_app;
+-- Must return false. Check it after each migration and restore, and before bootstrap.
+SELECT has_table_privilege('workspace_app', 'activity', 'UPDATE, DELETE');
 ```
+
+The application never changes or deletes audit entries, so this costs nothing. It stops a mistake or a
+compromised application from rewriting history, including the record that bootstrap was used. The
+owner and superuser can still do so.
 
 ## Settings and secrets
 
 | Setting | Value | Secret |
 | --- | --- | --- |
-| `APP_ORIGIN` | Exact public address, such as `https://workspace.example.org` | No |
-| `TRUSTED_PROXY` | `railway` | No |
+| `APP_ORIGIN` | Exact public address. For QA, the Railway-generated one | No |
+| `TRUSTED_PROXY` | QA: `railway`, once the address check below passes. Other hosts: `none` until checked | No |
 | `DATABASE_URL` | Private address, as the role above | **Yes** |
 | `AUTH_STATE_SECRET` | New value from `openssl rand -hex 32` | **Yes** |
 | `MAINNET_RPC_URL` | Ethereum mainnet endpoint | If it contains a key |
@@ -72,11 +116,11 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA public
 - The build works with placeholder values, so real secrets are not needed at build time.
 - Do not run migrations as a [pre-deploy command](https://docs.railway.com/deployments/pre-deploy-command):
   it would put migrator credentials in the application's settings.
-- Keep secrets in Railway and one shared password manager. Reuse nothing from coursework or local work.
+- Keep secrets in the host's settings and one password manager. Reuse nothing between environments.
 - **Rotation:** change the database password and `DATABASE_URL` together. Changing `AUTH_STATE_SECRET`
   only cancels access requests in progress. To sign everyone out, delete the `session` rows.
-- **Address rules:** [ADR 0006](adr/0006-canonical-public-origin.md). Decide the domain before real
-  people sign in, because wallets show it when they sign.
+- **Address rules:** [ADR 0006](adr/0006-canonical-public-origin.md). Decide the production
+  domain before real people sign in, because wallets show it when they sign.
 
 ### Coursework deployment
 
@@ -94,38 +138,47 @@ this branch would need that script, plus:
    `pnpm worktree hosted-auth`.
 2. Take a backup and note the time. Skip only for the empty first install.
 3. For a schema change, rehearse it on a restored copy.
-4. Run `migrate`. Check that it finished.
+4. Run `migrate`. Check that it finished, then run the audit privilege check above.
 5. Deploy `workspace`. Wait for `/api/health`, then check that `/api/ready` returns 200.
 6. Check sign-in, Home and one board meeting. Record the commit, time and person.
 
-**First install only,** check that Railway replaces a forged address, which its documentation implies
-but does not state:
+**First install on any host,** check that its proxy replaces a forged address. Railway's documentation
+implies this but does not state it. **Local tests cannot show it**, because they use our own proxy.
 
-1. Run `curl -H "X-Real-IP: 192.0.2.1" https://YOUR-ADDRESS/api/auth/nonce`.
-2. In the database, run
-   `SELECT issued_to_ip FROM auth_nonce ORDER BY created_at DESC LIMIT 1;`
-3. It must show your real address. If it shows `192.0.2.1`, set `TRUSTED_PROXY=none` and stop.
+1. Send 25 requests within one minute, each with a different forged address:
+   `for i in $(seq 1 25); do curl -s -o /dev/null -w '%{http_code}\n' -H "X-Real-IP: 192.0.2.$i" https://YOUR-ADDRESS/api/auth/nonce; done`
+2. About 10 must return 200 and the rest 429. If all 25 return 200, forged addresses are believed.
+3. In the database, run
+   `SELECT DISTINCT issued_to_ip FROM auth_nonce WHERE created_at > now() - interval '5 minutes';`
+   It must show your real address and nothing starting with `192.0.2.`.
+4. If either check fails, set `TRUSTED_PROXY=none` and stop.
 
 ## Roll back
 
 - **Application:** redeploy the previous build, if it works with the current schema.
 - **Schema:** there are no down migrations. Prefer a corrective migration.
-- **Damaged data:** restore into a new database, check it, then change `DATABASE_URL`. Everything
-  written after the backup is lost, so two owners must agree.
+- **Damaged data:** restore into a new database, repeat the audit `REVOKE` and its check, then change
+  `DATABASE_URL`. Everything written after the backup is lost, so two owners must agree.
 
 ## First administrator
 
+In QA, use a test wallet and one operator. Steps 1 and 4 apply to production.
+
 1. Two officers agree in writing who it is.
 2. That person opens the site, signs in with their wallet and submits an access request.
-3. An operator opens a shell in `workspace` with
-   [`railway ssh`](https://docs.railway.com/cli/ssh) and runs `pnpm admin:bootstrap 0xWALLET`. This only
+3. An operator opens a shell in the application's service (on Railway,
+   [`railway ssh`](https://docs.railway.com/cli/ssh)) and runs `pnpm admin:bootstrap 0xWALLET`. This only
    shows the name and wallet.
 4. The operator confirms the wallet with that person by voice or in person.
 5. The operator runs it again with `--confirm` and the last six characters.
 6. The new administrator signs in and approves a **second** administrator the same day.
 
-It asks for no private key or seed phrase; never type one. If it refuses, nothing was changed. After it
-succeeds once it cannot be used again.
+It asks for no private key or seed phrase; never type one. If it refuses, nothing was changed.
+
+**It works once per database.** It refuses if any administrator account exists, even archived, or if the
+audit records an earlier use. Nothing in the application removes either. Two things can still undo it,
+both needing owner access: editing the database directly, or restoring a backup from before bootstrap.
+After such a restore, repeat steps 1 to 6.
 
 ### If every administrator loses wallet access
 
@@ -145,13 +198,14 @@ There is **no tool for this, on purpose**: a shortcut would let anyone with serv
 
 ## Backups and restoration
 
-- **Railway:** daily, weekly and monthly backups. On Pro, new databases
+- **Production:** the host is undecided. Require daily backups, a tested restore and the independent copy.
+- **Railway QA:** daily, weekly and monthly backups. On Pro, new databases
   [start with them on](https://docs.railway.com/volumes/backups). Also turn on
   [point-in-time recovery](https://docs.railway.com/volumes/point-in-time-recovery), which keeps about four
   weeks and restores into a new service.
-- **Independent copy:** a weekly encrypted `pg_dump`, stored outside Railway and readable by both owners.
-  Railway backups restore only into the same project, so they don't cover a lost account.
-- **Target to agree:** lose at most 24 hours of work, and recover within one day.
+- **Independent copy (production):** a weekly encrypted `pg_dump`, stored outside the host and readable
+  by both owners. Railway, for example, restores its backups only into the same project.
+- **Production target to agree:** lose at most 24 hours of work, and recover within one day.
 - **Test:** restore before any real data, then every semester. Compare row counts, open a meeting and a
   decision, and record who did it and how long it took.
 
@@ -163,16 +217,21 @@ it again. A failed or missed run is harmless, because expired records are alread
 
 ## Ownership and handover
 
-- The Railway workspace belongs to the club, not to one student. Two officers are workspace admins, and
-  the payment method is the club's. The coursework project stays in its personal workspace.
+**QA** belongs to the project lead, who controls and pays for it. Delete it when it is no longer needed.
+Production ownership is **undecided**. These are requirements for that decision:
+
+- The infrastructure belongs to the club, not to one student. Two officers are administrators, and the
+  payment method is the club's.
 - Two people hold the password manager, the domain login and the encrypted backup key.
 - **Each leadership change:** add the new owners and administrators first, confirm they can sign in,
   then remove the old ones. Rotate the database passwords, and review Admin › Access.
-- Turn on two-factor sign-in for Railway, GitHub, the domain and the password manager.
+- Turn on two-factor sign-in for the host, GitHub, the domain and the password manager.
 
 ## Costs
 
-| Item | Pro (recommended) | Hobby |
+**Production costs are undecided**, because the host is. These estimates are for Railway QA only:
+
+| Item | Pro | Hobby |
 | --- | --- | --- |
 | Subscription | $20, includes $20 of usage | $5, includes $5 of usage |
 | Estimated usage | About $7 | About $7 |
@@ -182,33 +241,65 @@ it again. A failed or missed run is harmless, because expired records are alread
   traffic, at Railway's [published rates](https://docs.railway.com/pricing/plans). The application used
   about 280 MB in a short local test. The database and processor figures are guesses.
 - Not included: a domain, a paid RPC provider, outside monitoring or tax.
-- Pro is recommended for its default backups and shared club workspace.
+- Hobby is enough for synthetic data, unless QA should rehearse Pro's default backups.
 - Set an email alert below the hard limit. Reaching the hard limit
   [takes the application offline](https://docs.railway.com/pricing/cost-control).
 
 ## Synthetic and real data
 
-- Three separate databases: local synthetic, coursework synthetic, production real. Never copy real
-  records into the first two.
-- Never run a seed script in production. They refuse any database but their local ones.
+- Local, coursework and QA databases hold synthetic records only. Never copy real records into them.
+- Seed scripts refuse any database but their local ones. Create QA records through the application.
 - The Google Doc stays the board's official minutes until the pilot passes.
+
+## Access request retention
+
+**Adopted as policy, not implemented:** delete denied access requests **90 days** after the decision.
+Until that is built, they are kept, and an owner must delete one by hand if its applicant asks.
+
+A future implementation must:
+
+- Delete only `denied` rows whose `decided_at` is more than 90 days old. Never `pending` or `approved`.
+- Keep the audit entries, which hold no name, contact or message.
+- Lock and recheck each row, so a new request from the same wallet is never deleted.
+- Record a count, never personal details, and run in small batches like `sweep:auth`.
+- Say on the request form how long details are kept.
+- Cover backups: deleted details remain in them until they expire.
+
+## Accepted risk for the controlled pilot
+
+Someone who knows a member's wallet address can use up its five sign-in attempts each minute and keep
+that member from signing in. They cannot sign in as them, and existing sessions keep working. This is
+accepted for a small pilot with known people. Before wider use, count only correctly signed attempts
+against the wallet, or decide again.
 
 ## Order of work
 
 **Approval** marks a decision for you.
 
-1. **Approval:** budget, workspace owners, and the final address.
-2. **Approval:** create the project, roles, settings and backups.
-3. Migrate and deploy with synthetic records. Do the address check, a restore test and a timed rollback.
-4. Run the [real-wallet checklist](wallet-verification.md) at the final HTTPS address.
-5. Empty the database by recreating it, then create the first two administrators.
-6. **Approval:** run the [board meeting pilot](board-meeting-pilot.md) over two real meetings.
+**Railway QA**
+
+1. **Approval:** create the project, its spending limit, roles, settings and a synthetic database.
+2. Migrate and deploy. Run the forged-address check, `btree_gist` check and audit privilege check.
+3. Run the [real-wallet checklist](wallet-verification.md) with test wallets.
+4. Do a restore test and a timed rollback.
+5. Rehearse the [board meeting pilot](board-meeting-pilot.md) with synthetic records.
+
+**Organizational production**
+
+6. **Approval:** choose the host, owners, domain and budget.
+7. **Approval:** provision it, and repeat steps 2 to 4 there. QA results do not carry over to another host.
+8. Create the first two administrators in an empty database.
+9. **Approval:** run the pilot over two real meetings.
 
 ## Still to verify outside this repository
 
-- [ ] `btree_gist` and version 16 on the real Railway database
-- [ ] Railway replaces a forged `X-Real-IP`
-- [ ] A Railway backup and point-in-time restore
+On Railway QA:
+
+- [ ] `btree_gist` and version 16 on the real database
+- [ ] The proxy replaces a forged `X-Real-IP`
+- [ ] A backup and point-in-time restore, with the audit privilege check afterwards
+- [ ] `/api/ready` during a real database restart, and recovery without an application restart
 - [ ] Real wallets in real browsers, including Coinbase Wallet on a phone
-- [ ] Real monthly usage after two weeks
-- [ ] How long to keep denied access requests
+- [ ] Actual usage after two weeks
+
+On the production host, once chosen: all of the above that apply, plus its ownership and handover.

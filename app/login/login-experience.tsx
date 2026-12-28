@@ -3,7 +3,6 @@ import { ThemeSelector } from "@/app/components/theme-selector";
 
 import * as Dialog from "@radix-ui/react-dialog";
 import { ArrowRightIcon, Cross2Icon } from "@radix-ui/react-icons";
-import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { createSiweMessage } from "viem/siwe";
 import { useConnect, useSignMessage } from "wagmi";
@@ -22,12 +21,14 @@ const ERROR_MESSAGES: Record<string, string> = {
 
 type Stage = "ready" | "connecting" | "signing" | "verifying" | "no_member";
 
-function safeDestination(value: string | null): string {
-  return value?.startsWith("/") && !value.startsWith("//") ? value : "/";
-}
-
-export function LoginExperience({ devBypassEnabled }: { devBypassEnabled: boolean }) {
-  const searchParams = useSearchParams();
+export function LoginExperience({
+  destination,
+  devBypassEnabled,
+}: {
+  /** Validated by the server (lib/http/origin.ts). Never read it from the address here. */
+  destination: string;
+  devBypassEnabled: boolean;
+}) {
   const { connectors, connectAsync } = useConnect();
   const { signMessageAsync } = useSignMessage();
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -71,7 +72,7 @@ export function LoginExperience({ devBypassEnabled }: { devBypassEnabled: boolea
         body: JSON.stringify({ message, signature }),
       });
       if (response.status === 204) {
-        window.location.assign(safeDestination(searchParams.get("next")));
+        window.location.assign(destination);
         return;
       }
 
@@ -97,7 +98,7 @@ export function LoginExperience({ devBypassEnabled }: { devBypassEnabled: boolea
         const result = (await response.json()) as { message?: string };
         throw new Error(result.message ?? "Local sign-in is unavailable.");
       }
-      window.location.assign(safeDestination(searchParams.get("next")));
+      window.location.assign(destination);
     } catch (caught) {
       setStage("ready");
       setError(caught instanceof Error ? caught.message : "Local sign-in is unavailable.");

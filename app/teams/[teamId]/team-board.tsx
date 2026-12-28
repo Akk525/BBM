@@ -492,7 +492,10 @@ export function TeamBoard({
                   value={projectId}
                   onChange={(event) => setProjectId(event.target.value)}
                 >
-                  {canCreate ? <option value="">No project</option> : null}
+                  {/* A vertical-only task always offers this, or the browser would show another project. */}
+                  {canCreate || (selected && !selected.projectId) ? (
+                    <option value="">No project</option>
+                  ) : null}
                   {selected?.projectId &&
                   !projects.some((project) => project.id === selected.projectId) ? (
                     <option value={selected.projectId}>{selected.projectName}</option>

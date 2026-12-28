@@ -24,6 +24,25 @@ export function appUrl(path: `/${string}`): URL {
   return new URL(path, env.APP_ORIGIN);
 }
 
+/**
+ * Where to go after signing in. The requested page comes from the address bar, so anyone can write
+ * it. It is parsed exactly as a browser would, because `/\\host` and `/<tab>/host` both leave the
+ * site, and the result is an absolute address on our own origin. Anything else becomes Home.
+ */
+export function signInDestination(requested: unknown): string {
+  const home = appUrl("/").href;
+  if (typeof requested !== "string" || !requested.startsWith("/")) return home;
+  let url: URL;
+  try {
+    url = new URL(requested, env.APP_ORIGIN);
+  } catch {
+    return home;
+  }
+  // Signing in again, or an endpoint that answers with data, is not a place to land.
+  if (url.origin !== env.APP_ORIGIN || /^\/(login|api)(\/|$)/.test(url.pathname)) return home;
+  return url.href;
+}
+
 export function withOriginCheck(
   handler: (request: Request) => Response | Promise<Response>,
 ): (request: Request) => Promise<Response> {

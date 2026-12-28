@@ -26,12 +26,6 @@ export async function submitAccessRequest(
   now = new Date(),
 ): Promise<string> {
   return db.transaction(async (tx) => {
-    const [identity] = await tx
-      .select({ id: walletIdentity.id })
-      .from(walletIdentity)
-      .where(eq(walletIdentity.address, address));
-    if (identity) throw new AccessRequestError("already_member", 409);
-
     const [request] = await tx
       .insert(accessRequest)
       .values({ address, ...fields, status: "pending", createdAt: now })
@@ -46,6 +40,14 @@ export async function submitAccessRequest(
       })
       .returning({ id: accessRequest.id });
     if (!request) throw new Error("Failed to save access request");
+
+    // Checked after the write, which waits for any decision in progress on this request. Checking
+    // first would miss an approval that commits during the wait, and put it back to pending.
+    const [identity] = await tx
+      .select({ id: walletIdentity.id })
+      .from(walletIdentity)
+      .where(eq(walletIdentity.address, address));
+    if (identity) throw new AccessRequestError("already_member", 409);
 
     await tx.insert(activity).values({
       actorAddress: address,

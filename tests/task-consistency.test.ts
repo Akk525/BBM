@@ -1,8 +1,10 @@
 import CalendarPage from "@/app/calendar/page";
 import Home from "@/app/page";
+import TeamPage from "@/app/teams/[teamId]/page";
 import WorkPage from "@/app/work/page";
 import { publishBoardTask } from "@/lib/meetings/service";
 import { getTeamBoard, listAssignedTasks, listReadableTasks } from "@/lib/tasks/service";
+import { taskHref } from "@/lib/workspace/presentation";
 import { getProject, listTasks, saveTask } from "@/lib/workspace/service";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -65,10 +67,40 @@ describe("assigned tasks are the same on every surface", () => {
     for (const [surface, markup] of Object.entries(html))
       for (const title of Object.values(TITLES)) expect(markup, surface).toContain(title);
     // A vertical-only task links to its vertical board, never to /projects/null.
-    expect(html.home).toContain(`/teams/${w.dev}?task=${ids.vertical}`);
-    expect(html.calendar).toContain(`/teams/${w.dev}?task=${ids.vertical}`);
-    expect(html.home + html.calendar).not.toContain("/projects/null");
+    expect(html.home).toContain(`/teams/${w.dev}?tab=board&amp;task=${ids.vertical}`);
+    expect(html.calendar).toContain(`/teams/${w.dev}?tab=board&amp;task=${ids.vertical}`);
+    expect(html.home + html.calendar + html.work).not.toContain("/projects/null");
     expect(html.home).not.toContain("null ·");
+  });
+
+  /** Opens the exact address a surface links to, as the browser would. */
+  async function follow(memberId: string, taskId: string) {
+    auth.memberId = memberId;
+    const [task] = (await listReadableTasks(w.adm)).filter((row) => row.id === taskId);
+    if (!task) throw new Error("missing task");
+    const url = new URL(taskHref(task), "https://bum.example.com");
+    return renderToStaticMarkup(
+      await TeamPage({
+        params: Promise.resolve({ teamId: url.pathname.split("/")[2] ?? "" }),
+        searchParams: Promise.resolve(Object.fromEntries(url.searchParams)),
+      }),
+    );
+  }
+
+  it("opens the board that holds the task a vertical-only link names", async () => {
+    for (const actor of [w.opmPc, w.vm, w.ldr])
+      expect(await follow(actor, ids.vertical ?? "")).toContain(TITLES.vertical);
+    expect(await follow(w.opmPc, ids.restrictedVertical ?? "")).toContain(
+      TITLES.restrictedVertical,
+    );
+    // The link is an address, not a grant.
+    expect(await follow(w.vm, ids.restrictedVertical ?? "")).not.toContain(
+      TITLES.restrictedVertical,
+    );
+    await expect(follow(w.out, ids.vertical ?? "")).rejects.toThrow();
+    // Project tasks keep their project address.
+    const [project] = (await listReadableTasks(w.adm)).filter((row) => row.id === ids.project);
+    expect(project && taskHref(project)).toBe(`/projects/${w.P}#task-${ids.project}`);
   });
 
   it("keeps restricted work and its source meeting away from everyone without board access", async () => {

@@ -21,6 +21,10 @@ fault. Same-origin checks compared `Origin` with `Host`, which a proxy or non-br
 - `Host`, `Forwarded` and `X-Forwarded-*` never decide the origin.
 - A mismatched message is refused before its nonce is consumed or its signature is checked.
 
+- The page to open after sign-in is decided on the server against this origin (`signInDestination`). It
+  is parsed as a browser would, since `/\host` and `/<tab>/host` leave the site. Anything outside the
+  origin, `/login` and `/api` become Home. Pages never read `next` themselves.
+
 ## Consequences
 
 - One deployment has one address. A second domain must redirect to it, and changing it needs a

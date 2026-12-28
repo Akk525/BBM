@@ -4,7 +4,7 @@ import { createAccountFromRequest } from "@/lib/auth/access-request";
 import { lockAdministratorSet } from "@/lib/authz/administrator-set";
 import type { PolicyTransaction } from "@/lib/authz/policy";
 import { recordWorkspaceActivity } from "@/lib/workspace/audit";
-import { and, eq, isNull } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { isAddress, zeroAddress } from "viem";
 
 const BOOTSTRAP_VERB = "account.administrator_bootstrapped";
@@ -24,21 +24,22 @@ export function parseWalletAddress(value: string): string {
 }
 
 async function requireNoAdministrator(tx: PolicyTransaction) {
-  const [active] = await tx
-    .select({ id: member.personId })
+  const administrators = await tx
+    .select({ archivedAt: member.archivedAt })
     .from(member)
-    .where(and(eq(member.orgPermission, "administrator"), isNull(member.archivedAt)))
-    .limit(1);
-  if (active)
+    .where(eq(member.orgPermission, "administrator"));
+  if (administrators.some((row) => row.archivedAt === null))
     throw new BootstrapError("An active administrator already exists. Use Admin > Access instead.");
+  // Two independent records of an earlier administrator: the account, which the application archives
+  // but never deletes, and the audit entry, which its database role cannot change (ADR 0007).
   const [used] = await tx
     .select({ id: activity.id })
     .from(activity)
     .where(eq(activity.verb, BOOTSTRAP_VERB))
     .limit(1);
-  if (used)
+  if (used || administrators.length > 0)
     throw new BootstrapError(
-      "This workspace was already bootstrapped. Follow the administrator recovery procedure.",
+      "This workspace already had an administrator. Follow the administrator recovery procedure.",
     );
 }
 

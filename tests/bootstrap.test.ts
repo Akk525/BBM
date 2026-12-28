@@ -3,9 +3,16 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { db } from "@/db/client";
 import { accessRequest, activity, member, person, walletIdentity } from "@/db/schema";
-import { submitAccessRequest } from "@/lib/auth/access-request";
+import {
+  approveAccessRequest,
+  denyAccessRequest,
+  submitAccessRequest,
+} from "@/lib/auth/access-request";
 import { bootstrapAdministrator, parseWalletAddress, previewBootstrap } from "@/lib/auth/bootstrap";
+import { sweepExpiredAuth } from "@/lib/auth/sweep";
 import { lockAdministratorSet } from "@/lib/authz/administrator-set";
+import { setOrgPermission } from "@/lib/authz/org-permission";
+import { archiveMember } from "@/lib/progression/archival";
 import { progressionAuditClass } from "@/lib/progression/audit";
 import { eq, sql } from "drizzle-orm";
 import { privateKeyToAddress } from "viem/accounts";
@@ -90,7 +97,68 @@ describe("first administrator bootstrap", () => {
     await bootstrapAdministrator(FIRST);
     await db.update(member).set({ archivedAt: new Date() });
     await apply(SECOND, "Second");
-    await expect(bootstrapAdministrator(SECOND)).rejects.toThrow("already bootstrapped");
+    await expect(bootstrapAdministrator(SECOND)).rejects.toThrow("already had an administrator");
+  });
+
+  it("stays used even if its audit record is gone", async () => {
+    await apply(FIRST);
+    await bootstrapAdministrator(FIRST);
+    await db.update(member).set({ archivedAt: new Date() });
+    await db.delete(activity);
+    await apply(SECOND, "Second");
+    await expect(previewBootstrap(SECOND)).rejects.toThrow("already had an administrator");
+    await expect(bootstrapAdministrator(SECOND)).rejects.toThrow("already had an administrator");
+    expect(await administrators()).toHaveLength(1);
+  });
+
+  it("works, with all account administration, when the audit is append-only", async () => {
+    // What the deployment plan gives the runtime role. A table's owner can withhold these from
+    // itself, so no second role is needed here.
+    await db.execute(sql`revoke update, delete on table activity from current_user`);
+    try {
+      await apply(FIRST);
+      const admin = await bootstrapAdministrator(FIRST);
+      await apply(SECOND, "Second");
+      const [pending] = await db
+        .select()
+        .from(accessRequest)
+        .where(eq(accessRequest.address, SECOND));
+      await denyAccessRequest(pending?.id ?? "", admin);
+      await apply(SECOND, "Second again");
+      const second = await approveAccessRequest(pending?.id ?? "", admin);
+      await setOrgPermission(admin, {
+        memberId: second,
+        permission: "administrator",
+        expected: "member",
+        confirm: "on",
+      });
+      await archiveMember(admin, second);
+      await sweepExpiredAuth();
+      const count = (await db.select().from(activity)).length;
+      expect(count).toBeGreaterThanOrEqual(7);
+      const denied = { code: "42501" };
+      await expect(db.delete(activity)).rejects.toMatchObject(denied);
+      await expect(db.update(activity).set({ verb: "changed" })).rejects.toMatchObject(denied);
+      expect(await db.select().from(activity)).toHaveLength(count);
+    } finally {
+      await db.execute(sql`grant update, delete on table activity to current_user`);
+    }
+  });
+
+  it("depends on nothing the application changes or removes", () => {
+    // The deployment plan also withholds these privileges on activity from the runtime role.
+    const sources = ["app", "lib", "scripts"].flatMap((root) =>
+      readdirSync(root, { recursive: true, encoding: "utf8" })
+        .filter((file) => /\.tsx?$/.test(file))
+        .map((file) => join(root, file)),
+    );
+    expect(sources.length).toBeGreaterThan(100);
+    for (const file of sources)
+      expect(readFileSync(file, "utf8"), file).not.toMatch(
+        /\.(update|delete)\((activity|person)\)|(delete from|update|truncate)\s+"?activity\b/i,
+      );
+    const plan = readFileSync("docs/planning/deployment-readiness.md", "utf8");
+    expect(plan).toContain("REVOKE UPDATE, DELETE ON TABLE activity FROM workspace_app;");
   });
 
   it("ignores ordinary and leadership members, and refuses an already linked wallet", async () => {

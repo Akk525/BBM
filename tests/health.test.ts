@@ -29,17 +29,42 @@ describe("health and readiness", () => {
     expect(response.headers.get("cache-control")).toBe("no-store");
   });
 
-  it("treats an error or a hang as unavailable, and recovers", async () => {
+  it("treats an error or a hang as unavailable, ends the hang, and recovers", async () => {
     const probe = vi
-      .fn<() => Promise<unknown>>()
+      .fn<(signal: AbortSignal) => Promise<unknown>>()
       .mockRejectedValueOnce(new Error("postgresql://user:secret@host"))
-      .mockReturnValueOnce(new Promise(() => {}))
+      .mockImplementationOnce(
+        (signal) =>
+          new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason))),
+      )
       .mockResolvedValueOnce(undefined);
     const isReady = createReadinessProbe(probe, 20, 1_000);
     expect(await isReady(0)).toBe(false);
     expect(await isReady(1_000)).toBe(false);
     expect(await isReady(2_000)).toBe(true);
   });
+
+  it("never starts a second probe while one is still running", async () => {
+    let finish = () => {};
+    const probe = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const isReady = createReadinessProbe(probe, 10, 1);
+    const answers = Array.from({ length: 20 }, (_, index) => isReady(index * 1_000));
+    expect(probe).toHaveBeenCalledOnce();
+    finish();
+    expect(new Set(await Promise.all(answers))).toEqual(new Set([true]));
+  });
+
+  it("still answers, without starting more, if a probe never stops", async () => {
+    const probe = vi.fn(() => new Promise(() => {}));
+    const isReady = createReadinessProbe(probe, 10, 1);
+    for (let call = 0; call < 3; call += 1) expect(await isReady(call * 60_000)).toBe(false);
+    expect(probe).toHaveBeenCalledOnce();
+  }, 2_000);
 
   it("runs one probe for many callers", async () => {
     const probe = vi.fn(async () => undefined);

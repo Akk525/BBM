@@ -25,9 +25,10 @@ Updated 2026-12-28 on `feat/operational-readiness`. The [MVP](mvp.md) is the V1 
 | Home, My Work and Calendar task coverage | Verified | [Operational readiness](../operational-readiness.md) |
 | Navigation, ⌘K search, People | Verified | [UI overhaul Phase 1](../ui-overhaul-phase1.md) |
 | UI overhaul Phases 2–6 | Deferred | Phase 2 (CRM) is next |
-| Durable, backed-up environment for real records | Deferred | Blocks the pilot. [Plan](deployment-readiness.md) awaits approval |
+| Durable, backed-up environment for real records | Deferred | Blocks the pilot. [Plan](deployment-readiness.md): Railway for temporary QA only; the production host is undecided |
 | Wallet sign-in behind an HTTPS proxy | Verified | Synthetic signatures against a production build: [ADR 0006](adr/0006-canonical-public-origin.md). No real host or wallet yet |
 | First administrator command | Verified | [ADR 0007](adr/0007-prelaunch-operations.md). Not used on a real system |
+| Recovery from a database outage | Verified | Local simulated outage: [Pre-launch report](../prelaunch-report.md). Not on a real host |
 | Security headers, health checks, expired sign-in cleanup | Verified | [Pre-launch report](../prelaunch-report.md) |
 | Account restoration, multiple wallets per member | Deferred | No interface |
 | Hackathons and events participation (roadmap 5) | Deferred | |

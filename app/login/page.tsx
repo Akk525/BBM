@@ -1,10 +1,13 @@
-import { Suspense } from "react";
+import { signInDestination } from "@/lib/http/origin";
 import { LoginExperience } from "./login-experience";
 
-export default function LoginPage() {
+export default async function LoginPage({
+  searchParams,
+}: { searchParams: Promise<{ next?: string | string[] }> }) {
   return (
-    <Suspense fallback={<main className="login-shell" aria-busy="true" />}>
-      <LoginExperience devBypassEnabled={process.env.NODE_ENV === "development"} />
-    </Suspense>
+    <LoginExperience
+      destination={signInDestination((await searchParams).next)}
+      devBypassEnabled={process.env.NODE_ENV === "development"}
+    />
   );
 }

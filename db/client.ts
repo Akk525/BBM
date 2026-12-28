@@ -3,7 +3,8 @@ import { env } from "@/lib/env";
 import { tryParseInstant } from "@/lib/progression/instant";
 import { requireTestDatabaseUrl } from "@/lib/testing/database-safety";
 import { drizzle } from "drizzle-orm/node-postgres";
-import { Pool, types } from "pg";
+import { types } from "pg";
+import { createDatabasePool } from "./pool";
 
 // Temporal precision contract (lib/progression/instant.ts): ordinary `pg` reads of timestamptz
 // keep PostgreSQL's microseconds. The value is an `Instant`, a `Date` subclass, so existing callers
@@ -21,13 +22,6 @@ if (process.env.NODE_ENV === "test") {
   }
 }
 
-const pool = new Pool({ connectionString: env.DATABASE_URL });
-
-// Without a listener, losing an idle connection (a database restart) would end the process. The pool
-// discards the connection and opens another when needed. The error can name the host, so only its
-// code is logged.
-pool.on("error", (error: Error & { code?: string }) => {
-  console.error(`Database connection lost (${error.code ?? "unknown"}).`);
-});
+const pool = createDatabasePool(env.DATABASE_URL);
 
 export const db = drizzle(pool, { schema });
