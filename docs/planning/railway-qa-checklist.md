@@ -21,6 +21,7 @@ and results do not carry over to one. Commands and reasons are in
 - [ ] `workspace` uses `workspace_app`. Only `migrate` has migrator credentials
 - [ ] `APP_ORIGIN` is the exact Railway HTTPS address, without a final slash
 - [ ] New `AUTH_STATE_SECRET`. `TRUSTED_PROXY=railway`
+- [ ] `NPM_CONFIG_PRODUCTION=false` and `RAILPACK_PRUNE_DEPS=false` on all three code services
 - [ ] Restart check on `/api/health`, never `/api/ready`
 
 ## Deploy

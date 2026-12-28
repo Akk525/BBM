@@ -52,7 +52,10 @@ A **new Railway project, separate from the coursework project**, in one region:
 Settings for all code services:
 
 - Same repository commit for each. **Automatic deploys off.**
-- Do not prune development dependencies: the commands need `tsx` and `drizzle-kit`.
+- **Keep development dependencies.** `migrate`, `sweep-auth`, bootstrap and the preflight need `tsx` and
+  `drizzle-kit`. On every code service set `NPM_CONFIG_PRODUCTION=false`, because `NODE_ENV=production`
+  otherwise makes `pnpm install` leave them out without an error. On Railway also set
+  `RAILPACK_PRUNE_DEPS=false`, so the build does not remove them later.
 - `workspace` health check: `/api/health`. Railway
   [keeps checking after a deploy and restarts a failing service](https://docs.railway.com/deployments/healthchecks),
   so `/api/ready` would restart the application during a database outage. Check `/api/ready` by hand after
@@ -131,6 +134,7 @@ The owner and superuser can still change the audit.
 | `AUTH_STATE_SECRET` | New value from `openssl rand -hex 32` | **Yes** |
 | `MAINNET_RPC_URL` | Ethereum mainnet endpoint | If it contains a key |
 | `NODE_ENV` | `production` | No |
+| `NPM_CONFIG_PRODUCTION` | `false`, on every code service. Keeps the tools the commands need | No |
 
 - Every service validates all of these. `migrate` and `sweep-auth` can use a different valid
   `AUTH_STATE_SECRET`, because they never use it.
