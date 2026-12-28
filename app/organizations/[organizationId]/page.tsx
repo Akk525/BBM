@@ -85,7 +85,7 @@ export default async function OrganizationPage({
 
   const dealItem = (entry: (typeof deals)[number]) => (
     <li key={entry.id}>
-      <Link className="relationship-followup" href={`/deals/${entry.id}`}>
+      <Link className="deal-row" href={`/deals/${entry.id}`}>
         <span>
           <strong>{entry.title}</strong>
           <small>

@@ -248,7 +248,7 @@ export function StageForm({ record }: { record: Pick<Deal, "id" | "title" | "sta
       action={updateOpportunityStageAction}
       label="Save"
       submitLabel={`Save stage for ${record.title}`}
-      className="stage-form"
+      className="stage-quick-edit"
     >
       <input type="hidden" name="opportunityId" value={record.id} />
       {/* The key keeps the saved stage selected: React resets a select to its first default. */}

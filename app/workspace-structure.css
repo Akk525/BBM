@@ -441,24 +441,53 @@
 }
 
 /* Quick stage edit: one select and its save button on a single line. */
-.stage-form {
+.stage-quick-edit {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.375rem;
+  margin: 0;
 }
-.stage-form > fieldset {
+.stage-quick-edit > fieldset {
   min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
 }
-.stage-form > .form-error {
+.stage-quick-edit > .form-error {
   order: 1;
   flex-basis: 100%;
   margin: 0;
 }
 
+/* The quick edit sits among properties, so its button stays quiet. */
+.stage-quick-edit .button {
+  border: 1px solid var(--control-line);
+  background: transparent;
+  color: var(--ink);
+}
+.stage-quick-edit .button:hover {
+  background: var(--hover);
+}
+
+.interactive-table .sort-button {
+  white-space: nowrap;
+}
+@media (max-width: 600px) {
+  /* The column headers are off-screen here; the menu above the rows sorts instead. */
+  .interactive-table .sort-button {
+    visibility: hidden;
+  }
+  .mobile-directory-sort {
+    padding: 12px 12px 0;
+  }
+  .mobile-directory-sort select {
+    width: 100%;
+  }
+}
+.filter-bar label:has(input[type="search"]) {
+  min-width: min(240px, 100%);
+}
 .peek-actions {
   display: flex;
   flex-wrap: wrap;
@@ -476,4 +505,49 @@
 }
 .peek-body dd.long-text {
   display: block;
+}
+
+/* A deal in a list: name first, then stage and follow-up date at the right. */
+.deal-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(92px, auto);
+  align-items: center;
+  gap: 12px;
+  padding: 12px 6px;
+  border-radius: var(--radius);
+  color: var(--ink);
+  text-decoration: none;
+}
+.deal-row:hover,
+.deal-row:focus-visible {
+  background: var(--hover);
+}
+.deal-row strong,
+.deal-row small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.deal-row strong {
+  font-size: 13px;
+  font-weight: 500;
+}
+.deal-row small {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.deal-row .due-date {
+  text-align: right;
+}
+.deal-row .is-overdue small {
+  color: inherit;
+}
+@media (max-width: 600px) {
+  .deal-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .deal-row .due-date {
+    grid-column: 1 / -1;
+    text-align: left;
+  }
 }

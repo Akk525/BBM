@@ -358,8 +358,7 @@ p {
   margin-inline: auto;
   padding: 24px 24px 48px;
 }
-.page-heading,
-.workspace-heading {
+.page-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -367,7 +366,6 @@ p {
   margin: 0 0 20px;
 }
 .page-heading h1,
-.workspace-heading h1,
 .settings-intro h1 {
   margin: 0;
   font-size: 23px;
@@ -375,8 +373,7 @@ p {
   font-weight: 600;
   letter-spacing: -.035em;
 }
-.page-heading p,
-.workspace-heading p:not(.eyebrow) {
+.page-heading p {
   margin: 4px 0 0;
   color: var(--muted);
   font-size: 12px;
@@ -421,7 +418,6 @@ p {
 .secondary-button,
 .danger-button,
 .secondary-link,
-.stage-form button,
 .pipeline-filters button {
   display: inline-flex;
   align-items: center;
@@ -440,7 +436,6 @@ p {
 .button-secondary,
 .secondary-button,
 .secondary-link,
-.stage-form button,
 .pipeline-filters button {
   color: var(--ink);
   background: var(--surface-raised);
@@ -448,7 +443,6 @@ p {
 .button-secondary:hover,
 .secondary-button:hover,
 .secondary-link:hover,
-.stage-form button:hover,
 .pipeline-filters button:hover {
   background: var(--hover);
 }
@@ -514,8 +508,7 @@ label {
   color: var(--muted);
   font-size: 12px;
 }
-.badge,
-.stage-chip {
+.badge {
   display: inline-flex;
   align-items: center;
   padding: 2px 7px;
@@ -673,11 +666,6 @@ label {
   padding: 11px 16px;
   border-top: 1px solid var(--line);
 }
-.date-cell {
-  color: var(--muted);
-  font: 11px var(--font-mono, monospace), monospace;
-  white-space: nowrap;
-}
 
 .filter-bar {
   display: flex;
@@ -797,29 +785,6 @@ label {
   border-radius: 50%;
 }
 /* CRM reuses the same surfaces and controls. */
-.crm-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(280px, 1fr);
-  gap: 20px;
-  align-items: start;
-}
-.crm-panel {
-  min-width: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-panel);
-  background: var(--surface-raised);
-  padding: 22px;
-}
-.crm-panel h2 {
-  font-size: 15px;
-  font-weight: 500;
-  margin: 0 0 18px;
-}
-.crm-panel h3 {
-  font-size: 13px;
-  font-weight: 500;
-  margin: 0 0 4px;
-}
 .crm-note p,
 .empty-copy {
   color: var(--muted);
@@ -829,8 +794,7 @@ label {
 
 .record-list,
 .contact-list,
-.opportunity-list,
-.activity-list {
+.opportunity-list {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -870,7 +834,6 @@ label {
   gap: 14px;
 }
 .crm-form label,
-.stage-form label,
 .access-request-form label {
   display: grid;
   gap: 6px;
@@ -899,8 +862,7 @@ label {
   display: grid;
   gap: 4px;
 }
-.opportunity-heading,
-.stage-form {
+.opportunity-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -908,16 +870,6 @@ label {
 }
 .opportunity-heading strong {
   font-size: 13px;
-}
-.stage-form {
-  margin-top: 12px;
-  align-items: flex-end;
-}
-.stage-form label {
-  flex: 1;
-}
-.stage-form select {
-  width: 100%;
 }
 .pipeline-filters {
   display: flex;
@@ -944,39 +896,6 @@ label {
 .crm-history-panel {
   margin-top: 20px;
 }
-.crm-facts {
-  margin: 0;
-}
-.crm-facts div {
-  display: grid;
-  grid-template-columns: 120px 1fr;
-  gap: 12px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--line);
-}
-.crm-facts dt {
-  color: var(--muted);
-}
-.crm-facts dd {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-.activity-list li {
-  padding: 12px 0;
-  border-top: 1px solid var(--line);
-  color: var(--muted);
-  font-size: 12px;
-}
-.activity-list strong {
-  color: var(--ink);
-  font-weight: 500;
-}
-.activity-list time {
-  font-family: var(--font-mono), monospace;
-  display: block;
-  margin-top: 4px;
-  font-size: 11px;
-}
 .inline-edit,
 .archive-control {
   margin-top: 12px;
@@ -993,16 +912,6 @@ summary {
 }
 .archive-control p {
   color: var(--muted);
-  font-size: 12px;
-}
-.archive-inline {
-  margin-top: 12px;
-}
-.archive-inline button {
-  color: var(--danger);
-  border: 0;
-  padding: 5px 0;
-  background: transparent;
   font-size: 12px;
 }
 /* Dialog primitives, used for confirmation and wallet interactions. */
@@ -1054,17 +963,6 @@ summary {
   gap: 10px;
 }
 /* Home and settings */
-
-.workspace-empty {
-  margin: 48px 32px;
-  max-width: 650px;
-}
-.workspace-empty h1 {
-  font-size: 25px;
-}
-.workspace-empty p {
-  color: var(--muted);
-}
 .settings-shell {
   padding: 36px;
   max-width: 1000px;
@@ -1229,11 +1127,6 @@ summary {
 .access-request-form {
   margin-top: 20px;
 }
-@media (max-width: 1100px) {
-  .crm-grid {
-    grid-template-columns: 1fr;
-  }
-}
 @media (max-width: 900px) {
   .app-sidebar {
     display: none;
@@ -1272,15 +1165,13 @@ summary {
   .settings-shell {
     padding: 24px 16px 40px;
   }
-  .page-heading,
-  .workspace-heading {
+  .page-heading {
     align-items: flex-start;
     flex-direction: column;
     gap: 16px;
     margin-bottom: 22px;
   }
-  .page-heading h1,
-  .workspace-heading h1 {
+  .page-heading h1 {
     font-size: 22px;
   }
 
@@ -1382,9 +1273,6 @@ summary {
   .filter-bar .button {
     margin-left: 0;
     min-height: 40px;
-  }
-  .crm-panel {
-    padding: 18px;
   }
 
   .pipeline-filters label {
@@ -1660,12 +1548,6 @@ summary {
 .capitalize {
   text-transform: capitalize;
 }
-.record-name {
-  color: var(--ink);
-  text-decoration: none;
-  font-weight: 500;
-}
-.record-name:hover,
 .subtle-link:hover {
   color: var(--accent);
 }
@@ -1732,14 +1614,6 @@ summary {
 }
 .form-dialog > p {
   margin-bottom: 24px;
-}
-.form-actions {
-  display: flex;
-  justify-content: flex-end;
-  padding-top: 10px;
-}
-.form-dialog .form-actions > button {
-  margin-left: auto;
 }
 .record-drawer {
   display: flex;
@@ -2278,159 +2152,6 @@ summary {
 }
 
 /* Relationships: compact directory, native record links, and one canonical record surface. */
-.relationship-directory .directory-search {
-  max-width: 280px;
-}
-.relationship-directory .directory-table {
-  min-width: 820px;
-}
-.relationship-directory .directory-table thead th {
-  padding: 9px 14px;
-  text-transform: none;
-  letter-spacing: normal;
-  background: var(--background);
-}
-.relationship-directory .directory-table tbody th,
-.relationship-directory .directory-table tbody td {
-  padding: 10px 14px;
-}
-.relationship-directory .directory-table th:first-child {
-  position: static;
-  background: transparent;
-}
-.relationship-directory .directory-table tbody tr {
-  position: relative;
-}
-.relationship-directory .directory-table tbody tr:hover,
-.relationship-directory .directory-table tbody tr:focus-within {
-  background: var(--hover);
-}
-.relationship-directory .directory-table tbody tr:hover > th:first-child {
-  background: transparent;
-}
-.relationship-directory .person-cell {
-  min-width: 190px;
-  gap: 9px;
-}
-.relationship-directory .person-cell small {
-  margin-top: 2px;
-  line-height: 1.35;
-  max-width: 36ch;
-}
-.relationship-directory .person-cell .avatar {
-  width: 26px;
-  height: 26px;
-  font-size: 9px;
-}
-.relationship-record-link::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-}
-.relationship-record-link:focus-visible {
-  outline: none;
-}
-.relationship-record-link:focus-visible::after {
-  outline: 2px solid var(--focus);
-  outline-offset: -2px;
-}
-.relationship-directory .website-link {
-  position: relative;
-  z-index: 2;
-  max-width: 190px;
-  overflow-wrap: anywhere;
-}
-.relationship-directory .inspect-relationship {
-  position: relative;
-  z-index: 2;
-  width: 28px;
-  height: 28px;
-}
-.relationship-directory .inspection-cell {
-  width: 42px;
-  padding: 6px;
-}
-.relationship-directory .date-cell {
-  white-space: nowrap;
-  font-size: 11px;
-}
-.relationship-directory .owner-cell {
-  font-size: 11px;
-}
-.relationship-directory .directory-table .owner-cell .avatar {
-  width: 22px;
-  height: 22px;
-}
-.relationship-inspector-title {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 12px 0 0;
-}
-.relationship-inspector-title .avatar {
-  width: 36px;
-  height: 36px;
-}
-.relationship-inspector-title h2 {
-  margin: 0;
-  font-size: 20px;
-  line-height: 1.3;
-  letter-spacing: -.025em;
-}
-.relationship-inspector .relationship-properties {
-  padding: 16px;
-}
-.relationship-detail .back-link {
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 18px;
-  font-size: 11px;
-}
-.relationship-detail .back-link svg {
-  width: 13px;
-  height: 13px;
-}
-.relationship-heading {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  margin-bottom: 22px;
-}
-.relationship-heading > .avatar {
-  width: 38px;
-  height: 38px;
-  font-size: 14px;
-  border-radius: 50%;
-  background: var(--accent-soft);
-  color: var(--accent);
-  border: none;
-}
-.relationship-heading-copy {
-  flex: 1;
-  min-width: 0;
-}
-.relationship-title-line {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.relationship-title-line h1 {
-  margin: 0;
-  font-size: 24px;
-  line-height: 1.2;
-  font-weight: 600;
-  letter-spacing: -.035em;
-}
-.relationship-heading p {
-  margin: 5px 0 0;
-  color: var(--muted);
-  font-size: 12px;
-}
-.relationship-detail .section-tabs {
-  margin-bottom: 18px;
-}
 .relationship-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 280px;
@@ -2545,8 +2266,7 @@ summary {
   margin-top: 3px;
   line-height: 1.5;
 }
-.relationship-followup,
-.relationship-opportunity-link {
+.relationship-followup {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -2555,8 +2275,7 @@ summary {
   text-decoration: none;
   border-radius: 3px;
 }
-.relationship-followup > span:not(.record-icon):not(.badge),
-.relationship-opportunity-copy {
+.relationship-followup > span:not(.record-icon):not(.badge) {
   min-width: 0;
   flex: 1;
 }
@@ -2572,34 +2291,11 @@ summary {
   color: var(--muted);
 }
 .relationship-followup:hover,
-.relationship-followup:focus-visible,
-.relationship-opportunity:has(a:focus-visible),
-.relationship-opportunity:hover {
+.relationship-followup:focus-visible {
   background: var(--hover);
 }
 .relationship-followup:focus-visible {
   outline-offset: -2px;
-}
-.relationship-opportunity {
-  position: relative;
-}
-.relationship-opportunity-link::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-}
-.relationship-opportunity-link:focus-visible {
-  outline: none;
-}
-.relationship-opportunity-link:focus-visible::after {
-  outline: 2px solid var(--focus);
-  outline-offset: -2px;
-}
-.record-inline-action {
-  position: relative;
-  z-index: 1;
-  display: inline-flex;
-  margin: 0 0 10px 42px;
 }
 .relationship-contact {
   display: flex;
@@ -2699,64 +2395,6 @@ summary {
   }
 }
 @media (max-width: 600px) {
-  .relationship-directory .directory-table {
-    min-width: 0;
-  }
-  .relationship-directory .directory-table tbody tr {
-    padding: 12px;
-  }
-  .relationship-directory .directory-table tbody th {
-    padding: 0 30px 8px 0;
-  }
-  .relationship-directory .directory-table tbody td {
-    padding: 5px 0;
-  }
-  .relationship-directory .directory-table .inspection-cell {
-    position: absolute;
-    top: 12px;
-    right: 10px;
-    width: 28px;
-    padding: 0;
-  }
-  .relationship-directory .inspection-cell::before {
-    content: none;
-  }
-  .relationship-directory .person-cell {
-    min-width: 0;
-  }
-  .relationship-directory .person-cell small {
-    max-width: 100%;
-  }
-  .relationship-directory .owner-cell {
-    max-width: 65%;
-  }
-  .relationship-directory .website-link {
-    max-width: 65%;
-    text-align: right;
-  }
-  .relationship-heading {
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-bottom: 18px;
-  }
-  .relationship-heading > .avatar {
-    width: 32px;
-    height: 32px;
-    font-size: 11px;
-  }
-  .relationship-title-line h1 {
-    font-size: 22px;
-  }
-  .relationship-heading-copy {
-    flex-basis: calc(100% - 42px);
-  }
-  .relationship-heading > .button {
-    margin-left: 42px;
-    min-height: 30px;
-  }
-  .relationship-detail .section-tabs {
-    gap: 18px;
-  }
   .relationship-properties dl {
     display: block;
   }
@@ -2785,39 +2423,6 @@ summary {
     margin-left: 38px;
     min-height: 30px;
   }
-  .relationship-opportunity-link {
-    flex-wrap: wrap;
-    align-items: flex-start;
-  }
-  .relationship-opportunity-copy {
-    flex-basis: calc(100% - 42px);
-  }
-  .relationship-opportunity-link > .badge {
-    margin-left: 38px;
-  }
-}
-.relationship-directory .directory-table thead th:first-child {
-  background: var(--background);
-}
-@media (max-width: 600px) {
-  .relationship-directory .directory-toolbar {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 8px;
-  }
-  .relationship-directory .directory-search {
-    grid-column: 1 / -1;
-    max-width: none;
-  }
-  .relationship-directory .directory-toolbar > label {
-    min-width: 0;
-  }
-  .relationship-directory .directory-toolbar select {
-    min-width: 0;
-  }
-}
-.relationship-directory .directory-table thead th:last-child {
-  position: relative;
 }
 
 /* Database-backed workspace modules follow the approved directory and record patterns. */
