@@ -47,7 +47,9 @@ Commands use `localhost`. To use `127.0.0.1` instead, start with
 other one is refused.
 
 `pnpm worktree build` followed by `pnpm worktree hosted-auth` checks sign-in on the production build
-through a local HTTPS proxy.
+through a local HTTPS proxy. `pnpm worktree save-dialogs` checks the same build in headless Chrome: it saves
+decisions and action items repeatedly, and checks failures, retries and double submission. Set `CHROME_PATH`
+if Chrome is not in its usual place.
 
 After schema work, use the guarded operations:
 

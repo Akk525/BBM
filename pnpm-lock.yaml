@@ -4,6 +4,11 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  next@15.5.25:
+    hash: 4hynv7niprkp2lziz475ihsqwq
+    path: patches/next@15.5.25.patch
+
 importers:
 
   .:
@@ -28,7 +33,7 @@ importers:
         version: 0.38.4(@types/pg@8.23.1)(@types/react@19.2.18)(pg@8.23.0)(react@19.2.8)
       next:
         specifier: '15'
-        version: 15.5.25(@types/node@24.13.3)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        version: 15.5.25(patch_hash=4hynv7niprkp2lziz475ihsqwq)(@types/node@24.13.3)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       pg:
         specifier: ^8.13
         version: 8.23.0
@@ -3433,7 +3438,7 @@ snapshots:
 
   nanoid@3.3.18: {}
 
-  next@15.5.25(@types/node@24.13.3)(react-dom@19.2.8(react@19.2.8))(react@19.2.8):
+  next@15.5.25(patch_hash=4hynv7niprkp2lziz475ihsqwq)(@types/node@24.13.3)(react-dom@19.2.8(react@19.2.8))(react@19.2.8):
     dependencies:
       '@next/env': 15.5.25
       '@swc/helpers': 0.5.15

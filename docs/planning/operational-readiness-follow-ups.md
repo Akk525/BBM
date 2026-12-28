@@ -10,6 +10,19 @@ synthetic-only hosted QA. Each needs its own approval before work starts.
 | 3 | Outages fill the log | Every failed request logs a stack trace. A search for wallets, cookies, passwords and a sample name found none | One short line per outage or per interval, still without private data | Production monitoring |
 | 4 | Someone who knows a wallet can delay its owner's sign-in | Five attempts a minute are counted before the signature is checked. No access is gained, and existing sessions continue. **Accepted for the pilot** | Count only correctly signed attempts against the wallet, with a separate limit on bad ones | Use beyond the pilot |
 | 5 | Denied access requests are never deleted | The 90-day policy is adopted, not built | The [listed requirements](deployment-readiness.md#access-request-retention) | 90 days after the first real denial |
+| 6 | Next.js carries a local patch | React bundled with Next.js 15.5 can lose a wake-up, which left save dialogs on "Saving…". `patches/next@15.5.25.patch` applies the four-line [upstream fix](https://github.com/facebook/react/pull/36134). No 15.5 release up to 15.5.31 has it | Upgrade to a Next.js release that includes the fix, delete the patch, and pass `tests/react-lost-wakeup.test.ts` and `pnpm worktree save-dialogs`. A version change without this makes the install or that test fail | Any Next.js upgrade |
+| 7 | One slow save on hosted QA | Creating an organization took 3.5 s once on 2026-12-28, then about 0.4 s twice. Cause unknown. Page loads two minutes earlier took 2–4 s while the browser was prefetching several pages at once | Measure hosted saves with and without prefetching before changing anything | Production sizing |
+| 8 | Organization, contact and deal forms lose typed text on failure | They do not use the shared form. A failed save shows the page's error screen instead of a message in the dialog. Saves that work are unaffected | Move them to the shared form. Fits UI overhaul Phase 2 (CRM) | UI overhaul Phase 2 |
+
+## Interface observations from hosted QA
+
+Recorded 2026-12-28 for the UI overhaul. None is a defect in permissions or data.
+
+| Observation | Finding |
+| --- | --- |
+| Sidebar cut off on short windows | At 601 to 722 px of height the lower links, including Calendar and Documents, need scrolling and nothing shows that they are there. Add a visible cue or tighten the spacing |
+| Home says "Upcoming events: 0" while board meetings are due | The number counts calendar events only. Meetings are separate records and appear in Home's Upcoming list and in Calendar. Decide whether to count meetings or rename the tile |
+| No "Restricted" label on the project page or in My Work | Presentation only. The task query already leaves restricted items out for anyone without board access, on every surface. Tested in `board-meetings.test.ts`, `board-meetings-surfaces.test.ts` and `task-consistency.test.ts`. Board members would benefit from the label, so they do not mention a restricted item to others |
 
 Also open and minor: static files carry no HSTS or policy header, and IPv4 addresses written in
 hexadecimal IPv6 form share one limit.

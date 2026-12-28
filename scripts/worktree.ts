@@ -16,12 +16,20 @@ const profile = requireWorktreeProfile();
 const [action, ...args] = process.argv.slice(2);
 if (
   !action ||
-  !["setup", "migrate", "generate", "test", "dev", "build", "replay", "hosted-auth"].includes(
-    action,
-  )
+  ![
+    "setup",
+    "migrate",
+    "generate",
+    "test",
+    "dev",
+    "build",
+    "replay",
+    "hosted-auth",
+    "save-dialogs",
+  ].includes(action)
 ) {
   throw new Error(
-    "Use pnpm worktree setup, migrate, generate, test, dev, build, replay, or hosted-auth.",
+    "Use pnpm worktree setup, migrate, generate, test, dev, build, replay, hosted-auth, or save-dialogs.",
   );
 }
 if (args.length && action !== "test" && action !== "generate") {
@@ -74,7 +82,7 @@ function run(command: string[], database = demo): void {
       NODE_ENV:
         action === "test"
           ? "test"
-          : action === "build" || action === "hosted-auth"
+          : ["build", "hosted-auth", "save-dialogs"].includes(action ?? "")
             ? "production"
             : "development",
     },
@@ -125,5 +133,10 @@ switch (action) {
     // Needs a current build. Drives it through a local HTTPS reverse proxy.
     await withDatabase("demo");
     run(["exec", "tsx", "scripts/hosted-auth-check.ts"]);
+    break;
+  case "save-dialogs":
+    // Needs a current build. Saves from meeting dialogs in headless Chrome.
+    await withDatabase("demo");
+    run(["exec", "tsx", "tests/browser/save-dialogs.ts"]);
     break;
 }

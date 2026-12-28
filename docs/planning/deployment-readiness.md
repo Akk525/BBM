@@ -159,8 +159,8 @@ this branch would need that script, plus:
 
 ## Deploy
 
-1. On the exact commit: typecheck, lint, both test suites, build, `pnpm worktree replay` and
-   `pnpm worktree hosted-auth`.
+1. On the exact commit: typecheck, lint, both test suites, build, `pnpm worktree replay`,
+   `pnpm worktree hosted-auth` and `pnpm worktree save-dialogs`.
 2. Take a backup and note the time. Skip only for the empty first install.
 3. For a schema change, rehearse it on a restored copy.
 4. Run `migrate` and check that it finished. **First install:** apply the audit `REVOKE`.
