@@ -1,7 +1,6 @@
 import { AppShell } from "@/app/components/app-shell";
 import {
   activeHref,
-  breadcrumbsFor,
   buildNavigation,
   commandDestinations,
 } from "@/app/components/navigation-model";
@@ -61,7 +60,7 @@ describe("navigation built from capabilities", () => {
     ]);
     const html = render(newcomer);
     expect(html).not.toContain("My projects");
-    expect(html).toContain("All verticals");
+    expect(html).toContain("Verticals");
     expect(html).not.toContain('href="/organizations');
     expect(html).not.toContain('href="/admin');
   });
@@ -75,11 +74,11 @@ describe("navigation built from capabilities", () => {
       "/deals",
       "/projects",
       "/meetings",
-      "/projects/p-portal",
-      "/teams/t-ops",
       "/teams",
       "/calendar",
       "/documents",
+      "/projects/p-portal",
+      "/teams/t-ops",
       "/settings",
     ]);
     const html = render(operator);
@@ -122,32 +121,20 @@ describe("navigation built from capabilities", () => {
     expect(new Set(icons).size).toBe(icons.length);
   });
 
-  it("names breadcrumbs after the new areas", () => {
-    expect(breadcrumbsFor("/people/abc")).toEqual([
-      { name: "People", href: "/people" },
-      { name: "Person" },
-    ]);
-    expect(breadcrumbsFor("/deals")).toEqual([{ name: "Deals" }]);
-    expect(breadcrumbsFor("/deals/x")).toEqual([
-      { name: "Deals", href: "/deals" },
-      { name: "Deal" },
-    ]);
-    expect(breadcrumbsFor("/admin/positions")).toEqual([
-      { name: "Admin", href: "/admin/access" },
-      { name: "Positions" },
-    ]);
-    expect(breadcrumbsFor("/")).toEqual([{ name: "Home" }]);
-    expect(breadcrumbsFor("/admin")).toEqual([{ name: "Admin" }]);
-    expect(breadcrumbsFor("/people/positions")).toEqual([
-      { name: "People", href: "/people" },
-      { name: "Positions" },
-    ]);
-    expect(breadcrumbsFor("/people/positions/p1")).toEqual([
-      { name: "People", href: "/people" },
-      { name: "Positions", href: "/people/positions" },
-      { name: "Position" },
-    ]);
-    expect(breadcrumbsFor("/nowhere")).toEqual([{ name: "Home" }]);
+  it("has no breadcrumbs or sidebar toggle, and caps the shortcuts so the menu fits", () => {
+    const many = (count: number) =>
+      Array.from(
+        { length: count },
+        (_, n) => ({ id: `x${n}`, name: `X${n}`, role: "lead" }) as const,
+      );
+    const html = render({ ...administrator, projects: many(9), teams: many(9) });
+    expect(html).not.toContain("Breadcrumb");
+    expect(html).not.toContain("Collapse sidebar");
+    const nav = buildNavigation({ ...administrator, projects: many(9), teams: many(9) });
+    const pinned = nav.sections
+      .flatMap((section) => section.items)
+      .filter((x) => x.icon === "pinned");
+    expect(pinned).toHaveLength(5);
   });
 
   it("moves the theme into the account menu and keeps the search entry point", () => {
@@ -156,7 +143,7 @@ describe("navigation built from capabilities", () => {
     expect(html).toContain("Account menu for Synthetic newcomer");
     expect(html).not.toContain('aria-label="Theme"');
     expect(html).toMatch(/<button[^>]*class="command-trigger"[^>]*aria-label="Search or jump to"/);
-    expect(html).toMatch(/account-menu-trigger[\s\S]*?<span class="account-menu-name">/);
+    expect(html).toMatch(/account-menu-trigger[\s\S]*?<span class="account-menu-name"[^>]*>/);
   });
 
   it("does not render an authenticated shell without an active identity", () => {

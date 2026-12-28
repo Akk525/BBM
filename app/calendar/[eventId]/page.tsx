@@ -17,6 +17,9 @@ export default async function EventPage({ params }: { params: Promise<{ eventId:
       backHref="/calendar"
       backLabel="Calendar"
       action={canEdit ? <EventForm teams={[]} record={record} /> : undefined}
+      management={
+        canEdit ? <ArchiveWorkspace kind="event" id={record.id} name={record.title} /> : undefined
+      }
       properties={[
         { label: "Team", value: teamName },
         { label: "Owner", value: ownerName ?? "Unavailable" },
@@ -28,11 +31,6 @@ export default async function EventPage({ params }: { params: Promise<{ eventId:
       <RecordSection title="About">
         <p className="record-body">{record.description || "No description provided."}</p>
       </RecordSection>
-      {canEdit ? (
-        <RecordSection title="Record management">
-          <ArchiveWorkspace kind="event" id={record.id} />
-        </RecordSection>
-      ) : null}
     </WorkspaceRecord>
   );
 }

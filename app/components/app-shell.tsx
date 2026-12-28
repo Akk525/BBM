@@ -6,7 +6,6 @@ import {
   CalendarIcon,
   ChatBubbleIcon,
   CheckCircledIcon,
-  ChevronRightIcon,
   Cross2Icon,
   CubeIcon,
   FileTextIcon,
@@ -18,7 +17,6 @@ import {
   LockClosedIcon,
   MagnifyingGlassIcon,
   TargetIcon,
-  ViewVerticalIcon,
 } from "@radix-ui/react-icons";
 import Image from "next/image";
 import Link from "next/link";
@@ -30,7 +28,6 @@ import {
   type IconName,
   type Navigation as NavigationModel,
   activeHref,
-  breadcrumbsFor,
   buildNavigation,
   commandDestinations,
   phoneDestinations,
@@ -127,33 +124,12 @@ function Sidebar({
   );
 }
 
-function Breadcrumbs({ path }: { path: string }) {
-  const crumbs = breadcrumbsFor(path);
-  return (
-    <nav className="breadcrumbs" aria-label="Breadcrumb">
-      <ol>
-        {crumbs.map((crumb, index) => (
-          <li key={crumb.name}>
-            {index > 0 ? <ChevronRightIcon aria-hidden="true" /> : null}
-            {crumb.href ? (
-              <Link href={crumb.href}>{crumb.name}</Link>
-            ) : (
-              <span aria-current="page">{crumb.name}</span>
-            )}
-          </li>
-        ))}
-      </ol>
-    </nav>
-  );
-}
-
 export function AppShell({
   identity,
   children,
 }: { identity: ShellIdentity | null; children?: ReactNode }) {
   const path = usePathname() ?? "/";
   const [open, setOpen] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   if (!identity || path === "/login" || path === "/access-request") return children;
   const model = buildNavigation(identity);
@@ -164,7 +140,7 @@ export function AppShell({
   };
   return (
     <div
-      className={`app-frame${collapsed ? " sidebar-collapsed" : ""}`}
+      className="app-frame"
       data-view={path === "/" ? "overview" : path.split("/")[1]}
       data-section={sectionOf(path)}
     >
@@ -181,15 +157,6 @@ export function AppShell({
           destinations={commandDestinations(model)}
         />
         <header className="app-topbar">
-          <button
-            className="icon-button sidebar-toggle"
-            type="button"
-            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            aria-expanded={!collapsed}
-            onClick={() => setCollapsed(!collapsed)}
-          >
-            <ViewVerticalIcon aria-hidden="true" />
-          </button>
           <Dialog.Root open={open} onOpenChange={setOpen}>
             <Dialog.Trigger asChild>
               <button
@@ -226,7 +193,6 @@ export function AppShell({
               </Dialog.Content>
             </Dialog.Portal>
           </Dialog.Root>
-          <Breadcrumbs path={path} />
         </header>
         <div id="main-content" tabIndex={-1}>
           {children}

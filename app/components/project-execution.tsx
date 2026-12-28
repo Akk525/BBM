@@ -4,8 +4,9 @@ import { date, label, timestamp } from "@/lib/workspace/presentation";
 import type { ProjectExecution } from "@/lib/workspace/project-execution";
 import type { ProjectExecutionCommand } from "@/lib/workspace/project-execution-validation";
 import type { ReactNode } from "react";
-import { BlockChain } from "./blocks";
+import { BlockChain, TaskTick } from "./blocks";
 import { FormDialog } from "./form-dialog";
+import { MoreActions } from "./more-actions";
 import { Badge } from "./ui";
 import { WorkspaceForm } from "./workspace-form";
 import { RecordSection } from "./workspace-record";
@@ -170,8 +171,13 @@ function MilestoneRow({
         <ul className="project-execution-tasks" aria-label="Linked project tasks">
           {record.tasks.map((task) => (
             <li key={task.id}>
-              <a href={`#task-${task.id}`}>{task.title}</a>
-              <small>{label(task.status)}</small>
+              <a href={`#task-${task.id}`}>
+                <TaskTick status={task.status} />
+                <span>{task.title}</span>
+                {task.status === "done" || task.status === "todo" ? null : (
+                  <small>{label(task.status)}</small>
+                )}
+              </a>
             </li>
           ))}
         </ul>
@@ -197,48 +203,50 @@ function MilestoneRow({
       {canManage && !record.archivedAt ? (
         <div className="project-execution-actions">
           <MilestoneForm projectId={record.projectId} record={record} />
-          {unlinked.length ? (
-            <TaskLinkForm milestone={record} tasks={unlinked} mode="link" />
-          ) : null}
-          {record.tasks.length ? (
-            <TaskLinkForm milestone={record} tasks={record.tasks} mode="unlink" />
-          ) : null}
-          {canMoveUp || canMoveDown ? (
+          <MoreActions label={`More actions for ${record.title}`}>
+            {unlinked.length ? (
+              <TaskLinkForm milestone={record} tasks={unlinked} mode="link" />
+            ) : null}
+            {record.tasks.length ? (
+              <TaskLinkForm milestone={record} tasks={record.tasks} mode="unlink" />
+            ) : null}
+            {canMoveUp || canMoveDown ? (
+              <FormDialog
+                title="Reorder milestone"
+                trigger="Reorder"
+                triggerLabel={`Reorder ${record.title}`}
+                description={record.title}
+              >
+                <ExecutionForm
+                  projectId={record.projectId}
+                  operation="move_milestone"
+                  record={record}
+                  label="Move milestone"
+                >
+                  <label>
+                    Direction
+                    <select name="direction">
+                      {canMoveUp && <option value="up">Move up</option>}
+                      {canMoveDown && <option value="down">Move down</option>}
+                    </select>
+                  </label>
+                </ExecutionForm>
+              </FormDialog>
+            ) : null}
             <FormDialog
-              title="Reorder milestone"
-              trigger="Reorder"
-              triggerLabel={`Reorder ${record.title}`}
-              description={record.title}
+              title="Archive milestone"
+              trigger="Archive"
+              triggerLabel={`Archive ${record.title}`}
+              description={`Archive “${record.title}” and keep its task links in project history.`}
             >
               <ExecutionForm
                 projectId={record.projectId}
-                operation="move_milestone"
+                operation="archive_milestone"
                 record={record}
-                label="Move milestone"
-              >
-                <label>
-                  Direction
-                  <select name="direction">
-                    {canMoveUp && <option value="up">Move up</option>}
-                    {canMoveDown && <option value="down">Move down</option>}
-                  </select>
-                </label>
-              </ExecutionForm>
+                label="Archive milestone"
+              />
             </FormDialog>
-          ) : null}
-          <FormDialog
-            title="Archive milestone"
-            trigger="Archive"
-            triggerLabel={`Archive ${record.title}`}
-            description={`Archive “${record.title}” and keep its task links in project history.`}
-          >
-            <ExecutionForm
-              projectId={record.projectId}
-              operation="archive_milestone"
-              record={record}
-              label="Archive milestone"
-            />
-          </FormDialog>
+          </MoreActions>
         </div>
       ) : null}
     </li>

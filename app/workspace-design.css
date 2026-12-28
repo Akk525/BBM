@@ -78,14 +78,14 @@ body {
   height: 36px;
 }
 .organization-mark small {
-  font-size: 11px;
+  font-size: 13px;
   margin-top: 3px;
 }
 .nav-group {
   margin-bottom: 24px;
 }
 .nav-heading {
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 500;
   letter-spacing: .07em;
   text-transform: uppercase;
@@ -97,7 +97,7 @@ body {
   gap: 10px;
   font-size: 12.5px;
   margin: 3px 0;
-  border-radius: 8px;
+  border-radius: 4px;
   color: var(--muted);
   transition: box-shadow 140ms ease;
 }
@@ -133,20 +133,20 @@ body {
   border-radius: 50%;
 }
 .sidebar-person small {
-  font-size: 10px;
+  font-size: 13px;
 }
 .sidebar-team {
   padding: 6px 12px;
-  font-size: 11px;
+  font-size: 13px;
 }
 .sidebar-team small {
-  font-size: 10px;
+  font-size: 13px;
 }
 .app-body {
   margin: 0 12px 0 var(--sidebar-width);
   min-height: calc(100dvh - 24px);
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: 4px;
   background: var(--canvas);
   box-shadow: 0 2px 10px rgb(27 18 45 / 2%);
 }
@@ -159,31 +159,22 @@ body {
   border-radius: 16px 16px 0 0;
   gap: 14px;
 }
-.breadcrumbs ol {
-  font-size: 11px;
-}
-.breadcrumbs li:last-child span {
-  font-weight: 500;
-}
-.breadcrumbs a:hover {
-  color: var(--accent);
-}
 .topbar-end {
   gap: 14px;
 }
 .topbar-account .avatar {
   width: 29px;
   height: 29px;
-  font-size: 9px;
+  font-size: 13px;
 }
 .theme-selector select {
   min-height: 30px;
   width: 94px;
   padding: 4px 8px;
-  font-size: 11px;
+  font-size: 13px;
   background: var(--surface-raised);
   border-color: var(--line);
-  border-radius: 7px;
+  border-radius: 4px;
 }
 .workspace-shell {
   min-height: calc(100dvh - var(--toolbar-height) - 26px);
@@ -219,7 +210,7 @@ body {
 .danger-button,
 .secondary-link {
   min-height: 36px;
-  border-radius: 8px;
+  border-radius: 4px;
   padding: 7px 13px;
   font-size: 12px;
   font-weight: 500;
@@ -246,7 +237,7 @@ input,
 select,
 textarea {
   border-color: var(--control-line);
-  border-radius: 8px;
+  border-radius: 4px;
 }
 input::placeholder,
 textarea::placeholder {
@@ -296,7 +287,7 @@ textarea::placeholder {
   border-radius: 5px;
   background: var(--surface);
   color: var(--muted);
-  font-size: 10px;
+  font-size: 13px;
   min-width: 18px;
 }
 .section-tabs a[aria-current="page"] .tab-count {
@@ -319,7 +310,7 @@ textarea::placeholder {
 }
 .directory-search input {
   padding-left: 33px;
-  border-radius: 8px;
+  border-radius: 4px;
 }
 .directory-search svg {
   width: 15px;
@@ -330,7 +321,7 @@ textarea::placeholder {
   padding-inline: 10px;
 }
 .data-panel {
-  border-radius: 12px;
+  border-radius: 4px;
   border-color: var(--line);
   background: var(--surface-raised);
   box-shadow: var(--surface-shadow);
@@ -345,7 +336,7 @@ textarea::placeholder {
   background: var(--surface-soft);
   padding: 12px 16px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
   letter-spacing: normal;
   font-weight: 500;
   text-transform: none;
@@ -378,7 +369,7 @@ textarea::placeholder {
 }
 .directory-table .person-cell small,
 .workspace-directory .person-cell small {
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.5;
   margin-top: 3px;
   max-width: 42ch;
@@ -388,7 +379,7 @@ textarea::placeholder {
 }
 .directory-footer {
   padding: 12px 2px;
-  font-size: 10.5px;
+  font-size: 13px;
 }
 .directory-footer output {
   font: 10.5px / 1.5 var(--font-sans), sans-serif;
@@ -400,20 +391,20 @@ textarea::placeholder {
   color: var(--accent);
 }
 .owner-cell {
-  font-size: 11px;
+  font-size: 13px;
   gap: 7px;
 }
 .website-link {
-  font-size: 11px;
+  font-size: 13px;
 }
 .avatar {
   display: inline-grid;
   place-items: center;
-  font: 500 10px / 1 var(--font-sans), sans-serif;
+  font: 500 13px / 1 var(--font-sans), sans-serif;
   border: 1px solid transparent;
   background: var(--accent-soft);
   color: var(--accent);
-  border-radius: 8px;
+  border-radius: 4px;
 }
 .avatar[data-color="0"] {
   background: var(--accent-soft);
@@ -439,13 +430,13 @@ textarea::placeholder {
 .workspace-directory .person-cell .avatar {
   width: 31px;
   height: 31px;
-  font-size: 10px;
+  font-size: 13px;
 }
 .owner-cell .avatar {
   width: 23px;
   height: 23px;
   border-radius: 50%;
-  font-size: 8px;
+  font-size: 13px;
 }
 .badge {
   display: inline-flex;
@@ -455,8 +446,8 @@ textarea::placeholder {
   max-width: 100%;
   padding: 2px 7px;
   border: 1px solid transparent;
-  border-radius: 6px;
-  font: 500 10px / 1.6 var(--font-sans), sans-serif;
+  border-radius: 4px;
+  font: 500 13px / 1.6 var(--font-sans), sans-serif;
   text-transform: capitalize;
   white-space: nowrap;
 }
@@ -503,10 +494,10 @@ textarea::placeholder {
 .due-date {
   display: inline-grid;
   gap: 2px;
-  font-size: 11px;
+  font-size: 13px;
 }
 .due-date small {
-  font-size: 10px;
+  font-size: 13px;
   color: var(--muted);
 }
 .due-date.is-overdue,
@@ -525,7 +516,7 @@ textarea::placeholder {
 .empty-icon {
   width: 52px;
   height: 52px;
-  border-radius: 14px;
+  border-radius: 4px;
   background: var(--accent-soft);
   color: var(--accent);
   border: 1px solid color-mix(in srgb, var(--accent) 12%, transparent);
@@ -552,7 +543,7 @@ textarea::placeholder {
   margin-top: 20px;
 }
 .error-state {
-  border-radius: 12px;
+  border-radius: 4px;
   border-color: var(--line);
   padding: 28px;
 }
@@ -565,14 +556,14 @@ textarea::placeholder {
   gap: 20px;
 }
 .overview-refreshed {
-  font-size: 10px;
+  font-size: 13px;
   line-height: 1.5;
   color: var(--muted);
 }
 .overview-metrics {
   background: var(--surface-raised);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 4px;
   gap: 0;
   margin-bottom: 24px;
   box-shadow: var(--surface-shadow);
@@ -598,7 +589,7 @@ textarea::placeholder {
   justify-content: space-between;
   align-items: center;
   gap: 10px;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 500;
 }
 .overview-metric-label svg {
@@ -615,7 +606,7 @@ textarea::placeholder {
   color: var(--accent);
 }
 .overview-metric small {
-  font-size: 10.5px;
+  font-size: 13px;
 }
 .overview-metric[data-tone="warning"] {
   background: var(--warning-soft);
@@ -637,7 +628,7 @@ textarea::placeholder {
 }
 .overview-panel {
   padding: 20px;
-  border-radius: 12px;
+  border-radius: 4px;
   box-shadow: var(--surface-shadow);
   border-color: var(--line);
 }
@@ -650,7 +641,7 @@ textarea::placeholder {
   letter-spacing: -.01em;
 }
 .panel-heading > a {
-  font-size: 10.5px;
+  font-size: 13px;
 }
 .overview-records li + li {
   border-top-color: var(--border-soft);
@@ -658,20 +649,20 @@ textarea::placeholder {
 .overview-records li > a {
   padding: 12px 3px;
   gap: 11px;
-  border-radius: 6px;
+  border-radius: 4px;
 }
 .overview-record-copy strong {
   font-size: 12.5px;
   line-height: 1.4;
 }
 .overview-record-copy small {
-  font-size: 10.5px;
+  font-size: 13px;
   line-height: 1.5;
 }
 .record-icon {
   width: 30px;
   height: 30px;
-  border-radius: 8px;
+  border-radius: 4px;
   background: var(--surface-soft);
   color: var(--muted);
 }
@@ -683,14 +674,14 @@ textarea::placeholder {
   color: var(--accent);
 }
 .overview-records .attention-reason {
-  font-size: 10px;
+  font-size: 13px;
   color: var(--danger);
 }
 .overview-records time {
-  font-size: 10px;
+  font-size: 13px;
 }
 .overview-note {
-  font-size: 10px;
+  font-size: 13px;
   margin-top: 16px;
 }
 .relationship-layout {
@@ -702,7 +693,7 @@ textarea::placeholder {
 }
 .relationship-section {
   padding: 20px;
-  border-radius: 12px;
+  border-radius: 4px;
   box-shadow: var(--surface-shadow);
   border-color: var(--line);
 }
@@ -719,7 +710,7 @@ textarea::placeholder {
 .relationship-properties {
   background: var(--surface-soft);
   padding: 20px;
-  border-radius: 12px;
+  border-radius: 4px;
   border-color: var(--line);
   box-shadow: none;
 }
@@ -732,11 +723,11 @@ textarea::placeholder {
   gap: 12px;
 }
 .relationship-properties dt {
-  font-size: 11px;
+  font-size: 13px;
 }
 .relationship-properties dd,
 .relationship-properties .owner-cell {
-  font-size: 11.5px;
+  font-size: 13px;
 }
 .relationship-section .record-body,
 .relationship-description {
@@ -751,7 +742,7 @@ textarea::placeholder {
   font-size: 12.5px;
 }
 .relationship-records small {
-  font-size: 11px;
+  font-size: 13px;
 }
 .relationship-followup {
   padding: 12px 5px;
@@ -775,7 +766,7 @@ textarea::placeholder {
   letter-spacing: -.035em;
 }
 .record-drawer-header .eyebrow {
-  font-size: 10px;
+  font-size: 13px;
   color: var(--muted);
 }
 .drawer-description {
@@ -803,7 +794,7 @@ textarea::placeholder {
   backdrop-filter: blur(2px);
 }
 .dialog-content {
-  border-radius: 16px;
+  border-radius: 4px;
   border-color: var(--line);
   background: var(--surface-raised);
   box-shadow: var(--overlay-shadow);
@@ -832,10 +823,10 @@ textarea::placeholder {
 }
 .calendar-toolbar .icon-button,
 .calendar-toolbar .button {
-  border-radius: 7px;
+  border-radius: 4px;
 }
 .segmented {
-  border-radius: 8px;
+  border-radius: 4px;
   background: var(--surface-raised);
   padding: 3px;
   gap: 3px;
@@ -859,7 +850,7 @@ textarea::placeholder {
 }
 .calendar-weekdays span {
   background: var(--surface-soft);
-  font-size: 10.5px;
+  font-size: 13px;
   color: var(--muted);
   padding: 12px 8px;
 }
@@ -875,7 +866,7 @@ textarea::placeholder {
 .calendar-day-number {
   width: 24px;
   height: 24px;
-  font-size: 11px;
+  font-size: 13px;
 }
 .calendar-day.is-today {
   background: color-mix(in srgb, var(--accent-soft) 35%, var(--surface-raised));
@@ -884,7 +875,7 @@ textarea::placeholder {
 .calendar-item {
   border-radius: 4px;
   padding: 3px 5px;
-  font-size: 10px;
+  font-size: 13px;
   border-left: 2px solid var(--accent);
 }
 .calendar-item[data-kind="Meeting"] {
@@ -909,7 +900,7 @@ textarea::placeholder {
   margin-top: 5px;
 }
 .calendar-upcoming .calendar-agenda small {
-  font-size: 10px;
+  font-size: 13px;
   line-height: 1.5;
 }
 .calendar-agenda li + li {
@@ -924,7 +915,7 @@ textarea::placeholder {
 .report-summary {
   border: 1px solid var(--line);
   background: var(--surface-raised);
-  border-radius: 12px;
+  border-radius: 4px;
   padding: 20px;
   box-shadow: var(--surface-shadow);
   margin: 24px 0;
@@ -939,19 +930,19 @@ textarea::placeholder {
   letter-spacing: -.035em;
 }
 .report-summary .stat dt {
-  font-size: 11px;
+  font-size: 13px;
 }
 .role-select {
   background: var(--surface-raised);
   border-color: var(--control-line);
   font-size: 12px;
-  border-radius: 7px;
+  border-radius: 4px;
 }
 .save-role {
-  border-radius: 7px;
+  border-radius: 4px;
 }
 .row-action {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--accent);
 }
 .table-footer {
@@ -1021,7 +1012,7 @@ textarea::placeholder {
   }
   .app-body {
     margin: 0;
-    border-radius: 12px;
+    border-radius: 4px;
     min-height: calc(100dvh - 16px);
   }
   .app-topbar {
@@ -1041,9 +1032,6 @@ textarea::placeholder {
   }
   .mobile-sidebar .nav-group {
     margin-bottom: 20px;
-  }
-  .sidebar-toggle {
-    display: none;
   }
   .drawer-close {
     top: 80px;
@@ -1155,7 +1143,7 @@ textarea::placeholder {
     white-space: normal;
   }
   .badge {
-    font-size: 10px;
+    font-size: 13px;
   }
   .empty-state {
     min-height: 280px;
@@ -1179,7 +1167,7 @@ textarea::placeholder {
     gap: 8px;
   }
   .overview-metric-label {
-    font-size: 10.5px;
+    font-size: 13px;
     gap: 6px;
   }
   .overview-metric-label svg {
@@ -1190,7 +1178,7 @@ textarea::placeholder {
     font-size: 30px;
   }
   .overview-metric small {
-    font-size: 10px;
+    font-size: 13px;
   }
   .overview-metrics:not(.two-metrics) .overview-metric:nth-child(3) {
     border-left: 0;
@@ -1211,10 +1199,10 @@ textarea::placeholder {
     font-size: 12px;
   }
   .overview-record-copy small {
-    font-size: 10.5px;
+    font-size: 13px;
   }
   .overview-records time {
-    font-size: 10px;
+    font-size: 13px;
   }
   .relationship-properties dl > div {
     grid-template-columns: 80px minmax(0, 1fr);
@@ -1225,7 +1213,7 @@ textarea::placeholder {
   }
   .dialog-content {
     padding: 22px;
-    border-radius: 14px;
+    border-radius: 4px;
   }
   .dialog-content h2 {
     font-size: 21px;
@@ -1267,46 +1255,6 @@ textarea::placeholder {
     transition: none;
   }
 }
-.work-focus {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  background: var(--surface-raised);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 15px 18px;
-  margin-bottom: 24px;
-}
-.work-focus-icon {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
-  color: var(--accent);
-  background: var(--accent-soft);
-}
-.work-focus p {
-  margin: 0;
-  display: grid;
-  gap: 4px;
-  font-size: 12px;
-}
-.work-focus strong {
-  font-weight: 500;
-}
-.work-focus p > span {
-  color: var(--muted);
-  font-size: 11px;
-}
-.work-focus[data-urgency="overdue"] {
-  background: var(--warning-soft);
-  border-color: color-mix(in srgb, var(--warning) 20%, var(--line));
-}
-.work-focus[data-urgency="overdue"] .work-focus-icon {
-  background: var(--surface-raised);
-  color: var(--warning);
-}
 .overview-columns:has(> section:only-child) {
   grid-template-columns: minmax(0, 1fr);
   max-width: 720px;
@@ -1325,7 +1273,7 @@ textarea::placeholder {
   flex-wrap: wrap;
   gap: 12px 24px;
   margin: -6px 0 24px;
-  font-size: 11px;
+  font-size: 13px;
 }
 .overview-context a {
   display: inline-flex;
@@ -1370,7 +1318,7 @@ input[type="checkbox"] {
   .overview-context {
     gap: 10px 18px;
     margin-bottom: 20px;
-    font-size: 10.5px;
+    font-size: 13px;
   }
 }
 
@@ -1385,7 +1333,7 @@ input[type="checkbox"] {
   padding: 6px 10px;
   font-size: 12px;
   color: var(--muted);
-  border-radius: 6px;
+  border-radius: 4px;
   text-decoration: none;
 }
 .admin-member-nav a[aria-current="page"] {
@@ -1410,7 +1358,7 @@ input[type="checkbox"] {
 .admin-identity {
   display: block;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 400;
   margin-top: 3px;
 }
@@ -1445,7 +1393,7 @@ input[type="checkbox"] {
 .admin-wallets code {
   display: block;
   overflow-wrap: anywhere;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted);
 }
 .administration .report-summary {
@@ -1546,7 +1494,7 @@ input[type="checkbox"] {
 .board-filters label {
   display: grid;
   gap: 6px;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted);
   min-width: 0;
 }
@@ -1557,7 +1505,7 @@ input[type="checkbox"] {
 .board-feedback {
   min-height: 42px;
   padding-block: 12px;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted);
 }
 .kanban-columns {
@@ -1572,7 +1520,7 @@ input[type="checkbox"] {
   min-height: 280px;
   background: var(--surface-soft);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 4px;
   padding: 10px;
 }
 .kanban-column[data-over] {
@@ -1594,7 +1542,7 @@ input[type="checkbox"] {
 }
 .kanban-column h3 span {
   margin-left: 4px;
-  font: 11px var(--font-mono), monospace;
+  font: 13px var(--font-mono), monospace;
   color: var(--muted);
 }
 .kanban-cards {
@@ -1604,7 +1552,7 @@ input[type="checkbox"] {
 .kanban-card {
   background: var(--surface-raised);
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 4px;
   padding: 12px;
   min-width: 0;
 }
@@ -1632,7 +1580,7 @@ input[type="checkbox"] {
 }
 .task-project {
   display: block;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted);
   margin-top: 6px;
   overflow-wrap: anywhere;
@@ -1643,7 +1591,7 @@ input[type="checkbox"] {
   align-items: center;
   gap: 6px;
   margin-top: 14px;
-  font-size: 10px;
+  font-size: 13px;
   color: var(--muted);
 }
 .task-card-meta time[data-overdue] {
@@ -1654,22 +1602,22 @@ input[type="checkbox"] {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
+  font-size: 13px;
   margin-top: 12px;
 }
 .task-assignee .avatar {
   width: 22px;
   height: 22px;
-  font-size: 8px;
+  font-size: 13px;
 }
 .task-assignee small {
   color: var(--muted);
-  font-size: 10px;
+  font-size: 13px;
 }
 .kanban-empty {
   text-align: center;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
   margin: 28px 0;
 }
 .task-drawer .task-editor {
@@ -1681,7 +1629,7 @@ input[type="checkbox"] {
   gap: 12px;
 }
 .task-timestamps {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted);
   margin: 0 0 24px;
 }
@@ -1696,7 +1644,7 @@ input[type="checkbox"] {
   margin: 0;
 }
 .task-drawer .record-drawer-footer > span {
-  font-size: 11px;
+  font-size: 13px;
 }
 @media (max-width: 640px) {
   .board-heading {
@@ -1734,7 +1682,7 @@ input[type="checkbox"] {
 }
 .project-vertical-row small {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
 }
 .project-verticals > .crm-form {
   margin-top: 18px;
@@ -1892,12 +1840,12 @@ input[type="checkbox"] {
 }
 .meeting-row-controls select {
   min-height: 28px;
-  font-size: 11px;
+  font-size: 13px;
   padding: 2px 6px;
 }
 .meeting-row-controls .button {
   min-height: 28px;
-  font-size: 10px;
+  font-size: 13px;
   padding: 3px 8px;
 }
 .meeting-subheading {
@@ -1905,7 +1853,7 @@ input[type="checkbox"] {
   align-items: center;
   gap: 6px;
   margin: 14px 0 2px;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--muted);
   text-transform: uppercase;
@@ -1925,7 +1873,7 @@ input[type="checkbox"] {
 .meeting-lineage {
   display: inline-block;
   margin-top: 4px;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--accent);
 }
 .meeting-external-link {
@@ -1950,7 +1898,7 @@ input[type="checkbox"] {
 }
 .publish-scope h3 {
   margin: 0 0 6px;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--muted);
   text-transform: uppercase;
@@ -1979,7 +1927,7 @@ input[type="checkbox"] {
   width: auto;
   min-height: 30px;
   padding: 4px 12px;
-  font-size: 11px;
+  font-size: 13px;
   background: var(--surface-raised);
   color: var(--ink);
   border-color: var(--line);

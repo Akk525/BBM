@@ -527,19 +527,24 @@ export function DocumentForm({
 export function ArchiveWorkspace({
   id,
   kind,
-}: { id: string; kind: "project" | "task" | "event" | "meeting" | "decision" | "document" }) {
+  name,
+}: {
+  id: string;
+  kind: "project" | "task" | "event" | "meeting" | "decision" | "document";
+  name?: string;
+}) {
   return (
-    <details className="archive-control">
-      <summary>Archive {kind}</summary>
-      <p>This record leaves active views. Its stored history is retained.</p>
+    <FormDialog
+      title={name ? `Archive ${name}?` : `Archive this ${kind}?`}
+      trigger={`Archive ${kind}`}
+      triggerLabel={name ? `Archive ${kind} ${name}` : undefined}
+      description="It leaves the active lists and its history is kept. This cannot be undone here."
+    >
       <WorkspaceForm action={archiveWorkspaceAction} label={`Archive ${kind}`}>
         <input type="hidden" name="id" value={id} />
         <input type="hidden" name="kind" value={kind} />
-        <label className="archive-confirm">
-          <input type="checkbox" required /> Confirm archival
-        </label>
       </WorkspaceForm>
-    </details>
+    </FormDialog>
   );
 }
 

@@ -1,3 +1,4 @@
+import { BlockChain } from "@/app/components/blocks";
 import { Badge, DueDate, PageHeader, SectionTabs } from "@/app/components/ui";
 import { WorkspaceDirectory } from "@/app/components/workspace-directory";
 import { ApproveTask, TaskForm, TaskStatus } from "@/app/components/workspace-forms";
@@ -7,7 +8,6 @@ import { listPipeline } from "@/lib/crm/service";
 import { listAssignedTasks } from "@/lib/tasks/service";
 import { label, taskHref } from "@/lib/workspace/presentation";
 import { listProjects, listTasks } from "@/lib/workspace/service";
-import { CheckCircledIcon, ClockIcon } from "@radix-ui/react-icons";
 export default async function WorkPage({
   searchParams,
 }: { searchParams: Promise<{ view?: string }> }) {
@@ -43,35 +43,38 @@ export default async function WorkPage({
   ).length;
   const inProgressCount = tasks.filter((task) => task.status === "in_progress").length;
   const doneCount = tasks.filter((task) => task.status === "done").length;
+  const openCount = tasks.length - doneCount - inProgressCount;
+  const summary = !tasks.length
+    ? "Tasks given to you will show up here."
+    : doneCount === tasks.length
+      ? `All ${doneCount} done. Nice work.`
+      : [
+          overdueCount ? `${overdueCount} overdue` : "",
+          inProgressCount ? `${inProgressCount} in progress` : "",
+          openCount ? `${openCount} to do` : "",
+          doneCount ? `${doneCount} done` : "",
+        ]
+          .filter(Boolean)
+          .join(" · ");
+  // Eight blocks at most, and the last one lands only when everything is done.
+  const filled = Math.floor((doneCount / Math.max(tasks.length, 1)) * Math.min(tasks.length, 8));
   return (
     <main className="workspace-shell">
       <div className="workspace-content">
         <PageHeader
           title="My Work"
-          description="Your assigned work, deadlines and follow-ups."
+          description={summary}
+          chain={
+            tasks.length ? (
+              <BlockChain total={Math.min(tasks.length, 8)} filled={filled} />
+            ) : undefined
+          }
           action={
             createProjects.length ? (
               <TaskForm projects={createProjects} assigneeId={p.memberId} />
             ) : undefined
           }
         />
-        {tasks.length > 0 && !followupView && !approvalView ? (
-          <div className="work-focus" data-urgency={overdueCount ? "overdue" : "normal"}>
-            <span className="work-focus-icon" aria-hidden="true">
-              {overdueCount ? <ClockIcon /> : <CheckCircledIcon />}
-            </span>
-            <p>
-              <strong>
-                {overdueCount
-                  ? `${overdueCount} overdue ${overdueCount === 1 ? "task" : "tasks"} to follow up`
-                  : `${tasks.length} ${tasks.length === 1 ? "task" : "tasks"} assigned to you`}
-              </strong>
-              <span>
-                {inProgressCount} in progress <span aria-hidden="true">·</span> {doneCount} done
-              </span>
-            </p>
-          </div>
-        ) : null}
         <SectionTabs
           label="My work views"
           tabs={[

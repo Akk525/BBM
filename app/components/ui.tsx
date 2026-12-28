@@ -1,4 +1,5 @@
 import {
+  ArrowLeftIcon,
   ArrowRightIcon,
   BackpackIcon,
   CalendarIcon,
@@ -18,13 +19,29 @@ export function PageHeader({
   title,
   description,
   action,
-}: { title: string; description: string; action?: ReactNode }) {
+  back,
+  chain,
+}: {
+  title: string;
+  description: string;
+  action?: ReactNode;
+  back?: { href: string; label: string };
+  /** Progress art in the band, in place of the section's own artwork. */
+  chain?: ReactNode;
+}) {
   return (
-    <div className="page-heading" data-page-title={title}>
+    <div className={`page-heading${chain ? " has-chain" : ""}`} data-page-title={title}>
       <div className="page-heading-copy">
+        {back ? (
+          <Link className="back-link" href={back.href}>
+            <ArrowLeftIcon aria-hidden="true" />
+            {back.label}
+          </Link>
+        ) : null}
         <h1>{title}</h1>
         <p>{description}</p>
       </div>
+      {chain}
       {action}
     </div>
   );

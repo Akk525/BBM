@@ -20,6 +20,11 @@ export default async function DocumentPage({
       backHref="/documents"
       backLabel="Documents"
       action={canEdit ? <DocumentForm teams={[]} record={record} /> : undefined}
+      management={
+        canEdit ? (
+          <ArchiveWorkspace kind="document" id={record.id} name={record.title} />
+        ) : undefined
+      }
       properties={[
         { label: "Type", value: label(record.kind) },
         { label: "Team", value: teamName },
@@ -40,11 +45,6 @@ export default async function DocumentPage({
         </a>
         <p className="relationship-empty document-url">{record.url}</p>
       </RecordSection>
-      {canEdit ? (
-        <RecordSection title="Record management">
-          <ArchiveWorkspace id={record.id} kind="document" />
-        </RecordSection>
-      ) : null}
     </WorkspaceRecord>
   );
 }

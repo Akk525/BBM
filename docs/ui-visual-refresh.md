@@ -12,6 +12,17 @@ Branch `feat/ui-visual-refresh`, from `feat/ui-overhaul-phase2` `9e3e6ab`. Local
 - **Settings** cover name, look, animations, signed-in devices and access.
 - **Loading, slow, missing and failed** screens share the block style. Animations stop when the device or the Settings switch asks for less motion.
 
+## Second round, after the first look
+
+- **No top bar on computers.** Breadcrumbs and the collapse-sidebar button are gone. Records have one back link in their colour band. Phones keep a bar with the menu button.
+- **The menu fits without scrolling** in a 722 px high window with Admin shown. Shortcuts stop at three projects and two verticals; in windows under 700 px, only the current shortcut shows.
+- **My Work** says how you are doing in one line, with blocks, instead of the summary box.
+- **Tasks and milestones** are ticked rows. Editing, linking and archiving sit in a dots menu.
+- **Archiving** asks in a dialog and sits with the record's properties, not in a section of its own.
+- **Calendar** is built from blocks, with today in gold, times on items and date tiles for what is next.
+- **Dropdowns** use the club style in browsers that support it, and a styled box with the system list elsewhere.
+- The old tiny text sizes (8 to 11 px) are now 13 px.
+
 ## Shared surfaces touched
 
 - Schema: migration `0014_deal_next_step_and_main_contact` adds `opportunity.next_step` and `organization.main_contact_id`. Both are optional. A deployment would include it.
@@ -70,6 +81,10 @@ Used with synthetic records: follow up, mark a task done, move a deal, add a mil
 - A real wallet sign-in with the new screens. The hosted sign-in script signs with generated keys.
 - "Log out" for a single device was tested by automated tests, not clicked.
 
+## Second round: what was viewed
+
+In Chrome: My Work, a project, Calendar and the board meeting in light; Home, People, an organization, a deal, a vertical's tabs, Calendar in all three views, the board meeting, Positions, a document, an event and Admin access in dark; My Work, Calendar, a project, the meeting, a person and an organization at phone size. Other screens share these styles and were not opened again.
+
 ## Checks run on the final code
 
-Types, lint and production build pass. 551 tests in 72 files pass, and 11 extended acceptance tests. The fresh migration replay, the hosted sign-in script and the save-dialog script pass.
+Types, lint and production build pass. 551 tests in 72 files pass, as do the hosted sign-in script and the save-dialog script. The 11 extended acceptance tests and the fresh migration replay passed on the first round (`151f0b1`) and were not repeated: the second round changes no services or migrations.

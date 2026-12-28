@@ -252,7 +252,8 @@ export function AttendeeControls({
       </WorkspaceForm>
       <WorkspaceForm
         action={attendanceAction}
-        label={`Remove ${name}`}
+        label="Remove"
+        submitLabel={`Remove ${name}`}
         className="inline-workspace-form"
       >
         <input type="hidden" name="meetingId" value={meetingId} />

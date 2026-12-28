@@ -1,5 +1,6 @@
 import { DEAL_STAGES, INACTIVE_STAGES } from "@/lib/crm/presentation";
 import { label } from "@/lib/workspace/presentation";
+import { CheckIcon } from "@radix-ui/react-icons";
 import type { CSSProperties } from "react";
 
 const OPEN_STAGES: readonly string[] = DEAL_STAGES.filter(
@@ -138,6 +139,18 @@ export function MilestoneProgress({ milestones }: { milestones: MilestoneStep[] 
         {done} of {counted.length}
         {next ? ` · Next: ${next.title}` : " · All done"}
       </small>
+    </span>
+  );
+}
+
+/** A square that fills in when the task is done. The status is also given in words. */
+export function TaskTick({ status }: { status: string }) {
+  return (
+    <span className="task-tick" data-status={status}>
+      {status === "done" ? <CheckIcon aria-hidden="true" /> : null}
+      {["done", "todo"].includes(status) ? (
+        <span className="sr-only">{label(status)}: </span>
+      ) : null}
     </span>
   );
 }

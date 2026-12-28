@@ -1,3 +1,5 @@
+import { TaskTick } from "@/app/components/blocks";
+import { MoreActions } from "@/app/components/more-actions";
 import { ProjectExecutionSections } from "@/app/components/project-execution";
 import { ProjectRelationships } from "@/app/components/project-relationships";
 import { Avatar, Badge } from "@/app/components/ui";
@@ -42,6 +44,9 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
       backHref="/projects"
       backLabel="Projects"
       action={canEdit ? <ProjectForm teams={verticalChoices} record={record} /> : undefined}
+      management={
+        canEdit ? <ArchiveWorkspace kind="project" id={record.id} name={record.name} /> : undefined
+      }
       properties={[
         {
           label: "Status",
@@ -87,7 +92,8 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
           <ul className="relationship-records project-tasks">
             {tasks.map((task) => (
               <li id={`task-${task.id}`} key={task.id} tabIndex={-1}>
-                <div>
+                <TaskTick status={task.status} />
+                <div className="task-copy">
                   <strong>{task.title}</strong>
                   <small>
                     {task.teamName} · {task.assigneeName ?? "Unassigned"} · {label(task.priority)}{" "}
@@ -95,17 +101,21 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
                   </small>
                   {task.description ? <p className="record-body">{task.description}</p> : null}
                 </div>
-                <Badge>{label(task.status)}</Badge>
+                {task.status === "done" || task.status === "todo" ? null : (
+                  <Badge>{label(task.status)}</Badge>
+                )}
                 {canEditTasks ? (
                   <div className="task-controls">
                     <TaskStatus id={task.id} status={task.status} />
-                    <TaskForm
-                      record={task}
-                      projects={choices}
-                      people={assignees}
-                      verticals={taskVerticals}
-                    />
-                    <ArchiveWorkspace kind="task" id={task.id} />
+                    <MoreActions label={`More actions for ${task.title}`}>
+                      <TaskForm
+                        record={task}
+                        projects={choices}
+                        people={assignees}
+                        verticals={taskVerticals}
+                      />
+                      <ArchiveWorkspace kind="task" id={task.id} name={task.title} />
+                    </MoreActions>
                   </div>
                 ) : null}
               </li>
@@ -143,11 +153,6 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
           <p className="relationship-empty">No explicit project memberships.</p>
         ) : null}
       </RecordSection>
-      {canEdit ? (
-        <RecordSection title="Record management">
-          <ArchiveWorkspace id={record.id} kind="project" />
-        </RecordSection>
-      ) : null}
     </WorkspaceRecord>
   );
 }

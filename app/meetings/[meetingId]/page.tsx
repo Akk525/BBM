@@ -10,6 +10,7 @@ import {
   RemoveMeetingContext,
   TaskReviewControl,
 } from "@/app/components/meeting-forms";
+import { MoreActions } from "@/app/components/more-actions";
 import { Badge, DueDate } from "@/app/components/ui";
 import { ArchiveWorkspace, MeetingForm, TaskForm } from "@/app/components/workspace-forms";
 import { RecordSection, WorkspaceRecord } from "@/app/components/workspace-record";
@@ -124,6 +125,11 @@ export default async function MeetingPage({
               </Link>
             ) : null}
           </div>
+        ) : undefined
+      }
+      management={
+        editable ? (
+          <ArchiveWorkspace kind="meeting" id={record.id} name={record.title} />
         ) : undefined
       }
       properties={[
@@ -367,14 +373,20 @@ export default async function MeetingPage({
                       record={decision.record}
                       {...decisionChoices}
                     />
-                    {!decision.superseded ? (
-                      <MeetingDecisionForm
-                        meetingId={record.id}
-                        supersedes={{ id: decision.record.id, name: decision.record.title }}
-                        {...decisionChoices}
+                    <MoreActions label={`More actions for ${decision.record.title}`}>
+                      {!decision.superseded ? (
+                        <MeetingDecisionForm
+                          meetingId={record.id}
+                          supersedes={{ id: decision.record.id, name: decision.record.title }}
+                          {...decisionChoices}
+                        />
+                      ) : null}
+                      <ArchiveWorkspace
+                        id={decision.record.id}
+                        kind="decision"
+                        name={decision.record.title}
                       />
-                    ) : null}
-                    <ArchiveWorkspace id={decision.record.id} kind="decision" />
+                    </MoreActions>
                   </div>
                 ) : null}
               </li>
@@ -521,12 +533,6 @@ export default async function MeetingPage({
           <p className="report-note">
             Discussion links grant no access to the vertical, the project or this meeting.
           </p>
-        </RecordSection>
-      ) : null}
-
-      {editable ? (
-        <RecordSection title="Record management">
-          <ArchiveWorkspace id={record.id} kind="meeting" />
         </RecordSection>
       ) : null}
     </WorkspaceRecord>

@@ -109,6 +109,8 @@ export default async function OrganizationPage({
   return (
     <WorkspaceRecord
       title={organization.name}
+      backHref="/organizations"
+      backLabel="Organizations"
       badges={archived ? <Badge tone="warning">Archived</Badge> : undefined}
       action={editable ? <OrganizationForm record={organization} /> : undefined}
       tabs={[

@@ -198,6 +198,8 @@ export default async function MemberProfilePage({
   return (
     <WorkspaceRecord
       title={profile.member.displayName}
+      backHref="/people"
+      backLabel="People"
       description="Member"
       tabs={tabs}
       management={

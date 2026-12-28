@@ -25,25 +25,10 @@
 .command-trigger kbd,
 .command-kbd {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 13px;
   padding: 0 4px;
   border: 1px solid var(--line);
   border-radius: 4px;
-}
-.sidebar-collapsed .command-trigger span,
-.sidebar-collapsed .command-trigger kbd {
-  display: none;
-}
-.sidebar-collapsed .app-sidebar .command-trigger {
-  justify-content: center;
-  min-height: 34px;
-  margin: 3px 0;
-  padding-inline: 0;
-  border-radius: 8px;
-}
-.sidebar-collapsed .app-sidebar .sidebar-link > .nav-pinned-dot {
-  display: block;
-  margin: 0;
 }
 .nav-pinned-dot {
   width: 6px;
@@ -65,10 +50,6 @@
   color: inherit;
   text-align: left;
   cursor: pointer;
-}
-.sidebar-collapsed .app-sidebar .account-menu-name,
-.sidebar-collapsed .app-sidebar .account-menu-trigger > svg {
-  display: none;
 }
 .account-menu-trigger > svg {
   margin-left: auto;
@@ -112,7 +93,7 @@
 .account-menu-label {
   padding: 6px 8px 2px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
 }
 .account-menu-separator {
   height: 1px;
@@ -174,7 +155,7 @@
 }
 .command-item small {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
 }
 .command-item[aria-selected="true"] {
   background: var(--accent-soft);
@@ -209,7 +190,7 @@
   margin: 8px 2px 0;
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 13px;
 }
 .peek-overlay {
   position: fixed;
@@ -286,7 +267,7 @@
 .table-group-heading span {
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 400;
 }
 
@@ -323,7 +304,7 @@
 .record-management h3 {
   margin: 0 0 8px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 500;
 }
 .more-actions {
@@ -534,7 +515,7 @@
 .deal-row small {
   margin-top: 3px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
 }
 .deal-row .due-date {
   text-align: right;

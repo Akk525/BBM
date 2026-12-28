@@ -12,6 +12,7 @@ export default async function PositionsPage() {
       <div className="workspace-content">
         <PageHeader
           title="Positions"
+          back={{ href: "/people", label: "People" }}
           description="Organizational positions and who holds them. Positions are titles, not permissions."
           action={
             canManage ? (

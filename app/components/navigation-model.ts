@@ -40,7 +40,6 @@ export function buildNavigation(identity: ShellIdentity): Navigation {
     },
     {
       id: "records",
-      heading: "Records",
       items: [
         item("/people", "People", "people"),
         ...(identity.crm
@@ -51,34 +50,30 @@ export function buildNavigation(identity: ShellIdentity): Navigation {
           : []),
         item("/projects", "Projects", "projects"),
         item("/meetings", "Meetings", "meetings"),
-      ],
-    },
-  ];
-  if (identity.projects.length) {
-    sections.push({
-      id: "my-projects",
-      heading: "My projects",
-      items: identity.projects.map((entry) => item(`/projects/${entry.id}`, entry.name, "pinned")),
-    });
-  }
-  sections.push(
-    {
-      id: "my-verticals",
-      heading: "My verticals",
-      items: [
-        ...identity.teams.map((entry) => item(`/teams/${entry.id}`, entry.name, "pinned")),
-        item("/teams", "All verticals", "verticals"),
-      ],
-    },
-    {
-      id: "workspace",
-      heading: "Workspace",
-      items: [
+        item("/teams", "Verticals", "verticals"),
         item("/calendar", "Calendar", "calendar"),
         item("/documents", "Documents", "documents"),
       ],
     },
-  );
+  ];
+  // The sidebar never scrolls, so shortcuts are capped. The full lists are one click up.
+  const shortcuts = [
+    {
+      id: "my-projects",
+      heading: "My projects",
+      items: identity.projects
+        .slice(0, 3)
+        .map((entry) => item(`/projects/${entry.id}`, entry.name, "pinned")),
+    },
+    {
+      id: "my-verticals",
+      heading: "My verticals",
+      items: identity.teams
+        .slice(0, 2)
+        .map((entry) => item(`/teams/${entry.id}`, entry.name, "pinned")),
+    },
+  ];
+  sections.push(...shortcuts.filter((section) => section.items.length));
   const footer = [
     ...(identity.admin ? [item("/admin/access", "Admin", "admin", ["/admin"])] : []),
     item("/settings", "Settings", "settings"),
@@ -128,41 +123,4 @@ export function activeHref(navigation: Navigation, path: string): string | null 
 
 export function commandDestinations(navigation: Navigation) {
   return allItems(navigation).map(({ label, href }) => ({ label, href }));
-}
-
-type Crumb = { name: string; href?: string };
-const AREAS: { path: string; name: string; record: string; href?: string }[] = [
-  { path: "/work", name: "My Work", record: "Task" },
-  { path: "/people/positions", name: "Positions", record: "Position" },
-  { path: "/people", name: "People", record: "Person" },
-  { path: "/teams", name: "Verticals", record: "Vertical" },
-  { path: "/projects", name: "Projects", record: "Project" },
-  { path: "/calendar", name: "Calendar", record: "Event" },
-  { path: "/meetings", name: "Meetings", record: "Meeting" },
-  { path: "/documents", name: "Documents", record: "Document" },
-  { path: "/deals", name: "Deals", record: "Deal" },
-  { path: "/organizations", name: "Organizations", record: "Organization" },
-];
-const ADMIN: Record<string, string> = {
-  "/admin/access": "Access",
-  "/admin/requests": "Access requests",
-  "/admin/positions": "Positions",
-  "/admin/access-review": "Access review",
-};
-
-export function breadcrumbsFor(path: string): Crumb[] {
-  if (path === "/admin" || path.startsWith("/admin/")) {
-    const section = Object.keys(ADMIN).find((key) => path === key || path.startsWith(`${key}/`));
-    if (!section) return [{ name: "Admin" }];
-    return [{ name: "Admin", href: "/admin/access" }, { name: ADMIN[section] ?? "Admin" }];
-  }
-  const area = AREAS.find((entry) => path === entry.path || path.startsWith(`${entry.path}/`));
-  if (!area) return [{ name: path === "/settings" ? "Settings" : "Home" }];
-  if (area.path === "/people/positions") {
-    const parent = { name: "People", href: "/people" };
-    if (path === area.path) return [parent, { name: area.name }];
-    return [parent, { name: area.name, href: area.path }, { name: area.record }];
-  }
-  if (path === area.path) return [{ name: area.name }];
-  return [{ name: area.name, href: area.href ?? area.path }, { name: area.record }];
 }

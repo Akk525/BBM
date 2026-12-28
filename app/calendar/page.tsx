@@ -8,6 +8,8 @@ import { listEvents, listMeetings, listWritableTeams } from "@/lib/workspace/ser
 import { ChevronLeftIcon, ChevronRightIcon } from "@radix-ui/react-icons";
 import Link from "next/link";
 const dayMs = 86400000;
+const clock = (value: Date) =>
+  value.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "UTC" });
 export default async function CalendarPage({
   searchParams,
 }: { searchParams: Promise<{ date?: string; view?: string; day?: string }> }) {
@@ -103,6 +105,13 @@ export default async function CalendarPage({
           action={teams.length ? <EventForm teams={teams} /> : undefined}
         />
         <div className="calendar-toolbar">
+          <h2>
+            {selected.toLocaleDateString("en-US", {
+              month: "long",
+              year: "numeric",
+              timeZone: "UTC",
+            })}
+          </h2>
           <Link className="button button-secondary" href={href(today)}>
             Today
           </Link>
@@ -114,13 +123,6 @@ export default async function CalendarPage({
               <ChevronRightIcon />
             </Link>
           </div>
-          <strong>
-            {selected.toLocaleDateString("en-US", {
-              month: "long",
-              year: "numeric",
-              timeZone: "UTC",
-            })}
-          </strong>
           <nav className="segmented" aria-label="Calendar view">
             {["month", "week", "agenda"].map((mode) => (
               <Link
@@ -171,7 +173,7 @@ export default async function CalendarPage({
                       return (
                         <div
                           key={key}
-                          className={`calendar-day ${date.getUTCMonth() !== selected.getUTCMonth() ? "outside-month" : ""} ${key === today.toISOString().slice(0, 10) ? "is-today" : ""}`}
+                          className={`calendar-day ${date.getTime() + dayMs <= today.getTime() ? "is-past" : ""} ${date.getUTCMonth() !== selected.getUTCMonth() ? "outside-month" : ""} ${key === today.toISOString().slice(0, 10) ? "is-today" : ""}`}
                         >
                           <Link
                             className="calendar-day-number"
@@ -189,7 +191,10 @@ export default async function CalendarPage({
                                   title={`${item.title} · ${item.kind}`}
                                   href={item.href}
                                 >
-                                  {item.title}
+                                  <span>{item.title}</span>
+                                  {item.kind === "Task due" || item.start < date ? null : (
+                                    <small>{clock(item.start)}</small>
+                                  )}
                                 </Link>
                               </li>
                             ))}
@@ -213,14 +218,20 @@ export default async function CalendarPage({
                 .map((item) => (
                   <li key={item.id}>
                     <Link href={item.href} data-kind={item.kind}>
+                      <span className="calendar-date" aria-hidden="true">
+                        <b>{item.start.getUTCDate()}</b>
+                        {item.start.toLocaleDateString("en-US", {
+                          month: "short",
+                          timeZone: "UTC",
+                        })}
+                      </span>
                       <span>
-                        <small>
-                          {item.kind === "Task due"
-                            ? `Due ${dateLabel(item.start)}`
-                            : timestamp(item.start)}
-                        </small>
                         <strong>{item.title}</strong>
-                        <small>{item.kind}</small>
+                        <small>
+                          {item.kind}
+                          {item.kind === "Task due" ? "" : `, ${clock(item.start)}`}
+                          <span className="sr-only"> on {dateLabel(item.start)}</span>
+                        </small>
                       </span>
                     </Link>
                   </li>

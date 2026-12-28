@@ -50,6 +50,8 @@ export default async function DealPage({
   return (
     <WorkspaceRecord
       title={deal.title}
+      backHref="/deals"
+      backLabel="Deals"
       badges={archived ? <Badge tone="warning">Archived</Badge> : undefined}
       action={editable ? <EditDealForm record={deal} owners={owners} /> : undefined}
       tabs={[
